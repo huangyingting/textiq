@@ -59,8 +59,10 @@ function setPathname(pathname: string | null): void {
 // would resolve the whole module graph (including `next/navigation`) before
 // this file's own top-level statements run.
 let HeaderGate: typeof import("./header-gate").HeaderGate;
+let AppFrame: typeof import("./app-frame").AppFrame;
 before(async () => {
   HeaderGate = (await import("./header-gate")).HeaderGate;
+  AppFrame = (await import("./app-frame")).AppFrame;
 });
 
 beforeEach(() => setPathname("/app"));
@@ -74,6 +76,49 @@ function mount(children: ReactNode): ReactTestRenderer {
 }
 
 describe("HeaderGate", () => {
+  test("document editing owns its header without stacking global navigation", () => {
+    setPathname("/app/documents/doc-1");
+    const renderer = mount("header content");
+    assert.equal(renderer.toJSON(), null);
+    act(() => renderer.unmount());
+  });
+
+  test("AppFrame composes workspace navigation and preserves public and editor layouts", () => {
+    let renderer!: ReactTestRenderer;
+    const element = () => (
+      <AppFrame header={<header>Navigation</header>}>
+        <main>Content</main>
+      </AppFrame>
+    );
+    act(() => {
+      renderer = create(element());
+    });
+    assert.equal(
+      renderer.root.findAllByProps({ className: "ds-workspace-navigation" })
+        .length,
+      1,
+    );
+    setPathname("/app/documents/doc-1");
+    act(() => renderer.update(element()));
+    assert.equal(renderer.root.findAllByType("header").length, 0);
+    assert.equal(renderer.root.findAllByType("main").length, 1);
+    setPathname("/login");
+    act(() =>
+      renderer.update(
+        <AppFrame header={<header>Navigation</header>}>
+          <main>Login</main>
+        </AppFrame>,
+      ),
+    );
+    assert.equal(
+      renderer.root.findAllByProps({ className: "ds-workspace-navigation" })
+        .length,
+      0,
+    );
+    assert.equal(renderer.root.findAllByType("header").length, 1);
+    act(() => renderer.unmount());
+  });
+
   test("renders children on an ordinary app route", () => {
     setPathname("/app");
     const renderer = mount("header content");

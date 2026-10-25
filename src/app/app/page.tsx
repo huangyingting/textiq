@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 const primaryButtonClass =
-  "flex h-10 items-center justify-center rounded-full bg-ds-accent px-5 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60";
+  "ds-control flex h-8 items-center justify-center rounded-ds-sm bg-ds-accent px-3 text-xs font-medium text-ds-text-on-accent transition-colors hover:bg-ds-accent-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring";
 
 export default async function DashboardPage() {
   const user = await requireUser(redirect);
@@ -28,13 +28,11 @@ export default async function DashboardPage() {
   });
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="ds-page">
+      <div className="ds-page-content">
+        <header className="ds-page-header">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              {viewModel.title}
-            </h1>
+            <h1 className="ds-page-title">{viewModel.title}</h1>
             <p className="text-sm text-ds-text-secondary">
               {viewModel.subtitle}
             </p>
@@ -42,7 +40,7 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/app/trash"
-              className="flex h-10 items-center justify-center rounded-full border border-ds-border-strong px-5 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary"
+              className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong px-3 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
             >
               Trash
             </Link>

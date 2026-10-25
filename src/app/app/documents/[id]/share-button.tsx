@@ -447,8 +447,6 @@ function ShareButtonForDocument({
       open={showMenu}
       onClose={() => setShowMenu(false)}
       aria-label="Share this document"
-      constrainHeight
-      portal
       className="w-80 overflow-y-auto p-4"
       trigger={
         <EditorToolbarButton
@@ -504,7 +502,7 @@ function ShareButtonForDocument({
               readOnly
               value={shareState.shareUrl}
               aria-label="Public share link"
-              className="flex-1 bg-transparent text-xs text-ds-text-secondary outline-none"
+              className="ds-control flex-1 bg-transparent text-xs text-ds-text-secondary outline-none"
             />
             <button
               type="button"
@@ -558,7 +556,7 @@ function ShareButtonForDocument({
               value={isoToLocalInput(shareState.expiresAt)}
               onChange={(event) => handleExpiryChange(event.target.value)}
               disabled={isMutating}
-              className="flex-1 rounded-md border border-ds-border-subtle bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-secondary outline-none"
+              className="ds-control flex-1 rounded-md border-0 bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-secondary outline-none"
             />
             {shareState.expiresAt && (
               <button
@@ -601,7 +599,7 @@ function ShareButtonForDocument({
                 shareState.passcodeEnabled ? "New passcode" : "Set passcode"
               }
               aria-label="Share passcode"
-              className="flex-1 rounded-md border border-ds-border-subtle bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-secondary outline-none"
+              className="ds-control flex-1 rounded-md border-0 bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-secondary outline-none"
             />
             <button
               type="button"
@@ -718,7 +716,7 @@ function ShareButtonForDocument({
               rows={3}
               value={embedSnippet}
               aria-label="Embed code"
-              className="flex-1 resize-none bg-transparent font-mono text-xs text-ds-text-secondary outline-none"
+              className="ds-control flex-1 resize-none bg-transparent font-mono text-xs text-ds-text-secondary outline-none"
             />
             <button
               type="button"
@@ -755,7 +753,7 @@ function ShareButtonForDocument({
               readOnly
               value={presentUrl}
               aria-label="Presentation link"
-              className="flex-1 bg-transparent text-xs text-ds-text-secondary outline-none"
+              className="ds-control flex-1 bg-transparent text-xs text-ds-text-secondary outline-none"
             />
             <button
               type="button"

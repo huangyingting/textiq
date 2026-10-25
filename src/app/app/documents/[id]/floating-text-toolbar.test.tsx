@@ -288,7 +288,8 @@ describe("FloatingTextToolbar", () => {
       );
 
       act(() => {
-        colorPicker.props.onChange("#ff0000");
+        colorPicker.props.onOpenChange(true);
+        colorPicker.props.onCommit("#ff0000");
         flushEditor(editor);
       });
 
@@ -301,6 +302,7 @@ describe("FloatingTextToolbar", () => {
       assert.match(styleAfterPick ?? "", /#ff0000/i);
 
       act(() => {
+        colorPicker.props.onOpenChange(true);
         colorPicker.props.onReset();
         flushEditor(editor);
       });

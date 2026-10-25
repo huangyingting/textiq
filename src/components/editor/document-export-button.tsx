@@ -17,11 +17,13 @@
  */
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { FileDown, Image as ImageIcon } from "lucide-react";
+import { FileDown, Image as ImageIcon, X } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FOCUS_RING } from "@/components/ui/tokens";
+import { Popover, IconButton, BottomSheetSurface } from "@/components/ui";
+import { DialogHeader } from "@/components/ui/dialog";
 import { EditorToolbarButton } from "@/components/editor/toolbar-button";
 import { ExportWorkflowMessage } from "@/components/visual/export-workflow-chrome";
 import { useVisualSvgRegistry } from "@/components/editor/visual-svg-registry";
@@ -88,7 +90,7 @@ function DocumentExportButtonForDocument({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infogramWidth, setInfogramWidth] =
     useState<InfographicWidthPreset>("1080");
-  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
   const exportOperationIdRef = useRef(0);
   const exportInFlightRef = useRef(false);
@@ -110,30 +112,14 @@ function DocumentExportButtonForDocument({
   const ownsExport = (operationId: number): boolean =>
     mountedRef.current && exportOperationIdRef.current === operationId;
 
-  // Close the menu on an outside click or Escape. A focus-based `onBlur` missed
-  // clicks on non-focusable areas (plain page background), which left the menu
-  // stuck open — the document listener with ref-containment is reliable.
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const onDocClick = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("click", onDocClick);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("click", onDocClick);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen]);
+    const query = window.matchMedia("(max-width: 767px)");
+    const sync = () => setNarrow(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   const getBlocks = useCallback(() => {
     return new Promise<ReturnType<typeof collectDocumentBlocks>>((resolve) => {
@@ -352,32 +338,189 @@ function DocumentExportButtonForDocument({
 
   const isExporting = status === "exporting";
 
-  return (
-    <div className="relative" ref={menuRef}>
-      <EditorToolbarButton
-        label={isExporting ? "Exporting…" : "Export"}
-        tooltip="Export document"
-        icon={
-          isExporting ? (
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
-            />
-          ) : (
-            <FileDown size={15} aria-hidden="true" />
-          )
-        }
-        iconOnly={iconOnly}
-        disabled={isExporting}
-        aria-label="Export document"
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        onClick={() => {
-          setErrorMsg(null);
-          setIsOpen((o) => !o);
-        }}
-      />
+  const panel = (
+    <div className="min-h-0 overflow-y-auto overscroll-contain">
+      {/* ── Standard document formats ────────────────────────────── */}
+      <div className="p-1">
+        <p className="px-3 py-2 text-xs font-semibold text-ds-text-muted">
+          Document
+        </p>
 
+        <button
+          type="button"
+
+          onClick={handleExportPDF}
+          className={`tiq-touch-target flex w-full items-center justify-between rounded-ds-sm px-3 py-2 text-left text-sm text-ds-text-primary transition-colors hover:bg-ds-state-hover active:bg-ds-state-active ${FOCUS_RING}`}
+        >
+          <span>PDF</span>
+          <span className="text-xs text-ds-text-muted">Text + all visuals</span>
+        </button>
+
+        <button
+          type="button"
+
+          onClick={handleExportPPTX}
+          disabled={!canPptx}
+          aria-disabled={!canPptx}
+          className={`tiq-touch-target flex w-full items-center justify-between rounded-ds-sm px-3 py-2 text-left text-sm transition-colors ${canPptx ? `text-ds-text-primary hover:bg-ds-state-hover active:bg-ds-state-active ${FOCUS_RING}` : "cursor-not-allowed text-ds-text-muted"}`}
+        >
+          <span>PPTX deck</span>
+          <span className="text-xs text-ds-text-muted">
+            {canPptx ? "Your edited deck" : "Plus / Pro"}
+          </span>
+        </button>
+        {!canPptx && (
+          <p className="px-3 pb-2 text-[10px] text-ds-text-muted">
+            PPTX export requires Plus or Pro.{" "}
+            <a
+              href="/app/settings/billing"
+              className="tiq-touch-target inline-flex items-center underline"
+              onClick={() => setIsOpen(false)}
+            >
+              Upgrade
+            </a>{" "}
+            to unlock.
+          </p>
+        )}
+      </div>
+
+      {/* ── Infographic section ───────────────────────────────────── */}
+      <div className="border-t border-ds-border-subtle p-1">
+        <p className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-ds-text-muted">
+          <ImageIcon size={12} aria-hidden="true" />
+          Infographic
+        </p>
+
+        {/* Width preset chips */}
+        <div className="mb-2 flex gap-1 px-3">
+          {WIDTH_PRESET_LIST.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-pressed={infogramWidth === p.key}
+              onClick={() => setInfogramWidth(p.key)}
+              className={`tiq-touch-target rounded-ds-sm border px-2 py-0.5 text-[10px] font-medium transition-colors ${FOCUS_RING} ${
+                infogramWidth === p.key
+                  ? "border-ds-accent bg-ds-accent text-ds-text-on-accent"
+                  : "border-ds-border-subtle bg-ds-surface-base text-ds-text-secondary hover:border-ds-border-strong"
+              }`}
+            >
+              {p.width}px
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+
+          onClick={() => handleExportInfographic("png")}
+          className={`tiq-touch-target flex w-full items-center justify-between rounded-ds-sm px-3 py-2 text-left text-sm text-ds-text-primary transition-colors hover:bg-ds-state-hover active:bg-ds-state-active ${FOCUS_RING}`}
+        >
+          <span>Infographic PNG</span>
+          <span className="text-xs text-ds-text-muted">One tall image</span>
+        </button>
+
+        <button
+          type="button"
+
+          onClick={() => handleExportInfographic("pdf")}
+          className={`tiq-touch-target flex w-full items-center justify-between rounded-ds-sm px-3 py-2 text-left text-sm text-ds-text-primary transition-colors hover:bg-ds-state-hover active:bg-ds-state-active ${FOCUS_RING}`}
+        >
+          <span>Infographic PDF</span>
+          <span className="text-xs text-ds-text-muted">Single page PDF</span>
+        </button>
+
+        {!canRemoveWatermark && (
+          <p className="px-3 pb-2 text-[10px] text-ds-text-muted">
+            Free plan: includes watermark.{" "}
+            <a
+              href="/app/settings/billing"
+              className="tiq-touch-target inline-flex items-center underline"
+              onClick={() => setIsOpen(false)}
+            >
+              Upgrade
+            </a>{" "}
+            to remove.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+  return (
+    <div className="relative">
+      <Popover
+        open={isOpen && !isExporting && !narrow}
+        onClose={() => setIsOpen(false)}
+        trigger={
+          <EditorToolbarButton
+            label={isExporting ? "Exporting…" : "Export"}
+            tooltip="Export document"
+            icon={
+              isExporting ? (
+                <span
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+                />
+              ) : (
+                <FileDown size={15} aria-hidden="true" />
+              )
+            }
+            iconOnly={iconOnly}
+            disabled={isExporting}
+            aria-label="Export document"
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+            onClick={() => {
+              setErrorMsg(null);
+              setIsOpen((o) => !o);
+            }}
+            ref={triggerRef}
+          />
+        }
+        role="dialog"
+        aria-label="Export document"
+        restoreFocusOnClose
+        restoreFocusRef={triggerRef}
+        className="flex w-80 min-h-0 flex-col overflow-hidden"
+      >
+        <DialogHeader>
+          <h2 className="text-sm font-semibold text-ds-text-primary">
+            Export document
+          </h2>
+          <IconButton
+            aria-label="Close export options"
+            size="sm"
+            variant="plain"
+            onClick={() => setIsOpen(false)}
+          >
+            <X size={16} aria-hidden="true" />
+          </IconButton>
+        </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto">{panel}</div>
+      </Popover>
+      <BottomSheetSurface
+        open={isOpen && !isExporting && narrow}
+        onClose={() => setIsOpen(false)}
+        aria-label="Export document"
+        restoreFocusRef={triggerRef}
+      >
+        <DialogHeader>
+          <h2 className="text-sm font-semibold text-ds-text-primary">
+            Export document
+          </h2>
+          <IconButton
+            aria-label="Close export options"
+            size="sm"
+            variant="plain"
+            onClick={() => setIsOpen(false)}
+          >
+            <X size={16} aria-hidden="true" />
+          </IconButton>
+        </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+          {panel}
+        </div>
+      </BottomSheetSurface>
       {isOpen && !isExporting ? (
         <>
           <div
@@ -518,7 +661,6 @@ function DocumentExportButtonForDocument({
           </div>
         </>
       ) : null}
-
       {isExporting ? (
         <ExportWorkflowMessage kind="status">
           Preparing export. Keep this tab open.

@@ -41,7 +41,7 @@ export function DocumentListToolbar({
   ];
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ds-border-subtle pb-3">
       <div className="relative w-full sm:max-w-xs">
         {isSearching ? (
           <svg
@@ -77,16 +77,13 @@ export function DocumentListToolbar({
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search documents"
           placeholder="Search documents"
-          className="h-10 w-full rounded-full border border-ds-border-strong bg-ds-surface-base pl-9 pr-4 text-sm text-ds-text-primary outline-none transition placeholder:text-ds-text-secondary focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
+          className="ds-control h-8 w-full rounded-ds-sm border-0 bg-ds-surface-sunken pl-9 pr-4 text-xs text-ds-text-primary outline-none transition placeholder:text-ds-text-secondary focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {availableTags.length > 0 && (
           <>
-            <label
-              htmlFor="filter-tag"
-              className="text-sm text-ds-text-secondary"
-            >
+            <label htmlFor="filter-tag" className="sr-only">
               Tag
             </label>
             <SelectMenu
@@ -94,10 +91,10 @@ export function DocumentListToolbar({
               options={tagOptions}
               onChange={(value) => setTag(value || null)}
               aria-label="Filter by tag"
-              buttonClassName="h-10 max-w-none rounded-full border border-ds-border-strong bg-ds-surface-base px-4 text-ds-text-primary hover:bg-ds-surface-sunken"
+              variant="flat"
+              buttonClassName="h-8 max-w-40"
               menuClassName="w-44"
               scrollable={false}
-              textSize="sm"
             />
           </>
         )}
@@ -106,10 +103,10 @@ export function DocumentListToolbar({
           aria-label="Show favorites only"
           aria-pressed={viewFavorites}
           onClick={() => setView(viewFavorites ? "all" : "favorites")}
-          className={`flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
+          className={`ds-control flex h-8 items-center gap-1.5 rounded-ds-sm px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring ${
             viewFavorites
-              ? "border-transparent bg-ds-accent text-ds-text-on-accent"
-              : "border-ds-border-strong bg-ds-surface-base text-ds-text-secondary hover:text-ds-text-primary"
+              ? "bg-ds-state-selected text-ds-accent-text"
+              : "text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary"
           }`}
         >
           <svg
@@ -126,10 +123,7 @@ export function DocumentListToolbar({
           </svg>
           Favorites
         </button>
-        <label
-          htmlFor="sort-documents"
-          className="text-sm text-ds-text-secondary"
-        >
+        <label htmlFor="sort-documents" className="sr-only">
           Sort
         </label>
         <SelectMenu
@@ -139,10 +133,10 @@ export function DocumentListToolbar({
             if (isSortKey(value)) setSort(value);
           }}
           aria-label="Sort documents"
-          buttonClassName="h-10 max-w-none rounded-full border border-ds-border-strong bg-ds-surface-base px-4 text-ds-text-primary hover:bg-ds-surface-sunken"
+          variant="flat"
+          buttonClassName="h-8 max-w-40"
           menuClassName="w-44"
           scrollable={false}
-          textSize="sm"
         />
       </div>
     </div>

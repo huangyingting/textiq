@@ -8,11 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { act, create } from "react-test-renderer";
 
 import { NodeContentPanel } from "./node-content-panel";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import type { SlideChildNode, TableContent } from "@/lib/presentation/schema";
 import { createReactRenderHarness } from "@/test/react-render-harness";
+import { createPortalNodeMock, withPortalDom } from "@/test/portal-dom";
+import { buildTableNode } from "@/test/builders/presentation-deck";
 
 type ElementWithProps = ReactElement<Record<string, unknown>>;
 
@@ -68,7 +71,8 @@ function clickButton(root: ReactNode, label: string): void {
       props.type === "button" &&
       props.disabled !== true &&
       props.onClick !== undefined &&
-      textContent(props.children).trim() === label
+      (element.props["aria-label"] ?? textContent(props.children).trim()) ===
+        label
     );
   });
 
@@ -234,6 +238,124 @@ describe("NodeContentPanel render coverage", () => {
     assert.match(html, /Delete target column/);
     assert.match(html, /Quarterly metrics/);
     assert.match(html, /Header row/);
+    assert.match(html, /aria-label="Editable table content"/);
+    assert.match(html, /aria-label="Table cells"/);
+    assert.match(html, /\bmax-h-48\b/);
+    assert.match(html, /\btable-fixed\b/);
+    assert.match(html, /\[@media\(pointer:coarse\)\]:min-h-11/);
+    assert.match(html, /aria-label="Row actions"/);
+    assert.match(html, /aria-label="Column actions"/);
+    assert.doesNotMatch(html, /aria-label="Delete row"/);
+    assert.doesNotMatch(html, /aria-label="Delete column"/);
+  });
+
+  test("table cell focus targets the corresponding row and column without changing content", () => {
+    withPortalDom(() => {
+      const changes: Record<string, unknown>[] = [];
+      const node = buildTableNode({
+        id: "table-targeting",
+        content: {
+          columns: [
+            { id: "metric", label: "Metric" },
+            { id: "value", label: "Value" },
+          ],
+          rows: [
+            { id: "revenue", cells: [{ text: "Revenue" }, { text: "125" }] },
+            { id: "growth", cells: [{ text: "Growth" }, { text: "18%" }] },
+          ],
+        },
+      });
+      let renderer!: ReturnType<typeof create>;
+      act(() => {
+        renderer = create(
+          createElement(NodeContentPanel, {
+            node,
+            onUpdateContent: (patch) => changes.push(patch),
+          }),
+          { createNodeMock: createPortalNodeMock },
+        );
+      });
+      try {
+        act(() =>
+          renderer.root
+            .findByProps({ "aria-label": "Row 2 cell 2" })
+            .props.onFocus(),
+        );
+        const rowSelect = renderer.root
+          .findAllByType(SelectMenu)
+          .find((item) => item.props["aria-label"] === "Target row");
+        const columnSelect = renderer.root
+          .findAllByType(SelectMenu)
+          .find((item) => item.props["aria-label"] === "Target column");
+        assert.equal(rowSelect?.props.value, "1");
+        assert.equal(columnSelect?.props.value, "1");
+        assert.equal(changes.length, 0);
+        act(() =>
+          renderer.root
+            .findByProps({ "aria-label": "Insert row before" })
+            .props.onClick(),
+        );
+        const insertion = changes.at(-1) as TableContent;
+        assert.equal(insertion.rows.length, 3);
+        assert.equal(insertion.rows[0].id, "revenue");
+        assert.deepEqual(insertion.rows[1].cells, [{ text: "" }, { text: "" }]);
+        assert.equal(insertion.rows[2].id, "growth");
+        act(() =>
+          renderer.root
+            .findByProps({ "aria-label": "Delete target column" })
+            .props.onClick(),
+        );
+        const deletion = changes.at(-1) as TableContent;
+        assert.deepEqual(
+          deletion.columns.map((column) => column.id),
+          ["metric"],
+        );
+        assert.deepEqual(
+          deletion.rows.map((row) => row.cells.map((cell) => cell.text)),
+          [["Revenue"], ["Growth"]],
+        );
+      } finally {
+        act(() => renderer.unmount());
+      }
+    });
+  });
+
+  test("table structure controls retain one row and column and keep actions equal-width", () => {
+    const panel = withMockUseState(() =>
+      NodeContentPanel({
+        node: buildTableNode({
+          content: {
+            columns: [{ id: "column", label: "Metric" }],
+            rows: [{ id: "row", cells: [{ text: "Revenue" }] }],
+          },
+        }),
+        onUpdateContent() {},
+      }),
+    );
+    for (const kind of ["row", "column"]) {
+      const remove = elements(panel).find(
+        (element) =>
+          element.type === "button" &&
+          element.props["aria-label"] === `Delete target ${kind}`,
+      );
+      assert.equal(remove?.props.disabled, true);
+      const group = elements(panel).find(
+        (element) =>
+          element.props.role === "group" &&
+          element.props["aria-label"] ===
+            `${kind === "row" ? "Row" : "Column"} actions`,
+      );
+      assert.ok(group);
+      assert.match(String(group.props.className), /\bgrid-cols-3\b/);
+      const buttons = elements(group).filter(
+        (element) => element.type === "button",
+      );
+      assert.equal(buttons.length, 3);
+      for (const button of buttons) {
+        assert.match(String(button.props.className), /\bh-7\b/);
+        assert.doesNotMatch(String(button.props.className), /\bmin-h-7\b/);
+      }
+    }
   });
 
   test("renders point and node connector endpoint controls", () => {

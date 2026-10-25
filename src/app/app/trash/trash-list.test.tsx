@@ -389,7 +389,11 @@ describe("TrashList", () => {
         );
         assert.equal(cancelWhilePending.props.disabled, true);
         act(() => {
-          backdropFor(renderer).props.onClick();
+          backdropFor(renderer).props.onPointerDown({
+            target: null,
+            currentTarget: null,
+            preventDefault: () => undefined,
+          });
         });
         assert.ok(renderer.root.findByProps({ role: "dialog" }));
 
@@ -595,7 +599,11 @@ describe("TrashList", () => {
         );
         assert.equal(cancelWhilePending.props.disabled, true);
         act(() => {
-          backdropFor(renderer).props.onClick();
+          backdropFor(renderer).props.onPointerDown({
+            target: null,
+            currentTarget: null,
+            preventDefault: () => undefined,
+          });
         });
         assert.ok(renderer.root.findByProps({ role: "dialog" }));
 

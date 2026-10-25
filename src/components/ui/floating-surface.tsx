@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useEffect,
-  useLayoutEffect,
+  useCallback,
   useRef,
   useState,
   useSyncExternalStore,
@@ -11,18 +11,17 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
 
 import { usePopMotion } from "@/components/motion/reveal";
 
 import { containsFloatingTarget } from "./floating-target";
 import { OverlayScope } from "./overlay-stack";
+import { floatingViewport, useFloatingPosition } from "./use-floating-position";
 import {
   cx,
   ELEVATION,
   RADIUS,
   SURFACE_BASE,
-  UI_LAYER,
   type Elevation,
   type Radius,
   type UILayer,
@@ -76,7 +75,7 @@ export type FloatingSurfaceProps = {
 };
 
 /**
- * The shared floating container: a portal to `document.body`, fixed
+ * The shared floating container: an owner-scoped portal, fixed
  * positioning, reduced-motion-aware pop motion (via {@link usePopMotion}),
  * Escape-to-close, and pointer-down click-away — the logic that the editor's
  * floating surfaces (the floating text toolbar, the `+`/`/` insert menu, the
@@ -114,7 +113,7 @@ export function FloatingSurface({
   // Re-clamp the requested position against the surface's measured size so it
   // stays on-screen on narrow viewports. `offsetWidth/Height` ignore the pop
   // motion's scale transform, so the measurement reflects the final box.
-  useLayoutEffect(() => {
+  const reposition = useCallback(() => {
     if (!open) {
       return;
     }
@@ -133,20 +132,24 @@ export function FloatingSurface({
     }
     const width = el.offsetWidth;
     const height = el.offsetHeight;
+    const viewport = floatingViewport();
+    const minLeft = viewport.offsetLeft + VIEWPORT_INSET;
+    const minTop = viewport.offsetTop + VIEWPORT_INSET;
     const maxLeft = Math.max(
-      VIEWPORT_INSET,
-      window.innerWidth - width - VIEWPORT_INSET,
+      minLeft,
+      viewport.offsetLeft + viewport.width - width - VIEWPORT_INSET,
     );
     const maxTop = Math.max(
-      VIEWPORT_INSET,
-      window.innerHeight - height - VIEWPORT_INSET,
+      minTop,
+      viewport.offsetTop + viewport.height - height - VIEWPORT_INSET,
     );
-    const left = Math.min(Math.max(posLeft, VIEWPORT_INSET), maxLeft);
-    const top = Math.min(Math.max(posTop, VIEWPORT_INSET), maxTop);
+    const left = Math.min(Math.max(posLeft, minLeft), maxLeft);
+    const top = Math.min(Math.max(posTop, minTop), maxTop);
     setClamped((prev) =>
       prev.top === top && prev.left === left ? prev : { top, left },
     );
   }, [open, clampToViewport, posTop, posLeft]);
+  useFloatingPosition(open, reposition, clickAwayIgnoreRef ?? ref, ref);
 
   useEffect(() => {
     if (!open || !closeOnClickAway) {
@@ -171,8 +174,12 @@ export function FloatingSurface({
     return null;
   }
 
-  return createPortal(
-    <OverlayScope open={open && closeOnEscape} onEscape={onClose}>
+  return (
+    <OverlayScope
+      open={open}
+      onEscape={closeOnEscape ? onClose : undefined}
+      layer={layer}
+    >
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -191,8 +198,7 @@ export function FloatingSurface({
             transition={popMotion.transition}
             style={{ top: clamped.top, left: clamped.left, ...style }}
             className={cx(
-              "fixed border",
-              UI_LAYER[layer],
+              "pointer-events-auto fixed max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto border",
               SURFACE_BASE,
               RADIUS[radius],
               ELEVATION[elevation],
@@ -203,7 +209,6 @@ export function FloatingSurface({
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </OverlayScope>,
-    document.body,
+    </OverlayScope>
   );
 }

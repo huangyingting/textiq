@@ -225,6 +225,9 @@ function createNodeMock(
         ? "editor"
         : null;
   return {
+    dataset: {},
+    appendChild: () => undefined,
+    remove: () => undefined,
     addEventListener: () => undefined,
     blur: () => undefined,
     childNodes: [],
@@ -271,12 +274,15 @@ function installBrowserGlobals(): () => void {
     activeElement: { focus: () => undefined },
     addEventListener: () => undefined,
     body: createNodeMock(),
+    documentElement: { clientWidth: 960 },
     createElement: () => createNodeMock(),
     dispatchEvent: () => true,
     querySelector: () => null,
     removeEventListener: () => undefined,
   };
   const fakeWindow = {
+    innerWidth: 960,
+    innerHeight: 540,
     addEventListener: () => undefined,
     cancelAnimationFrame: () => undefined,
     clearTimeout: globalThis.clearTimeout.bind(globalThis),

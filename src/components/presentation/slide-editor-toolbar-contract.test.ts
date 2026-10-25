@@ -114,15 +114,15 @@ describe("SlideEditor toolbar command ownership", () => {
   test("portals top toolbar popovers out of clipped editor chrome", () => {
     assert.match(
       topToolbarSource,
-      /<Popover[\s\S]*aria-label="Slide master controls"[\s\S]*portal[\s\S]*className="max-h-\[calc\(100vh-6rem\)\] w-\[22rem\] overflow-y-auto p-0"/,
+      /<Popover[\s\S]*aria-label="Slide master controls"[\s\S]*restoreFocusOnClose[\s\S]*className="[^"]*w-\[22rem\][^"]*overflow-y-auto p-0"/,
     );
     assert.match(
       topToolbarSource,
-      /<Popover[\s\S]*aria-label="More deck commands"[\s\S]*portal[\s\S]*className="w-64 p-2"/,
+      /<Popover[\s\S]*aria-label="More deck commands"[\s\S]*restoreFocusOnClose[\s\S]*className="w-64 p-2"/,
     );
     assert.match(
       topToolbarSource,
-      /<Popover[\s\S]*aria-label="Export slides"[\s\S]*portal[\s\S]*className="w-44 p-1"/,
+      /<Popover[\s\S]*aria-label="Export slides"[\s\S]*restoreFocusOnClose[\s\S]*className="w-44 p-1"/,
     );
   });
 

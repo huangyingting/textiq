@@ -43,11 +43,12 @@ export function InspectorPanelSelect({
       <span className="sr-only">Inspector panel</span>
       <SelectMenu
         aria-label="Inspector panel"
-        variant="field"
+        variant="flat"
         value={value}
         options={options}
         onChange={(next) => onChange(next as InspectorPanelId)}
-        buttonClassName="h-7 max-w-36"
+        buttonClassName="bg-transparent font-medium"
+        menuClassName="min-w-40"
       />
     </div>
   );

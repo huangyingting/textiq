@@ -138,7 +138,7 @@ export function UserMenu({
             setOpen(true);
           }
         }}
-        className="flex h-9 max-w-[12rem] items-center gap-2 rounded-full border border-ds-border-strong p-1 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary sm:pr-3"
+        className="ds-user-trigger ds-control flex h-8 max-w-[12rem] items-center gap-2 rounded-ds-sm p-0.5 text-xs font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring sm:pr-2"
       >
         <span
           aria-hidden="true"
@@ -159,7 +159,7 @@ export function UserMenu({
             if (target.closest?.('[role="menuitem"]')) setOpen(false);
           }}
           className={cx(
-            "absolute right-0 top-full z-dropdown mt-2 w-44 p-1",
+            "ds-user-menu absolute z-dropdown w-44 p-1",
             MENU_CHROME,
           )}
         >

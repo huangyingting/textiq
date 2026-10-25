@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -120,7 +121,7 @@ function StarButton({
       aria-pressed={active}
       onClick={onToggle}
       disabled={disabled}
-      className={`flex h-7 w-7 items-center justify-center rounded-full shadow-sm backdrop-blur transition disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`ds-control flex h-7 w-7 items-center justify-center rounded-ds-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${
         active
           ? "bg-ds-surface-base/80 text-ds-warning hover:bg-ds-surface-base"
           : "bg-ds-surface-base/80 text-ds-text-secondary hover:bg-ds-surface-base hover:text-ds-warning"
@@ -159,36 +160,40 @@ function DeleteConfirmDialog({
       onClose={onCancel}
       restoreFocusRef={restoreFocusRef}
       aria-labelledby="delete-document-title"
-      className="max-w-sm"
+      size="confirm"
     >
-      <h2
-        id="delete-document-title"
-        className="text-base font-semibold text-ds-text-primary"
-      >
-        Delete document?
-      </h2>
-      <p className="mt-2 text-sm text-ds-text-secondary">
-        <span className="font-medium text-ds-text-primary">
-          &ldquo;{title}&rdquo;
-        </span>{" "}
-        will be moved to the trash. You can undo this right after.
-      </p>
-      <div className="mt-6 flex justify-end gap-3">
+      <DialogHeader>
+        <h2
+          id="delete-document-title"
+          className="text-sm font-semibold text-ds-text-primary"
+        >
+          Delete document?
+        </h2>
+      </DialogHeader>
+      <DialogBody>
+        <p className="mt-2 text-sm text-ds-text-secondary">
+          <span className="font-medium text-ds-text-primary">
+            &ldquo;{title}&rdquo;
+          </span>{" "}
+          will be moved to the trash. You can undo this right after.
+        </p>
+      </DialogBody>
+      <DialogFooter>
         <button
           type="button"
           onClick={onCancel}
-          className="flex h-9 items-center justify-center rounded-full border border-ds-border-strong px-4 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong px-4 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Cancel
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="flex h-9 items-center justify-center rounded-full bg-ds-danger px-4 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm bg-ds-danger px-4 text-xs font-medium text-ds-text-on-danger transition hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Delete
         </button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }
@@ -224,15 +229,18 @@ function RenameDialog({
       restoreFocusRef={restoreFocusRef}
       aria-labelledby="rename-document-title"
       aria-busy={isPending}
-      className="max-w-sm"
+      size="form"
     >
-      <h2
-        id="rename-document-title"
-        className="text-base font-semibold text-ds-text-primary"
-      >
-        Rename document
-      </h2>
+      <DialogHeader>
+        <h2
+          id="rename-document-title"
+          className="text-base font-semibold text-ds-text-primary"
+        >
+          Rename document
+        </h2>
+      </DialogHeader>
       <form
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           if (isEmpty) {
@@ -241,45 +249,47 @@ function RenameDialog({
           onSubmit(value);
         }}
       >
-        <label
-          htmlFor="rename-document-input"
-          className="mt-4 block text-sm font-medium text-ds-text-primary"
-        >
-          Title
-        </label>
-        <input
-          id="rename-document-input"
-          type="text"
-          value={value}
-          maxLength={MAX_TITLE_LENGTH}
-          aria-label="Document title"
-          disabled={isPending}
-          onChange={(event) => {
-            setValue(event.target.value);
-            if (error) onDismissError();
-          }}
-          className="mt-1.5 w-full rounded-lg border border-ds-border-strong bg-ds-surface-base px-3 py-2 text-sm text-ds-text-primary outline-none transition focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
-        />
-        {error ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
+        <DialogBody>
+          <label
+            htmlFor="rename-document-input"
+            className="block text-xs font-medium text-ds-text-primary"
           >
-            <p>{error}</p>
-            <Button
-              variant="plain"
-              size="sm"
-              onClick={onDismissError}
-              className="mt-2"
+            Title
+          </label>
+          <input
+            id="rename-document-input"
+            type="text"
+            value={value}
+            maxLength={MAX_TITLE_LENGTH}
+            aria-label="Document title"
+            disabled={isPending}
+            onChange={(event) => {
+              setValue(event.target.value);
+              if (error) onDismissError();
+            }}
+            className="ds-control mt-1.5 w-full rounded-lg border-0 bg-ds-surface-sunken px-3 py-2 text-xs text-ds-text-primary outline-none transition focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
+          />
+          {error ? (
+            <div
+              role="alert"
+              className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
             >
-              Dismiss error
-            </Button>
-          </div>
-        ) : null}
-        <div className="mt-6 flex justify-end gap-3">
+              <p>{error}</p>
+              <Button
+                variant="plain"
+                size="sm"
+                onClick={onDismissError}
+                className="mt-2"
+              >
+                Dismiss error
+              </Button>
+            </div>
+          ) : null}
+        </DialogBody>
+        <DialogFooter>
           <Button
             variant="subtle"
-            size="lg"
+            size="md"
             onClick={onCancel}
             disabled={isPending}
           >
@@ -287,13 +297,13 @@ function RenameDialog({
           </Button>
           <Button
             variant="solid"
-            size="lg"
+            size="md"
             type="submit"
             disabled={isEmpty || isPending}
           >
             {isPending ? "Renaming…" : error ? "Try rename again" : "Rename"}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );
@@ -530,10 +540,10 @@ export function DocumentCard({
     <li className="relative">
       <Link
         href={`/app/documents/${id}`}
-        className="group flex flex-col overflow-hidden rounded-xl border border-ds-border-strong bg-ds-surface-base transition hover:border-ds-accent/40 hover:shadow-sm"
+        className="group flex min-w-0 flex-col overflow-hidden rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised transition-colors hover:border-ds-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
       >
         <DocumentThumbnail visual={thumbnail} />
-        <div className="flex flex-col gap-1 p-4">
+        <div className="flex min-w-0 flex-col gap-1 p-3">
           <span className="truncate pr-7 text-sm font-medium text-ds-text-primary">
             {optimisticTitle}
           </span>
@@ -592,7 +602,7 @@ export function DocumentCard({
           aria-expanded={menuOpen}
           disabled={isPending}
           onClick={() => setMenuOpen((open) => !open)}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-ds-surface-base/80 text-ds-text-secondary shadow-sm backdrop-blur transition hover:bg-ds-surface-base hover:text-ds-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="ds-control flex h-7 w-7 items-center justify-center rounded-ds-sm bg-ds-surface-base/80 text-ds-text-secondary transition hover:bg-ds-surface-base hover:text-ds-text-primary disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           <svg
             aria-hidden="true"

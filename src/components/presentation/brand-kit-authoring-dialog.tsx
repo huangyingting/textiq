@@ -26,6 +26,7 @@ export function BrandKitAuthoringDialog({
       onClose={onClose}
       aria-labelledby="brand-kit-authoring-title"
       restoreFocusRef={restoreFocusRef}
+      size="studio"
       containerClassName="items-center p-2 sm:p-6"
       className="flex max-h-[calc(100vh-1rem)] max-w-6xl flex-col overflow-hidden p-0 sm:max-h-[calc(100vh-3rem)]"
     >

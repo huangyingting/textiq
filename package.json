@@ -129,6 +129,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "eslint-config-prettier": "^10",
+    "postcss": "^8.5.25",
     "prettier": "^3.9.5",
     "react-test-renderer": "19.2.7",
     "tailwindcss": "^4.3.3",

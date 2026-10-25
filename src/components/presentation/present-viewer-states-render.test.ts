@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import {
   buildPublicPresentationModel,
@@ -12,7 +12,7 @@ import { PresentMode } from "./present-mode";
 import { PublicPresentViewer } from "./public-present-viewer";
 
 test("PresentMode renders an empty deck fallback", () => {
-  const html = renderToStaticMarkup(
+  const html = renderClientMarkup(
     createElement(PresentMode, {
       deck: buildDeck([]),
       onClose: () => undefined,
@@ -25,7 +25,7 @@ test("PresentMode renders an empty deck fallback", () => {
 
 test("PublicPresentViewer renders recovery and empty deck states", () => {
   const emptyDeck = buildDeck([]);
-  const recoveryHtml = renderToStaticMarkup(
+  const recoveryHtml = renderClientMarkup(
     createElement(PublicPresentViewer, {
       deck: emptyDeck,
       title: "Recovery deck",
@@ -45,7 +45,7 @@ test("PublicPresentViewer renders recovery and empty deck states", () => {
       },
     }),
   );
-  const emptyHtml = renderToStaticMarkup(
+  const emptyHtml = renderClientMarkup(
     createElement(PublicPresentViewer, {
       deck: emptyDeck,
       title: "Empty deck",
@@ -81,7 +81,7 @@ test("PublicPresentViewer renders a derived public fallback instead of recovery 
     deckJson: { schemaVersion: -1 },
     owner: { name: "Ava", plan: "free" },
   });
-  const html = renderToStaticMarkup(
+  const html = renderClientMarkup(
     createElement(PublicPresentViewer, {
       deck: model.deck,
       themePackage: model.themePackage,

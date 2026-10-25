@@ -1,14 +1,19 @@
 "use client";
 
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  JSX,
-  MouseEvent,
-  ReactNode,
+import {
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type JSX,
+  type MouseEvent,
+  type ReactNode,
 } from "react";
 
-import { FOCUS_RING } from "@/components/ui/tokens";
+import { EDITOR_FOCUS_RING } from "@/components/ui/tokens";
+import { ColorPicker } from "@/components/ui/color-picker";
+import type { TokenRef } from "@/lib/presentation/style-schema";
+import { clampToRange, parseFiniteNumberInput } from "./numeric-sanitization";
 
 type FieldMessage = ReactNode | undefined;
 
@@ -26,8 +31,14 @@ export type EditorActionGroup = {
   actions: readonly EditorActionDescriptor[];
 };
 
-export const EDITOR_CONTROL_CLASS = `rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`;
-export const EDITOR_COLOR_CONTROL_CLASS = `h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`;
+export const EDITOR_CONTROL_CLASS = `ds-control presentation-control min-w-0 resize-none rounded-ds-sm border-0 bg-ds-surface-sunken px-1.5 py-1 font-sans text-[11px] text-ds-text-primary transition-colors hover:bg-ds-state-hover disabled:cursor-not-allowed disabled:opacity-40 ${EDITOR_FOCUS_RING}`;
+export const EDITOR_ACTION_CLASS = `ds-control rounded-ds-sm border-0 px-1.5 py-1 text-[11px] text-ds-text-secondary transition-colors hover:bg-ds-state-hover disabled:cursor-not-allowed disabled:opacity-40 ${EDITOR_FOCUS_RING}`;
+export const EDITOR_PROPERTY_ROW_CLASS =
+  "grid min-h-7 min-w-0 grid-cols-[minmax(0,5rem)_minmax(0,1fr)] items-center gap-1.5 text-[11px] text-ds-text-secondary";
+export const EDITOR_FIELD_STACK_CLASS =
+  "flex min-w-0 flex-col gap-1 text-[11px] text-ds-text-secondary";
+export const EDITOR_FIELD_GRID_CLASS =
+  "grid min-w-0 grid-cols-2 items-end gap-1.5";
 
 export function editorClassName(
   ...parts: Array<string | false | null | undefined>
@@ -39,13 +50,199 @@ export function editorControlClass(className?: string): string {
   return editorClassName(EDITOR_CONTROL_CLASS, className);
 }
 
-export function editorColorControlClass(className?: string): string {
-  return editorClassName(EDITOR_COLOR_CONTROL_CLASS, className);
+export function editorActionClass(className?: string): string {
+  return editorClassName(EDITOR_ACTION_CLASS, className);
+}
+
+export function EditorColorField({
+  label,
+  value,
+  onChange,
+  disabled,
+  className,
+  targetKey,
+  resolvedValue,
+  valueLabel,
+}: {
+  label: string;
+  value: string | Partial<TokenRef>;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  className?: string;
+  targetKey?: string;
+  resolvedValue?: string;
+  valueLabel?: string;
+}): JSX.Element {
+  const displayValue =
+    valueLabel ??
+    (typeof value === "string"
+      ? value || "None"
+      : `Theme: ${value.token ?? "unavailable binding"}`);
+  return (
+    <div className={editorClassName(EDITOR_PROPERTY_ROW_CLASS, className)}>
+      <span className="truncate" title={label}>
+        {label}
+      </span>
+      <span className="flex min-w-0 items-center gap-1.5 rounded-ds-sm bg-ds-surface-sunken px-1.5 py-1">
+        <ColorPicker
+          aria-label={label}
+          color={typeof value === "string" ? value : (resolvedValue ?? "")}
+          valueLabel={displayValue}
+          targetKey={`${targetKey ?? label}:${typeof value === "string" ? "" : value.token}`}
+          disabled={disabled}
+          onCommit={onChange}
+          size="sm"
+        />
+        <span
+          aria-hidden="true"
+          title={displayValue}
+          className="min-w-0 truncate text-[11px] uppercase text-ds-text-primary"
+        >
+          {displayValue}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+export function EditorRangeField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  display,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  display?: (value: number) => string;
+}): JSX.Element {
+  return (
+    <label className="grid min-h-7 min-w-0 grid-cols-[minmax(0,5rem)_minmax(0,1fr)_2.5rem] items-center gap-1.5 text-[11px] text-ds-text-secondary">
+      <span className="truncate" title={label}>
+        {label}
+      </span>
+      <input
+        aria-label={label}
+        type="range"
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+        className={`presentation-range min-w-0 w-full ${EDITOR_FOCUS_RING}`}
+      />
+      <span
+        aria-hidden="true"
+        className="text-right text-[11px] tabular-nums text-ds-text-muted"
+      >
+        {display ? display(value) : value}
+      </span>
+    </label>
+  );
 }
 
 export function parseEditorNumberInput(value: string): number | undefined {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export interface EditorNumberInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "value" | "defaultValue" | "onChange" | "min" | "max"
+> {
+  value: number;
+  min?: number;
+  max?: number;
+  onValueChange: (value: number) => void;
+}
+
+export function EditorNumberInput({
+  value,
+  min,
+  max,
+  className,
+  onValueChange,
+  onBlur,
+  onKeyDown,
+  onMouseDown,
+  ...inputProps
+}: EditorNumberInputProps): JSX.Element {
+  const [input, setInput] = useState<{
+    source: number;
+    committed: number;
+    draft: string | null;
+  }>({
+    source: value,
+    committed: value,
+    draft: null,
+  });
+  const pendingDraft = useRef<string | null>(null);
+  if (!Object.is(input.source, value)) {
+    setInput({ source: value, committed: value, draft: null });
+  }
+
+  function commit() {
+    if (input.draft === null) return;
+    const draft = pendingDraft.current;
+    // Inline formatting may synchronously blur this field during commit.
+    pendingDraft.current = null;
+    if (draft === null) return;
+    const parsed = parseFiniteNumberInput(draft);
+    const next =
+      parsed === undefined
+        ? input.committed
+        : clampToRange(parsed, min ?? -Infinity, max ?? Infinity);
+    setInput({ source: value, committed: next, draft: null });
+    if (next !== input.committed) onValueChange(next);
+  }
+
+  return (
+    <input
+      {...inputProps}
+      type="number"
+      value={input.draft ?? input.committed}
+      min={min}
+      max={max}
+      onChange={(event) => {
+        const draft = event.currentTarget.value;
+        pendingDraft.current = draft;
+        setInput({ ...input, draft });
+      }}
+      onBlur={(event) => {
+        commit();
+        onBlur?.(event);
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
+        if (event.key === "Escape" && input.draft === null) return;
+        if (event.key === "Enter" || event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Enter") commit();
+          else {
+            pendingDraft.current = null;
+            setInput({ ...input, draft: null });
+          }
+        } else if (
+          ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+        ) {
+          event.stopPropagation();
+        }
+      }}
+      className={editorControlClass(className)}
+    />
+  );
 }
 
 function fieldMessageIds({
@@ -100,10 +297,7 @@ export function EditorField({
   return (
     <label
       htmlFor={id}
-      className={editorClassName(
-        "flex flex-col gap-1 text-xs text-ds-text-secondary",
-        className,
-      )}
+      className={editorClassName(EDITOR_FIELD_STACK_CLASS, className)}
       data-invalid={errorText ? "true" : undefined}
     >
       <span>{label}</span>
@@ -229,7 +423,8 @@ export function EditorActionButton({
       title={actionTitle(action)}
       onClick={handleClick}
       className={editorClassName(
-        "inline-flex items-center justify-center gap-2 rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+        EDITOR_ACTION_CLASS,
+        "inline-flex items-center justify-center gap-2 font-medium",
         variant === "ghost"
           ? "text-ds-text-secondary hover:bg-ds-state-hover"
           : "bg-ds-surface text-ds-text-secondary hover:bg-ds-state-hover",
@@ -238,7 +433,7 @@ export function EditorActionButton({
     >
       <span>{children ?? action.label}</span>
       {action.shortcut ? (
-        <kbd className="rounded-ds-sm bg-ds-surface-2 px-1 text-[10px] font-medium text-ds-text-muted">
+        <kbd className="rounded-ds-sm bg-ds-surface-sunken px-1 font-sans text-[10px] font-medium text-ds-text-muted">
           {action.shortcut}
         </kbd>
       ) : null}
@@ -266,7 +461,7 @@ export function EditorActionMenu({
       role="menu"
       aria-label={label}
       className={editorClassName(
-        "flex min-w-44 flex-col gap-1 rounded-ds-md border border-ds-border-subtle bg-ds-surface p-1 shadow-ds-popover",
+        "flex min-w-44 flex-col gap-1 rounded-ds-md bg-ds-surface p-1 shadow-ds-popover",
         className,
       )}
     >

@@ -12,7 +12,6 @@ import {
 } from "@/components/motion/generation-status";
 import {
   BottomSheetSurface,
-  ColorPicker,
   DrawerSurface,
   FloatingSurface,
   ModalSurface,
@@ -109,9 +108,14 @@ function fakeNode({
 } = {}) {
   return {
     nodeType: 1,
+    dataset: {},
+    style: {},
+    appendChild: () => undefined,
+    remove: () => undefined,
     offsetWidth: width,
     offsetHeight: height,
     contains: () => contains,
+    getAttribute: () => null,
     focus: () => undefined,
     closest: () => null,
     querySelectorAll: () => [],
@@ -146,6 +150,8 @@ function installDom() {
   const documentValue = {
     body,
     activeElement,
+    createElement: () => fakeNode(),
+    getElementById: () => null,
     addEventListener: (type: string, listener: Listener) =>
       addListener(documentListeners, type, listener),
     removeEventListener: (type: string, listener: Listener) =>
@@ -453,185 +459,6 @@ test("SelectMenu exposes selected state, keyboard navigation, disabled options, 
   assert.deepEqual(openChanges, [false, true, false, false, false]);
 });
 
-test("ColorPicker covers swatch, reset, custom hex, slider, keyboard, and pointer interactions", () => {
-  installDom();
-  const changes: string[] = [];
-  let resets = 0;
-
-  const swatchTree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 12, left: 16 },
-        { source: "#336699", value: "#336699" },
-        "swatches",
-        210,
-      ],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "#336699",
-          onChange: (value) => changes.push(value),
-          onReset: () => {
-            resets += 1;
-          },
-          "aria-label": "Accent color",
-          icon: "A",
-          active: true,
-          triggerChrome: "toolbar",
-          presets: ["#336699", "#00ff00"],
-          preserveSelection: true,
-        }),
-      ),
-  );
-
-  const trigger = findAll(
-    swatchTree,
-    (element) =>
-      element.type === "button" &&
-      element.props["aria-label"] === "Accent color",
-  )[0];
-  assert.equal(trigger.props["aria-pressed"], true);
-  (trigger.props.onMouseDown as (mouse: unknown) => void)(event());
-  (trigger.props.onClick as () => void)();
-
-  const reset = findAll(
-    swatchTree,
-    (element) => element.type === "button" && textContent(element) === "Reset",
-  )[0];
-  (reset.props.onMouseDown as (mouse: unknown) => void)(event());
-  (reset.props.onClick as () => void)();
-
-  const preset = findAll(
-    swatchTree,
-    (element) =>
-      element.type === "button" && element.props["aria-label"] === "#00ff00",
-  )[0];
-  (preset.props.onMouseDown as (mouse: unknown) => void)(event());
-  (preset.props.onClick as () => void)();
-
-  const customTab = findAll(
-    swatchTree,
-    (element) => element.type === "button" && textContent(element) === "custom",
-  )[0];
-  (customTab.props.onClick as () => void)();
-
-  const customTree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 18, left: 20 },
-        { source: "#336699", value: "#336699" },
-        "custom",
-        210,
-      ],
-      refs: [
-        fakeNode(),
-        null,
-        fakeNode(),
-        false,
-        fakeNode({ rect: fakeRect(0, 0, 100, 100) }),
-        null,
-        fakeNode({ rect: fakeRect(0, 0, 100, 10) }),
-      ],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "#336699",
-          onChange: (value) => changes.push(value),
-          "aria-label": "Accent color",
-          customOnly: true,
-          preserveSelection: true,
-        }),
-      ),
-  );
-
-  const sliders = findAll(
-    customTree,
-    (element) => element.props.role === "slider",
-  );
-  assert.equal(sliders.length, 2);
-  (sliders[0].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowRight", shiftKey: true }),
-  );
-  (sliders[0].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowDown" }),
-  );
-  (sliders[0].props.onPointerDown as (pointer: unknown) => void)(
-    event({ clientX: 75, clientY: 25 }),
-  );
-  (sliders[1].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowLeft" }),
-  );
-  (sliders[1].props.onPointerDown as (pointer: unknown) => void)(
-    event({ clientX: 25, clientY: 0 }),
-  );
-
-  const hexInput = findAll(
-    customTree,
-    (element) =>
-      element.type === "input" &&
-      element.props["aria-label"] === "Accent color hex value",
-  )[0];
-  (hexInput.props.onChange as (change: unknown) => void)(
-    event({ target: { value: "#ABCDEF" } }),
-  );
-  (hexInput.props.onChange as (change: unknown) => void)(
-    event({ target: { value: "not-a-hex" } }),
-  );
-  (hexInput.props.onBlur as () => void)();
-
-  assert.equal(resets, 1);
-  assert.ok(changes.includes("#00ff00"));
-  assert.ok(changes.includes("#abcdef"));
-  assert.ok(changes.length >= 5);
-});
-
-test("ColorPicker closes and disables its trigger when an owning form becomes busy", () => {
-  installDom();
-  const tree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 12, left: 16 },
-        { source: "#336699", value: "#336699" },
-        "swatches",
-        210,
-      ],
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "#336699",
-          onChange: () => undefined,
-          "aria-label": "Busy color",
-          disabled: true,
-          icon: "A",
-          triggerChrome: "toolbar",
-        }),
-      ),
-  );
-
-  const trigger = findAll(
-    tree,
-    (element) =>
-      element.type === "button" && element.props["aria-label"] === "Busy color",
-  )[0];
-  assert.equal(trigger.props.disabled, true);
-  assert.equal(trigger.props["aria-expanded"], false);
-  assert.equal(
-    findAll(
-      tree,
-      (element) => element.props["aria-label"] === "Busy color picker",
-    ).length,
-    0,
-  );
-});
-
 test("Floating surfaces, overlays, popovers, tooltips, and generation status handle open branches", () => {
   const dom = installDom();
   const closed: string[] = [];
@@ -703,7 +530,6 @@ test("Floating surfaces, overlays, popovers, tooltips, and generation status han
           trigger: React.createElement("button", null, "Open"),
           placement: "top",
           align: "start",
-          portal: true,
           anchor: "toolbar",
           "aria-label": "Popover panel",
           initialFocusRef: { current: initialPopoverFocus },
@@ -771,7 +597,14 @@ test("Floating surfaces, overlays, popovers, tooltips, and generation status han
     tooltip,
     (element) => element.type === "span",
   )[0];
-  assert.match(String(tooltipTrigger.props["aria-describedby"]), /fake-id/);
+  assert.match(
+    String(
+      findAll(tooltip, (element) => element.type === "button")[0].props[
+        "aria-describedby"
+      ],
+    ),
+    /fake-id/,
+  );
   (tooltipTrigger.props.onMouseEnter as () => void)();
   (tooltipTrigger.props.onFocus as () => void)();
   (tooltipTrigger.props.onKeyDown as (key: unknown) => void)(

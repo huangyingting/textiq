@@ -32,18 +32,16 @@ export function renderSettingsAccountView(
   viewModel: SettingsAccountViewModel,
 ): ReactNode {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-2xl flex-col gap-8">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-            Settings
-          </h1>
+    <main className="ds-page">
+      <div className="ds-page-content max-w-3xl">
+        <header className="ds-page-header">
+          <h1 className="ds-page-title">Settings</h1>
           <p className="text-sm text-ds-text-secondary">
             Manage your account profile.
           </p>
         </header>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold text-ds-text-primary">
               Profile
@@ -58,7 +56,7 @@ export function renderSettingsAccountView(
           />
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-ds-text-primary">
@@ -83,7 +81,7 @@ export function renderSettingsAccountView(
           )}
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold text-ds-text-primary">
               {viewModel.password.heading}
@@ -95,7 +93,7 @@ export function renderSettingsAccountView(
           <PasswordForm hasPassword={viewModel.password.hasPassword} />
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold text-ds-text-primary">
               Connected accounts
@@ -129,7 +127,7 @@ export function renderSettingsAccountView(
           </ul>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold text-ds-text-primary">
               Your data
@@ -142,14 +140,14 @@ export function renderSettingsAccountView(
             <a
               href={viewModel.links.accountExport}
               download
-              className="inline-flex h-11 items-center justify-center rounded-full border border-ds-border-strong bg-ds-surface-base px-6 text-sm font-medium text-ds-text-primary transition hover:bg-ds-surface-sunken"
+              className="ds-control inline-flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong bg-ds-surface-base px-3 text-xs font-medium text-ds-text-primary transition hover:bg-ds-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
             >
               Download my data
             </a>
           </div>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-danger/30 bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold text-ds-danger">
               Danger zone

@@ -171,6 +171,8 @@ type FakeDomNode = {
   nodeType: 1;
   children: unknown[];
   style: Record<string, string>;
+  dataset: Record<string, string>;
+  remove: () => void;
   appendChild: (child: unknown) => unknown;
   removeChild: (child: unknown) => unknown;
   setAttribute: () => void;
@@ -215,6 +217,8 @@ function createFakeDomNode(): FakeDomNode {
     nodeType: 1,
     children,
     style: {},
+    dataset: {},
+    remove: () => undefined,
     appendChild: (child) => {
       children.push(child);
       return child;
@@ -295,8 +299,12 @@ export function installFakeDom(overrides: FakeDomOverrides = {}): () => void {
   const fakeDocument = {
     body,
     head,
+    documentElement: { clientWidth: 1024 },
     activeElement: null as unknown,
-    createElement: () => createFakeDomNode(),
+    createElement: () => ({
+      ...createFakeDomNode(),
+      createNodeMock: (element: ReactElement) => body.createNodeMock(element),
+    }),
     getElementById: () => null,
     querySelector: () => null,
     querySelectorAll: () => [],

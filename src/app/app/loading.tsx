@@ -2,13 +2,10 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardLoading() {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content">
         {/* Header */}
-        <LoadingRegion
-          label="Loading dashboard…"
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-        >
+        <LoadingRegion label="Loading dashboard…" className="ds-page-header">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-8 w-48" />
             <Skeleton className="h-4 w-64" />

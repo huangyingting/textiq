@@ -201,6 +201,11 @@ async function expectLayoutState(
       snapshotName,
       SCREENSHOT_OPTIONS,
     );
+  } else {
+    await screenshotRoot.screenshot({
+      path: test.info().outputPath(snapshotName),
+      animations: "disabled",
+    });
   }
 }
 
@@ -292,7 +297,7 @@ async function expectRightPanelLayout(
   await expect(inspector).toBeVisible();
   await expect(
     inspector.getByRole("button", { name: "Inspector panel", exact: true }),
-  ).toContainText("Text");
+  ).toContainText("Design");
 
   await expectLayoutState(
     screenshotRoot,

@@ -8,24 +8,24 @@ export type ButtonSize = "sm" | "md" | "lg";
 /** Variant → class string. All colors resolve to `--ds-*` tokens. */
 const VARIANT: Record<ButtonVariant, string> = {
   solid:
-    "bg-[var(--ds-accent,#6366f1)] text-[var(--ds-text-on-accent,#ffffff)] hover:bg-[var(--ds-accent-hover,#4f46e5)] active:bg-[var(--ds-accent-hover,#4338ca)]",
+    "bg-[var(--ds-accent,#6366f1)] text-[var(--ds-text-on-accent,#ffffff)] hover:bg-[var(--ds-accent-hover,#4f46e5)] active:bg-[var(--ds-accent-hover,#4338ca)] forced-colors:forced-color-adjust-none",
   subtle:
     "border border-[var(--ds-border-subtle,rgba(0,0,0,0.08))] bg-[var(--ds-surface-raised,#ffffff)] text-[var(--ds-text-primary,#15171a)] hover:bg-[var(--ds-state-hover,rgba(0,0,0,0.06))] active:bg-[var(--ds-state-active,rgba(0,0,0,0.12))]",
   plain:
     "bg-transparent text-[var(--ds-text-muted,#6f7d83)] hover:bg-[var(--ds-state-hover,rgba(0,0,0,0.06))] hover:text-[var(--ds-text-primary,#15171a)] active:bg-[var(--ds-state-active,rgba(0,0,0,0.12))]",
   danger:
-    "bg-[var(--ds-danger,#dc2626)] text-[var(--ds-text-on-accent,#ffffff)] hover:bg-[var(--ds-danger-hover,#b91c1c)] active:bg-[var(--ds-danger-hover,#991b1b)]",
+    "bg-[var(--ds-danger,#dc2626)] text-[var(--ds-danger-contrast,#ffffff)] hover:bg-[var(--ds-danger-hover,#b91c1c)] active:bg-[var(--ds-danger-hover,#991b1b)] forced-colors:forced-color-adjust-none",
 };
 
 /** Size → height + padding + text. `sm` = 28px, `md` = 32px. */
 const SIZE: Record<ButtonSize, string> = {
   sm: "h-7 gap-1.5 px-2.5 text-xs",
-  md: "h-8 gap-2 px-3 text-sm",
+  md: "h-8 gap-1.5 px-3 text-xs",
   lg: "h-10 gap-2 px-5 text-sm",
 };
 
 const BASE =
-  "inline-flex select-none items-center justify-center font-medium transition-colors disabled:pointer-events-none disabled:opacity-50";
+  "ds-control inline-flex select-none items-center justify-center font-medium transition-colors disabled:pointer-events-none disabled:opacity-50";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;

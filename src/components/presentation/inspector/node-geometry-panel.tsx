@@ -1,9 +1,10 @@
 "use client";
 
+import { EDITOR_FIELD_GRID_CLASS } from "./editor-primitives";
+
 import type { JSX } from "react";
 
 import type { LayoutBox, SlideChildNode } from "@/lib/presentation/schema";
-import { FOCUS_RING } from "@/components/ui/tokens";
 import {
   clampLayoutFrame,
   parseFiniteNumberInput,
@@ -59,11 +60,12 @@ function NumberField({
   return (
     <label
       htmlFor={id}
-      className="flex flex-col gap-1 text-xs text-ds-text-secondary"
+      className="flex min-h-7 min-w-0 items-center gap-1.5 rounded-ds-sm bg-ds-surface-sunken px-1.5 text-[11px] text-ds-text-muted transition-colors hover:bg-ds-state-hover has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ds-focus-ring"
     >
-      {label}
+      <span className="shrink-0">{label}</span>
       <input
         id={id}
+        aria-label={label}
         type="number"
         value={Number.isFinite(value) ? value : 0}
         min={min}
@@ -74,8 +76,11 @@ function NumberField({
           if (next === undefined) return;
           onChange(next);
         }}
-        className={`w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1 text-[12px] text-ds-text-primary outline-none ${FOCUS_RING}`}
+        className="presentation-number h-7 min-w-0 w-full bg-transparent text-[11px] tabular-nums text-ds-text-primary outline-none"
       />
+      <span aria-hidden="true" className="text-[10px]">
+        {label === "Rotation" ? "°" : "%"}
+      </span>
     </label>
   );
 }
@@ -95,11 +100,11 @@ export function NodeGeometryPanel({
   }
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
-      <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-        Geometry
-      </h4>
-      <div className="grid grid-cols-2 gap-2">
+    <section
+      aria-label="Geometry"
+      className="flex flex-col gap-2 px-2.5 pb-1.5"
+    >
+      <div className={EDITOR_FIELD_GRID_CLASS}>
         <NumberField
           id="presentation-node-x"
           label="X"
@@ -139,19 +144,7 @@ export function NodeGeometryPanel({
           step={1}
           onChange={(rotation) => onUpdateLayout({ rotation })}
         />
-      </div>
-      <div className="mt-1 flex items-center gap-4 text-xs text-ds-text-secondary">
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={layout.autoHeight === true}
-            onChange={(event) =>
-              onUpdateLayout({ autoHeight: event.currentTarget.checked })
-            }
-          />
-          Auto height
-        </label>
-        <label className="flex items-center gap-1.5">
+        <label className="flex min-h-7 items-center gap-1.5 text-[11px] text-ds-text-secondary">
           <input
             type="checkbox"
             checked={layout.constraints?.preserveAspectRatio === true}
@@ -165,6 +158,18 @@ export function NodeGeometryPanel({
             }
           />
           Aspect lock
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px] text-ds-text-secondary">
+        <label className="col-span-2 flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={layout.autoHeight === true}
+            onChange={(event) =>
+              onUpdateLayout({ autoHeight: event.currentTarget.checked })
+            }
+          />
+          Auto height
         </label>
         <label className="flex items-center gap-1.5">
           <input

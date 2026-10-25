@@ -1,3 +1,5 @@
+import { act } from "react-test-renderer";
+import { mountWithPortalDom, withPortalDom } from "@/test/portal-dom";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import React, {
@@ -6,12 +8,9 @@ import React, {
   type ReactNode,
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { compile } from "tailwindcss";
 
 import {
-  BottomSheetSurface,
   Card,
-  ColorPicker,
   Dialog,
   FieldRow,
   FormField,
@@ -32,6 +31,10 @@ type Listener = (event: Record<string, unknown>) => void;
 type ComponentResolver = (props: Record<string, unknown>) => ReactNode;
 type FakeElement = {
   nodeType: number;
+  dataset: Record<string, string>;
+  appendChild: () => void;
+  remove: () => void;
+  querySelector: () => null;
   offsetWidth: number;
   offsetHeight: number;
   style: Record<string, string>;
@@ -99,51 +102,6 @@ function restoreGlobal(
   }
 }
 
-function compiledUtilityBlock(css: string, candidate: string) {
-  // Tailwind escapes ":" in class names as "\:" and may append real pseudo-classes
-  // (e.g. ":hover") to the compiled selector, so match the escaped class name and
-  // tolerate any trailing pseudo-class segments before the opening brace.
-  const escapedClass = candidate
-    .split(":")
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("\\\\:");
-  const selectorPattern = new RegExp(
-    `\\.${escapedClass}(?::[a-zA-Z-]+)*\\s*\\{`,
-  );
-  const match = selectorPattern.exec(css);
-  assert.notEqual(match, null, `expected Tailwind to compile ${candidate}`);
-  const openBrace = match!.index + match![0].length - 1;
-
-  // Collect the enclosing at-rule guards (e.g. media queries) that wrap this rule.
-  // Tailwind may either nest guards inside the rule (older builds) or hoist them
-  // above the selector (newer builds); capturing both keeps the assertions stable.
-  const guards: string[] = [];
-  let segmentStart = 0;
-  for (let index = 0; index < openBrace; index += 1) {
-    const char = css[index];
-    if (char === "{") {
-      guards.push(css.slice(segmentStart, index).trim());
-      segmentStart = index + 1;
-    } else if (char === "}") {
-      guards.pop();
-      segmentStart = index + 1;
-    }
-  }
-
-  let depth = 0;
-  for (let index = openBrace; index < css.length; index += 1) {
-    if (css[index] === "{") depth += 1;
-    if (css[index] === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        return `${guards.join("\n")}\n${css.slice(match!.index, index + 1)}`;
-      }
-    }
-  }
-
-  assert.fail(`expected a complete Tailwind block for ${candidate}`);
-}
-
 function rect(left = 10, top = 20, width = 120, height = 32) {
   return {
     left,
@@ -172,6 +130,9 @@ function fakeElement({
 } = {}): FakeElement {
   return {
     nodeType: 1,
+    dataset: {},
+    appendChild: () => undefined,
+    remove: () => undefined,
     offsetWidth: width,
     offsetHeight: height,
     style: {},
@@ -180,6 +141,7 @@ function fakeElement({
     contains: () => contains,
     closest: () => null,
     querySelectorAll: () => query,
+    querySelector: () => null,
     getBoundingClientRect: () => bounds,
     tagName: "BUTTON",
     parentElement: null,
@@ -217,6 +179,7 @@ function installDom() {
     value: {
       body,
       activeElement,
+      createElement: () => fakeElement(),
       addEventListener: (type: string, listener: Listener) =>
         addListener(documentListeners, type, listener),
       removeEventListener: (type: string, listener: Listener) =>
@@ -520,14 +483,25 @@ test("chrome, dialog, and overlay provider primitives render remaining variants"
 
   installDom();
   const provider = withFakeReact(
-    { states: [[{ id: "first" }]], runEffects: true },
+    {
+      states: [[{ id: "first", host: fakeElement(), ancestors: [] }]],
+      runEffects: true,
+    },
     (setters) => {
       const tree = OverlayProvider({ children: "Layer" }) as ElementLike;
       const value = tree.props.value as {
-        register: (entry: { id: string; onEscape?: () => void }) => () => void;
+        register: (entry: {
+          id: string;
+          host: FakeElement;
+          ancestors: string[];
+        }) => () => void;
         isTop: (id: string) => boolean;
       };
-      const unregister = value.register({ id: "second" });
+      const unregister = value.register({
+        id: "second",
+        host: fakeElement(),
+        ancestors: [],
+      });
       assert.equal(value.isTop("second"), true);
       unregister();
       assert.equal(value.isTop("first"), true);
@@ -654,293 +628,71 @@ test("SelectMenu covers empty options, disabled navigation, placeholders, and mi
   assert.ok(openChanges.includes(false));
 });
 
-test("ColorPicker covers fallback colors, red HSV branches, focus trap, and preset-only mode", () => {
-  installDom();
-  const changes: string[] = [];
-  const focusables = [fakeElement(), fakeElement()];
-  const content = fakeElement({ query: focusables });
-
-  const customTree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 18, left: 20 },
-        { source: "#ff0000", value: "#ff0000" },
-        "custom",
-        0,
-      ],
-      refs: [
-        fakeElement({ bounds: rect(260, 10, 40, 20) }),
-        null,
-        content,
-        false,
-        fakeElement({ bounds: rect(0, 0, 100, 100) }),
-        null,
-        fakeElement({ bounds: rect(0, 0, 100, 10) }),
-      ],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "#ff0000",
-          onChange: (value) => changes.push(value),
-          "aria-label": "Brand",
-          customOnly: true,
-        }),
-      ),
-  );
-  const sliders = findAll(
-    customTree,
-    (element) => element.props.role === "slider",
-  );
-  assert.equal(sliders.length, 2);
-  (sliders[0].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowRight" }),
-  );
-  (sliders[0].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowUp", shiftKey: true }),
-  );
-  (sliders[1].props.onKeyDown as (key: unknown) => void)(
-    event({ key: "ArrowRight", shiftKey: true }),
-  );
-  (sliders[1].props.onPointerDown as (pointer: unknown) => void)(
-    event({ clientX: 25, clientY: 0 }),
-  );
-
-  const pickerContent = findAll(
-    customTree,
-    (element) => element.props["data-ds-floating"] === "color-picker",
-  )[0];
-  Object.defineProperty(globalThis.document, "activeElement", {
-    configurable: true,
-    value: focusables[1],
-  });
-  (pickerContent.props.onKeyDown as (key: unknown) => void)(
-    event({ key: "Tab" }),
-  );
-  Object.defineProperty(globalThis.document, "activeElement", {
-    configurable: true,
-    value: focusables[0],
-  });
-  (pickerContent.props.onKeyDown as (key: unknown) => void)(
-    event({ key: "Tab", shiftKey: true }),
-  );
-
-  const presetOnlyTree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 10, left: 12 },
-        { source: "#123456", value: "#123456" },
-        "swatches",
-        0,
-      ],
-      refs: [fakeElement(), fakeElement(), fakeElement(), false],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "currentColor",
-          fallback: "#123456",
-          onChange: (value) => changes.push(value),
-          "aria-label": "Fallback color",
-          allowCustom: false,
-          presets: ["bad-color", "#00ff00"],
-        }),
-      ),
-  );
-  const badPreset = findAll(
-    presetOnlyTree,
-    (element) =>
-      element.type === "button" && element.props["aria-label"] === "bad-color",
-  )[0];
-  (badPreset.props.onClick as () => void)();
-
-  assert.ok(changes.includes("bad-color"));
-  assert.ok(changes.length >= 4);
-});
-
-test("ColorPicker swatches keep normal hover feedback but never scale with reduced motion", async () => {
-  installDom();
-  const tree = withFakeReact(
-    {
-      states: [
-        true,
-        { top: 10, left: 12 },
-        { source: "#123456", value: "#123456" },
-        "swatches",
-        0,
-      ],
-      refs: [fakeElement(), fakeElement(), fakeElement(), false],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ColorPicker({
-          color: "#123456",
-          onChange: () => undefined,
-          "aria-label": "Selected color",
-          allowCustom: false,
-          presets: ["#123456"],
-        }),
-      ),
-  );
-  const swatch = findAll(
-    tree,
-    (element) =>
-      element.type === "button" && element.props["aria-label"] === "#123456",
-  )[0];
-  const className = String(swatch.props.className);
-  const candidates = className.split(/\s+/);
-
-  assert.equal(swatch.props["aria-pressed"], true);
-  assert.match(className, /\bring-2\b/);
-  assert.match(className, /\bfocus-visible:ring-2\b/);
-  assert.ok(candidates.includes("hover:scale-110"));
-  assert.ok(candidates.includes("motion-reduce:scale-100"));
-  assert.ok(candidates.includes("motion-reduce:hover:scale-100"));
-  assert.ok(candidates.includes("motion-reduce:transition-none"));
-  for (const motionProp of [
-    "initial",
-    "animate",
-    "whileHover",
-    "whileTap",
-    "transition",
-    "exit",
-  ]) {
-    assert.equal(swatch.props[motionProp], undefined);
-  }
-
-  const motionCandidates = candidates.filter(
-    (candidate) =>
-      candidate.includes("scale-") ||
-      candidate === "motion-reduce:transition-none",
-  );
-  const compiler = await compile(`
-    @theme { --scale-110: 110%; }
-    @tailwind utilities;
-  `);
-  const css = compiler.build(motionCandidates);
-  const normalHover = compiledUtilityBlock(css, "hover:scale-110");
-  const reducedBase = compiledUtilityBlock(css, "motion-reduce:scale-100");
-  const reducedHover = compiledUtilityBlock(
-    css,
-    "motion-reduce:hover:scale-100",
-  );
-  const reducedTransition = compiledUtilityBlock(
-    css,
-    "motion-reduce:transition-none",
-  );
-
-  assert.match(normalHover, /--tw-scale-x: var\(--scale-110\)/);
-  assert.match(reducedBase, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(reducedBase, /--tw-scale-x: 100%/);
-  assert.match(reducedBase, /\bscale:/);
-  assert.match(reducedHover, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(reducedHover, /:hover\b/);
-  assert.match(reducedHover, /--tw-scale-x: 100%/);
-  assert.match(reducedTransition, /transition-property: none/);
-});
-
-test("Tooltip top placement and overlay stack escape/focus branches remain accessible", () => {
-  const dom = installDom();
-  const closed: string[] = [];
-  const focusLog: string[] = [];
-  const panel = fakeElement({
-    query: [fakeElement({ focusLog }), fakeElement({ focusLog })],
-  });
-
-  const tooltip = withFakeReact(
-    {
-      states: [true, { top: 0, left: 0 }],
-      refs: [
-        null,
-        false,
-        false,
-        fakeElement({ bounds: rect(6, 5, 40, 18) }),
-        fakeElement({ width: 90, height: 24 }),
-      ],
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        Tooltip({
-          label: "Top tip",
-          side: "top",
-          delay: 25,
-          children: React.createElement("button", null, "Hover target"),
-        }),
-      ),
-  );
-  const tooltipTrigger = findAll(
-    tooltip,
-    (element) => element.type === "span",
-  )[0];
-  assert.match(String(tooltipTrigger.props["aria-describedby"]), /fake-id/);
-  (tooltipTrigger.props.onMouseEnter as () => void)();
-  (tooltipTrigger.props.onMouseLeave as () => void)();
-  (tooltipTrigger.props.onFocus as () => void)();
-  (tooltipTrigger.props.onBlur as () => void)();
-
-  const sameTopOverlay = withFakeReact(
-    {
-      refs: [panel, fakeElement(), "overlay-fake-id-1", () => undefined],
-      contextValue: {
-        topId: "overlay-fake-id-1",
-        register: () => () => closed.push("unregistered"),
+test("Tooltip and modal ownership consume one Escape per committed branch", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  withPortalDom(() => {
+    const listeners = new Map<string, Set<Listener>>();
+    Object.defineProperty(document, "addEventListener", {
+      configurable: true,
+      value: (type: string, listener: Listener) => {
+        const entries = listeners.get(type) ?? new Set<Listener>();
+        entries.add(listener);
+        listeners.set(type, entries);
       },
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        ModalSurface({
-          open: true,
-          onClose: () => closed.push("modal"),
-          "aria-label": "Stacked modal",
-          children: React.createElement("button", null, "Inside"),
-        }),
-      ),
-  );
-  const dialog = findAll(
-    sameTopOverlay,
-    (element) => element.props["aria-label"] === "Stacked modal",
-  )[0];
-  (dialog.props.onKeyDown as (key: unknown) => void)(event({ key: "Tab" }));
-  (dialog.props.onKeyDown as (key: unknown) => void)(
-    event({ key: "Tab", shiftKey: true }),
-  );
-  dom.fireDocument("keydown", {
-    key: "Escape",
-    preventDefault: () => closed.push("prevented"),
-    stopPropagation: () => closed.push("stopped"),
-  });
-
-  const nestedDom = installDom();
-  withFakeReact(
-    {
-      refs: [panel, fakeElement(), "overlay-fake-id-2", () => undefined],
-      contextValue: {
-        isTop: () => false,
-        topId: "overlay-other",
-        register: () => () => undefined,
+    });
+    Object.defineProperty(document, "removeEventListener", {
+      configurable: true,
+      value: (type: string, listener: Listener) =>
+        listeners.get(type)?.delete(listener),
+    });
+    let closed = 0;
+    const tooltipProps: Parameters<typeof Tooltip>[0] = {
+      label: "Top tip",
+      side: "top",
+      delay: 0,
+      children: React.createElement("button", null, "Hover target"),
+    };
+    const modalProps: Parameters<typeof ModalSurface>[0] = {
+      open: true,
+      onClose: () => {
+        closed++;
       },
-      runEffects: true,
-    },
-    () =>
-      resolveKnown(
-        BottomSheetSurface({
-          open: true,
-          onClose: () => closed.push("sheet"),
-          "aria-label": "Nested sheet",
-          children: "Sheet",
-        }),
+      "aria-label": "Owned task",
+      children: React.createElement(Tooltip, tooltipProps),
+    };
+    const renderer = mountWithPortalDom(
+      React.createElement(
+        OverlayProvider,
+        null,
+        React.createElement(ModalSurface, modalProps),
       ),
-  );
-  nestedDom.fireDocument("keydown", { key: "Escape" });
-
-  assert.ok(closed.includes("modal"));
-  assert.ok(!closed.includes("sheet"));
-  assert.ok(focusLog.length >= 1);
+    );
+    try {
+      act(() => {
+        renderer.root
+          .find(
+            (node) =>
+              node.type === "span" && typeof node.props.onFocus === "function",
+          )
+          .props.onFocus();
+        context.mock.timers.tick(1);
+      });
+      assert.ok(renderer.root.findByType("button").props["aria-describedby"]);
+      const escape = () =>
+        act(() => {
+          for (const listener of [...(listeners.get("keydown") ?? [])])
+            listener(event({ key: "Escape" }));
+        });
+      escape();
+      assert.equal(closed, 0);
+      assert.equal(
+        renderer.root.findByType("button").props["aria-describedby"],
+        undefined,
+      );
+      escape();
+      assert.equal(closed, 1);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
 });

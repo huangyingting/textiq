@@ -64,6 +64,15 @@ test.describe("UI matrix: document editor contextual surfaces", () => {
       page.getByRole("link", { name: "Open slide editor" }),
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("Release Gate").first()).toBeVisible();
+    await expect(page.locator(".ds-site-header")).toHaveCount(0);
+    await expect(page.locator(".ds-workspace-navigation")).toHaveCount(0);
+    await test.info().attach("compact-document-editor", {
+      body: await page.screenshot({
+        fullPage: true,
+        path: test.info().outputPath("compact-document-editor.png"),
+      }),
+      contentType: "image/png",
+    });
   });
 
   test("document-end navigation appends text after a final visual and preserves it on reload", async ({
@@ -131,6 +140,31 @@ test.describe("UI matrix: document editor contextual surfaces", () => {
         hasText: E2E_PROFILE_FIXTURE.documentBodyText,
       }),
     ).toHaveCount(0);
+
+    await selectSeededDocumentText(page);
+    const textColor = toolbar.getByRole("button", {
+      name: "Text color",
+      exact: true,
+    });
+    await textColor.click();
+    const picker = page.getByRole("dialog", { name: "Text color picker" });
+    await picker.getByRole("button", { name: "#ef4444", exact: true }).click();
+    const selectedText = body.getByText(E2E_PROFILE_FIXTURE.documentBodyText, {
+      exact: true,
+    });
+    await expect(selectedText).not.toHaveCSS("color", "rgb(239, 68, 68)");
+    await picker.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(selectedText).not.toHaveCSS("color", "rgb(239, 68, 68)");
+
+    await selectSeededDocumentText(page);
+    await textColor.click();
+    await picker.getByRole("button", { name: "#ef4444", exact: true }).click();
+    await picker.getByRole("button", { name: "Apply", exact: true }).click();
+    await expect(selectedText).toHaveCSS("color", "rgb(239, 68, 68)");
+    await expect(body).toBeFocused();
+    await page.keyboard.press("Control+z");
+    await expect(selectedText).not.toHaveCSS("color", "rgb(239, 68, 68)");
   });
 
   test("slash insert filtering supports keyboard navigation and Escape dismissal", async ({
@@ -310,18 +344,15 @@ test.describe("UI matrix: document editor contextual surfaces", () => {
         name: "Text color picker",
       });
       await expect(colorPicker).toBeVisible();
-      const layerOrder = await colorPicker.evaluate((picker, sheetLabel) => {
-        const sheet = document.querySelector(
-          `[role="dialog"][aria-label="${sheetLabel}"]`,
+      const ownedBySheet = await colorPicker.evaluate((picker) => {
+        const owner = picker
+          .closest("[data-ds-overlay-root]")
+          ?.parentElement?.closest("[data-ds-overlay-root]");
+        return Boolean(
+          owner?.querySelector('[role="dialog"][aria-label="Editing panel"]'),
         );
-        return {
-          picker: Number.parseInt(getComputedStyle(picker).zIndex, 10),
-          sheet: sheet
-            ? Number.parseInt(getComputedStyle(sheet).zIndex, 10)
-            : Number.NaN,
-        };
-      }, "Editing panel");
-      expect(layerOrder.picker).toBeGreaterThan(layerOrder.sheet);
+      });
+      expect(ownedBySheet).toBe(true);
       const pickerOwnsCenterHit = await colorPicker.evaluate((picker) => {
         const rect = picker.getBoundingClientRect();
         const topmost = document.elementFromPoint(

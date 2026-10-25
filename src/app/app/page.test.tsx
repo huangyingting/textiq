@@ -465,9 +465,9 @@ describe("DashboardPage", () => {
     );
 
     assert.match(importButton.props.className as string, /gap-2/);
-    assert.match(importButton.props.className as string, /rounded-full/);
+    assert.match(importButton.props.className as string, /rounded-ds-sm/);
     assert.equal(newButton.props.enableShortcut, true);
     assert.equal(newButton.props.children, "Start writing");
-    assert.match(newButton.props.className as string, /rounded-full/);
+    assert.match(newButton.props.className as string, /rounded-ds-sm/);
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { ColorPicker } from "@/components/ui/color-picker";
+
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type JSX } from "react";
 
@@ -118,20 +120,14 @@ function ColorInput({
   diagnostics?: JSX.Element | null;
   disabled?: boolean;
 }): JSX.Element {
-  const nativeColorValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#000000";
   return (
     <label className="block text-xs font-medium text-ds-text-secondary">
       {label}
       <span className="mt-1 flex items-center gap-2">
-        <input
-          type="color"
-          value={nativeColorValue}
+        <ColorPicker
+          color={value}
           disabled={disabled}
-          onChange={(event) => onChange(event.currentTarget.value)}
-          className={cx(
-            "h-8 w-10 rounded-ds-sm border border-ds-border-subtle bg-ds-surface",
-            FOCUS_RING,
-          )}
+          onCommit={onChange}
           aria-label={`${label} color swatch`}
         />
         <input
@@ -547,7 +543,7 @@ export function BrandKitAuthoringPanel({
             </div>
           ) : null}
           {compiledPackage ? (
-            <div className="mt-3 rounded-ds-sm bg-ds-surface-muted p-2 text-xs text-ds-text-secondary">
+            <div className="mt-3 rounded-ds-sm bg-ds-surface-sunken p-2 text-xs text-ds-text-secondary">
               Preview package:{" "}
               <span className="font-mono text-ds-text-primary">
                 {compiledPackage.id}

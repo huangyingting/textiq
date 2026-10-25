@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import { SlideEditorInspectorRegion } from "./slide-editor-regions";
 import { buildSlide } from "@/test/builders/presentation-deck";
@@ -24,7 +24,7 @@ function renderInspectorRegion(
     ...overrides,
   };
 
-  return renderToStaticMarkup(createElement(SlideEditorInspectorRegion, props));
+  return renderClientMarkup(createElement(SlideEditorInspectorRegion, props));
 }
 
 function shellMountCount(html: string): number {

@@ -210,6 +210,7 @@ function keyEvent(
     metaKey: boolean;
     ctrlKey: boolean;
     altKey: boolean;
+    currentTarget: Pick<HTMLElement, "textContent">;
   }> = {},
 ) {
   const calls = { prevented: 0, stopped: 0 };
@@ -219,6 +220,7 @@ function keyEvent(
     metaKey: false,
     ctrlKey: false,
     altKey: false,
+    currentTarget: { textContent: "" },
     preventDefault: () => {
       calls.prevented += 1;
     },
@@ -377,7 +379,9 @@ describe("useTableCellEditing", () => {
       hook.handleTableCellCommit(table.id, 99, 99, "Ignored");
       const tab = keyEvent("Tab");
       const grid = keyEvent("ArrowDown", { ctrlKey: true });
-      const escape = keyEvent("Escape");
+      const escape = keyEvent("Escape", {
+        currentTarget: { textContent: "Unsaved Escape edit" },
+      });
       const ignored = keyEvent("ArrowRight");
       hook.handleTableCellKeyDown(table.id, 0, 0, tab);
       hook.handleTableCellKeyDown(table.id, 0, 0, grid);
@@ -390,13 +394,20 @@ describe("useTableCellEditing", () => {
       assert.ok(focusedSelectors[0]?.includes('table-\\"quoted\\"'));
       assert.ok(focusedSelectors.includes("focus"));
       assert.deepEqual([...selectionState.nodeIds], [table.id]);
-      assert.equal(changedDecks.length, 1);
+      assert.equal(changedDecks.length, 2);
       assert.equal(
         changedDecks[0]?.slides[0]?.children[0]?.type === "table"
           ? changedDecks[0].slides[0].children[0].content.rows[0]?.cells[0]
               ?.text
           : undefined,
         "Updated revenue",
+      );
+      assert.equal(
+        changedDecks[1]?.slides[0]?.children[0]?.type === "table"
+          ? changedDecks[1].slides[0].children[0].content.rows[0]?.cells[0]
+              ?.text
+          : undefined,
+        "Unsaved Escape edit",
       );
       assert.equal(tab.calls.prevented, 1);
       assert.equal(grid.calls.stopped, 1);

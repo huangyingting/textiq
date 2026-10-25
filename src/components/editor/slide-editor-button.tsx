@@ -8,7 +8,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { LayoutPanelLeft } from "lucide-react";
 
@@ -34,7 +33,8 @@ import { openDeckFromJson } from "@/lib/presentation/open-deck";
 import { exportDeckAsPPTX } from "@/lib/presentation/pptx-apply";
 import { resolveThemePackageForDeck } from "@/lib/presentation/theme-package-registry";
 import { hashDocumentBlock } from "@/lib/presentation/document-block-hash";
-import { useFocusTrap } from "@/lib/a11y/use-focus-trap";
+import { OverlayScope, useOverlayFocus } from "@/components/ui/overlay-stack";
+import { Dialog, DialogHeader, DialogBody } from "@/components/ui/dialog";
 import type { SlidePresenceAwareness } from "@/lib/presentation/use-slide-presence";
 import { downloadBlob } from "@/lib/visual/export";
 
@@ -105,33 +105,24 @@ function SlideEditorOverlay({
   children: React.ReactNode;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  useEffect(() => {
-    const returnFocusTarget = returnFocusRef.current;
-    const root = document.documentElement;
-    const previousRootOverflow = root.style.overflow;
-    const previousBodyOverflow = document.body.style.overflow;
-    root.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    return () => {
-      root.style.overflow = previousRootOverflow;
-      document.body.style.overflow = previousBodyOverflow;
-      if (returnFocusTarget?.isConnected) {
-        returnFocusTarget.focus();
-      }
-    };
-  }, [returnFocusRef]);
+  const { panelRef, onKeyDown } = useOverlayFocus(true, returnFocusRef);
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-label="Slide editor"
-      className="fixed inset-0 z-panel bg-ds-surface"
-    >
-      {children}
-    </div>,
-    document.body,
+  return (
+    <OverlayScope open lockBody layer="panel">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        role="dialog"
+        aria-label="Slide editor"
+        aria-modal="true"
+        className="pointer-events-auto absolute inset-0 bg-ds-surface outline-none"
+      >
+        {children}
+      </div>
+    </OverlayScope>
   );
 }
 
@@ -144,72 +135,44 @@ function SlideVisualPickerOverlay({
   onPick: (value: { visualId: string; alt?: string }) => void;
   onCancel: () => void;
 }) {
-  const dialogRef = useRef<HTMLElement | null>(null);
-  useFocusTrap(dialogRef);
-
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-black/35"
-        onClick={onCancel}
-      />
-      <section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Choose visual"
-        tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            onCancel();
-          }
-        }}
-        className="relative w-full max-w-md rounded-ds-md border border-ds-border-subtle bg-ds-surface p-4 shadow-ds-overlay"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-ds-text-primary">
-            Replace visual
-          </h3>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-          >
-            Cancel
-          </button>
-        </div>
-        <div className="mt-3 flex max-h-80 flex-col gap-1 overflow-auto">
-          {options.length > 0 ? (
-            options.map((option) => (
-              <button
-                key={option.visualId}
-                type="button"
-                onClick={() =>
-                  onPick({
-                    visualId: option.visualId,
-                    ...(option.visual.title
-                      ? { alt: option.visual.title }
-                      : {}),
-                  })
-                }
-                className="rounded-ds-sm border border-ds-border-subtle px-3 py-2 text-left text-xs text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary"
-              >
-                <span className="font-mono">{option.visualId}</span>
-              </button>
-            ))
-          ) : (
-            <p className="text-xs text-ds-text-muted">
-              No document visuals are available to choose from.
-            </p>
-          )}
-        </div>
-      </section>
-    </div>,
-    document.body,
+  return (
+    <Dialog open onClose={onCancel} size="chooser" aria-label="Choose visual">
+      <DialogHeader>
+        <h3 className="text-sm font-semibold text-ds-text-primary">
+          Replace visual
+        </h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
+        >
+          Cancel
+        </button>
+      </DialogHeader>
+      <DialogBody className="space-y-1">
+        {options.length > 0 ? (
+          options.map((option) => (
+            <button
+              key={option.visualId}
+              type="button"
+              onClick={() =>
+                onPick({
+                  visualId: option.visualId,
+                  ...(option.visual.title ? { alt: option.visual.title } : {}),
+                })
+              }
+              className="rounded-ds-sm border border-ds-border-subtle px-3 py-2 text-left text-xs text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary"
+            >
+              <span className="font-mono">{option.visualId}</span>
+            </button>
+          ))
+        ) : (
+          <p className="text-xs text-ds-text-muted">
+            No document visuals are available to choose from.
+          </p>
+        )}
+      </DialogBody>
+    </Dialog>
   );
 }
 

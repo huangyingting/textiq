@@ -76,9 +76,6 @@ installPersistentDefaultDom();
 // Every tool is wrapped in `Tooltip`, which always calls
 // `createPortal(tooltip, document.body)` once `document` exists, so `body`
 // needs a `nodeType` react-dom's portal guard accepts.
-(globalThis.document as unknown as { body: { nodeType: number } }).body = {
-  nodeType: 1,
-};
 
 // All 18 `"text-format"` registry entries key their visibility on
 // `"rangeSelection"` alone (`tool-metadata.ts`), so any real, non-collapsed,
@@ -117,8 +114,6 @@ function makeEditor(): LexicalEditor {
   });
   editor.getRootElement = (() => null) as typeof editor.getRootElement;
   editor.getElementByKey = (() => null) as typeof editor.getElementByKey;
-  // Headless editors throw on `.focus()`; Escape calls it unconditionally,
-  // so replace it with a counting no-op rather than the throwing original.
   editor.focus = (() => undefined) as typeof editor.focus;
   return editor;
 }
@@ -342,7 +337,8 @@ test("the text-color tool reflects a real pre-set style and apply/reset patch re
     assert.equal(textColor.props.layer, "menu");
 
     await act(async () => {
-      textColor.props.onChange("#00ff00");
+      textColor.props.onOpenChange(true);
+      textColor.props.onCommit("#00ff00");
       await flush();
     });
     editor.getEditorState().read(() => {
@@ -350,6 +346,7 @@ test("the text-color tool reflects a real pre-set style and apply/reset patch re
     });
 
     await act(async () => {
+      textColor.props.onOpenChange(true);
       textColor.props.onReset();
       await flush();
     });
@@ -365,7 +362,7 @@ test("the text-color tool reflects a real pre-set style and apply/reset patch re
 // Roving tabindex + keyboard nav — real onKeyDown/onFocus logic, fake DOM
 // ---------------------------------------------------------------------------
 
-test("roving tabindex: arrow keys/Home/End move focus, Escape refocuses the editor, and onFocus syncs the roving index", () => {
+test("roving tabindex: navigation moves focus, Escape reaches the owning sheet, and onFocus syncs the roving index", () => {
   const editor = makeEditor();
   selectParagraphText(editor, "hello world");
   const buttons = makeButtonMocks(EXPECTED_TOOL_COUNT);
@@ -481,17 +478,21 @@ test("roving tabindex: arrow keys/Home/End move focus, Escape refocuses the edit
     );
 
     assert.equal(focusCalls, 0);
+    let prevented = false;
     act(() => {
       toolbar.props.onKeyDown({
         key: "Escape",
-        preventDefault: () => undefined,
+        preventDefault: () => {
+          prevented = true;
+        },
       });
     });
     assert.equal(
       focusCalls,
-      1,
-      "expected Escape to refocus the editor exactly once",
+      0,
+      "Escape must not focus an editor behind its owning sheet",
     );
+    assert.equal(prevented, false);
   } finally {
     unmount();
   }

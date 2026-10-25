@@ -77,7 +77,7 @@ export function ImportDocumentButton({ className }: { className: string }) {
               clearError();
               inputRef.current?.click();
             }}
-            className="tiq-touch-target inline-flex items-center underline"
+            className="ds-control tiq-touch-target inline-flex items-center underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
           >
             retry
           </button>

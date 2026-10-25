@@ -1,7 +1,7 @@
 "use client";
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { History as HistoryIcon } from "lucide-react";
+import { History as HistoryIcon, X } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 
@@ -10,12 +10,18 @@ import {
   EditorSidePanelHeaderButton,
 } from "@/components/editor/side-panel";
 import { EditorToolbarButton } from "@/components/editor/toolbar-button";
+import { cx, FOCUS_RING } from "@/components/ui/tokens";
 
 import { listDocumentVersions, restoreDocumentVersion } from "./actions";
 import type { DocumentVersionSummary } from "@/lib/document/persistence-types";
 import { RESTORE_TAG } from "@/lib/content";
 
 type HistoryActionKind = "load" | "restore";
+
+const HISTORY_ACTION_CLASS = cx(
+  "ds-control inline-flex min-h-7 items-center justify-center rounded-ds-sm px-2 text-xs font-medium transition-colors disabled:opacity-50",
+  FOCUS_RING,
+);
 
 function formatTime(iso: string): string {
   const date = new Date(iso);
@@ -186,6 +192,7 @@ function VersionHistoryPanelForDocument({
           label="Version history"
           title="Version history"
           busy={mutationBusy}
+          onClose={toggleOpen}
           actions={
             <>
               <EditorSidePanelHeaderButton
@@ -199,14 +206,13 @@ function VersionHistoryPanelForDocument({
                 onClick={toggleOpen}
                 disabled={restoreBusy}
                 aria-label="Close version history"
-                className="text-sm"
               >
-                ✕
+                <X aria-hidden="true" className="h-4 w-4" />
               </EditorSidePanelHeaderButton>
             </>
           }
         >
-          <div className="flex-1 overflow-y-auto px-4 py-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
             {error ? (
               <div
                 role="alert"
@@ -217,7 +223,10 @@ function VersionHistoryPanelForDocument({
                   type="button"
                   disabled={mutationBusy}
                   onClick={() => setError(null)}
-                  className="rounded-full px-2 py-0.5 font-medium transition hover:bg-ds-danger-surface disabled:opacity-50"
+                  className={cx(
+                    HISTORY_ACTION_CLASS,
+                    "hover:bg-ds-danger-surface",
+                  )}
                 >
                   Dismiss error
                 </button>
@@ -235,18 +244,15 @@ function VersionHistoryPanelForDocument({
               <p className="text-sm text-ds-text-muted">Loading…</p>
             ) : null}
 
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y divide-ds-border-subtle">
               {versions.map((version) => (
-                <li
-                  key={version.id}
-                  className="rounded-lg border border-ds-border-subtle bg-ds-surface-raised px-3 py-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ds-text-primary">
+                <li key={version.id} className="py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 basis-36">
+                      <p className="text-xs font-medium tabular-nums text-ds-text-primary">
                         {formatTime(version.createdAt)}
                       </p>
-                      <p className="truncate text-xs text-ds-text-muted">
+                      <p className="break-words text-xs text-ds-text-muted">
                         {version.label ? `${version.label} · ` : ""}
                         {version.authorName ?? "Unknown"}
                         {version.hasDeck ? " · deck" : ""}
@@ -262,7 +268,10 @@ function VersionHistoryPanelForDocument({
                             aria-label={
                               error ? "Try restore again" : "Confirm restore"
                             }
-                            className="rounded-full bg-ds-control px-2.5 py-1 text-xs font-medium text-ds-control-text transition hover:bg-ds-control-hover disabled:opacity-50"
+                            className={cx(
+                              HISTORY_ACTION_CLASS,
+                              "bg-ds-accent text-ds-text-on-accent hover:bg-ds-accent-hover",
+                            )}
                           >
                             {restoreBusy
                               ? "Restoring…"
@@ -275,7 +284,10 @@ function VersionHistoryPanelForDocument({
                             onClick={() => setConfirmId(null)}
                             disabled={mutationBusy}
                             aria-label="Cancel restore"
-                            className="rounded-full border border-ds-border-subtle px-2.5 py-1 text-xs font-medium text-ds-text-secondary transition hover:text-ds-text-primary disabled:opacity-50"
+                            className={cx(
+                              HISTORY_ACTION_CLASS,
+                              "text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary",
+                            )}
                           >
                             Cancel
                           </button>
@@ -289,7 +301,10 @@ function VersionHistoryPanelForDocument({
                           }}
                           disabled={mutationBusy}
                           aria-label="Restore this version"
-                          className="shrink-0 rounded-full border border-ds-border-subtle px-2.5 py-1 text-xs font-medium text-ds-text-secondary transition hover:border-ds-border-strong hover:text-ds-text-primary disabled:opacity-50"
+                          className={cx(
+                            HISTORY_ACTION_CLASS,
+                            "shrink-0 text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary",
+                          )}
                         >
                           Restore
                         </button>

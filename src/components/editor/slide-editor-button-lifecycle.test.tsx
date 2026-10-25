@@ -180,8 +180,8 @@ function contentJsonWithVisual(visualId: string): string {
 test("SlideEditorButton ignores a PPTX renderer that settles after unmount", async () => {
   await withDefaultDom(async () => {
     Object.assign(document, {
-      body: { style: {} },
-      documentElement: { style: {} },
+      body: { ...document.body, style: {} },
+      documentElement: { ...document.documentElement, style: {} },
     });
     const exportAttempt = deferred<Blob | null>();
     globalThis.__slideEditorButtonLifecycleState.exportImpl = () =>
@@ -250,8 +250,8 @@ test("SlideEditorButton disables and announces the trigger while the deck is ope
 test("SlideEditorButton shares one pending visual selection across repeated activation", async () => {
   await withDefaultDom(async () => {
     Object.assign(document, {
-      body: { style: {} },
-      documentElement: { style: {} },
+      body: { ...document.body, style: {} },
+      documentElement: { ...document.documentElement, style: {} },
     });
     let renderer!: ReturnType<typeof create>;
     act(() => {

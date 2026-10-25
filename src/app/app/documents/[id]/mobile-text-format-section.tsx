@@ -10,7 +10,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 
-import { ColorPicker, Divider, IconButton, Tooltip } from "@/components/ui";
+import { Divider, IconButton, Tooltip } from "@/components/ui";
+import { TextColorControl } from "@/components/editor/text-color-control";
 import { useEditorContext } from "@/lib/lexical/editor-context";
 import {
   formatShortcut,
@@ -70,41 +71,21 @@ function SheetColorToolButton({
   active,
   value,
   showDivider,
-  onPick,
-  onReset,
 }: {
   tool: EditorTool;
   active: boolean;
   value: string;
   showDivider: boolean;
-  onPick: (next: string) => void;
-  onReset: () => void;
 }) {
-  const Icon = tool.icon;
   return (
     <>
       {showDivider ? <Divider /> : null}
-      <Tooltip label={tool.label}>
-        <span
-          className="inline-flex"
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <ColorPicker
-            color={value}
-            active={active}
-            aria-label={tool.label}
-            size="sm"
-            layer="menu"
-            icon={
-              Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : undefined
-            }
-            preserveSelection
-            onChange={onPick}
-            onReset={onReset}
-            resetLabel="Default (none)"
-          />
-        </span>
-      </Tooltip>
+      <TextColorControl
+        tool={tool}
+        value={value}
+        active={active}
+        layer="menu"
+      />
     </>
   );
 }
@@ -139,8 +120,6 @@ export function TextFormatSection() {
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key === "Escape") {
-        event.preventDefault();
-        editor.focus();
         return;
       }
       const items = getItems();
@@ -169,7 +148,7 @@ export function TextFormatSection() {
       setRovingIndex(next);
       items[next]?.focus();
     },
-    [editor, getItems],
+    [getItems],
   );
 
   const onFocus = useCallback(
@@ -207,8 +186,6 @@ export function TextFormatSection() {
                 active={isToolActive(tool, ctx)}
                 value={tool.value ? tool.value(ctx) : ""}
                 showDivider={showDivider}
-                onPick={(next) => tool.apply?.(editor, next)}
-                onReset={() => tool.apply?.(editor, null)}
               />
             );
           }

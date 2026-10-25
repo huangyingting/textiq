@@ -107,7 +107,7 @@ function MobileEditingSheet() {
             type="button"
             aria-label="Close editing panel"
             onClick={() => setOpen(false)}
-            className="tiq-touch-target flex h-7 w-7 items-center justify-center rounded-ds-pill text-ds-text-muted transition hover:bg-ds-state-hover"
+            className="ds-control tiq-touch-target flex h-7 w-7 items-center justify-center rounded-ds-sm text-ds-text-muted transition hover:bg-ds-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>

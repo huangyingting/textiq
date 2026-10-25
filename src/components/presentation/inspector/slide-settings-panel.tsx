@@ -4,8 +4,16 @@ import type { JSX } from "react";
 
 import type { NodeSourceMetadata, SlideNode } from "@/lib/presentation/schema";
 import type { StylePatch } from "@/lib/presentation/style-schema";
-import { FOCUS_RING } from "@/components/ui/tokens";
+
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
+import {
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
+  editorActionClass,
+  EditorColorField,
+  editorControlClass,
+} from "./editor-primitives";
+import { editableFillColor, fillColorPatch } from "./local-style-panel";
 
 const BACKGROUND_TYPE_OPTIONS: readonly SelectMenuOption[] = [
   { value: "solid", label: "Solid" },
@@ -24,27 +32,16 @@ export interface SlideSettingsPanelProps {
   onUploadBackgroundImage?: () => void;
 }
 
-export function slideBackgroundColor(slide: SlideNode): string {
-  const background = slide.localStyle?.slide?.background;
-  return background?.type === "solid" && typeof background.color === "string"
-    ? background.color
-    : background?.type === "linearGradient" &&
-        typeof background.from === "string"
-      ? background.from
-      : background?.type === "radialGradient" &&
-          typeof background.inner === "string"
-        ? background.inner
-        : "#ffffff";
+export function slideBackgroundColor(slide: SlideNode) {
+  return editableFillColor(slide.localStyle?.slide?.background) ?? "#ffffff";
 }
 
-export function slideBackgroundSecondaryColor(slide: SlideNode): string {
+export function slideBackgroundSecondaryColor(slide: SlideNode) {
   const background = slide.localStyle?.slide?.background;
-  return background?.type === "linearGradient" &&
-    typeof background.to === "string"
-    ? background.to
-    : background?.type === "radialGradient" &&
-        typeof background.outer === "string"
-      ? background.outer
+  return background?.type === "linearGradient"
+    ? (background.stops?.at(-1)?.color ?? background.to ?? "#f3f4f6")
+    : background?.type === "radialGradient"
+      ? (background.stops?.at(-1)?.color ?? background.outer ?? "#f3f4f6")
       : "#f3f4f6";
 }
 
@@ -142,14 +139,11 @@ export function slideBackgroundColorPatch(
   slide: SlideNode,
   color: string,
 ): StylePatch {
-  const background = slide.localStyle?.slide?.background;
-  if (background?.type === "linearGradient") {
-    return { slide: { background: { ...background, from: color } } };
-  }
-  if (background?.type === "radialGradient") {
-    return { slide: { background: { ...background, inner: color } } };
-  }
-  return { slide: { background: { type: "solid", color } } };
+  return {
+    slide: {
+      background: fillColorPatch(slide.localStyle?.slide?.background, color),
+    },
+  };
 }
 
 export function slideBackgroundSecondaryColorPatch(
@@ -157,11 +151,19 @@ export function slideBackgroundSecondaryColorPatch(
   color: string,
 ): StylePatch {
   const background = slide.localStyle?.slide?.background;
+  const stops =
+    background && "stops" in background && background.stops?.length
+      ? {
+          stops: background.stops.map((stop, index, all) =>
+            index === all.length - 1 ? { ...stop, color } : stop,
+          ),
+        }
+      : {};
   if (background?.type === "linearGradient") {
-    return { slide: { background: { ...background, to: color } } };
+    return { slide: { background: { ...background, to: color, ...stops } } };
   }
   if (background?.type === "radialGradient") {
-    return { slide: { background: { ...background, outer: color } } };
+    return { slide: { background: { ...background, outer: color, ...stops } } };
   }
   return {};
 }
@@ -181,27 +183,35 @@ export function SlideSettingsPanel({
     assetResolver,
   );
   const hasBackgroundAssetId = backgroundAssetId.trim().length > 0;
+  const background = slide.localStyle?.slide?.background;
+  const backgroundColor = editableFillColor(background);
+  const secondaryColor =
+    background?.type === "linearGradient"
+      ? (background.stops?.at(-1)?.color ?? background.to)
+      : background?.type === "radialGradient"
+        ? (background.stops?.at(-1)?.color ?? background.outer)
+        : undefined;
 
   function updateSource(patch: Partial<NodeSourceMetadata>) {
     onUpdateSource(slideSourceWithPatch(slide, patch));
   }
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
         Slide
       </h4>
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Name
         <input
           value={slide.name ?? ""}
           onChange={(event) =>
             onUpdateSlide({ name: event.currentTarget.value })
           }
-          className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("py-1.5")}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Notes
         <textarea
           value={slide.notes ?? ""}
@@ -209,16 +219,16 @@ export function SlideSettingsPanel({
           onChange={(event) =>
             onUpdateSlide({ notes: event.currentTarget.value })
           }
-          className={`min-h-20 resize-y rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("min-h-20 py-1.5")}
         />
       </label>
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className={EDITOR_PROPERTY_ROW_CLASS}>
             Background type
             <SelectMenu
               aria-label="Background type"
-              variant="field"
+              variant="flat"
               value={slide.localStyle?.slide?.background?.type ?? "solid"}
               options={BACKGROUND_TYPE_OPTIONS}
               onChange={(next) => {
@@ -228,7 +238,7 @@ export function SlideSettingsPanel({
           </div>
           {slide.localStyle?.slide?.background?.type === "image" ? (
             <>
-              <div className="overflow-hidden rounded-ds-sm border border-ds-border-subtle bg-ds-surface-raised">
+              <div className="overflow-hidden rounded-ds-sm bg-ds-surface-sunken">
                 {backgroundPreviewAsset ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -249,7 +259,7 @@ export function SlideSettingsPanel({
                   type="button"
                   onClick={onUploadBackgroundImage}
                   disabled={onUploadBackgroundImage === undefined}
-                  className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+                  className={editorActionClass()}
                 >
                   {hasBackgroundAssetId ? "Replace image" : "Upload image"}
                 </button>
@@ -266,7 +276,7 @@ export function SlideSettingsPanel({
                     })
                   }
                   disabled={!hasBackgroundAssetId}
-                  className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+                  className={editorActionClass()}
                 >
                   Clear image
                 </button>
@@ -286,97 +296,87 @@ export function SlideSettingsPanel({
                       },
                     })
                   }
-                  className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 font-mono text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                  className={editorControlClass("py-1.5")}
                 />
               </label>
             </>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-                Background
-                <input
-                  type="color"
-                  value={slideBackgroundColor(slide)}
-                  onChange={(event) => {
-                    onUpdateLocalStyle(
-                      slideBackgroundColorPatch(
-                        slide,
-                        event.currentTarget.value,
-                      ),
-                    );
-                  }}
-                  className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-                Gradient end
-                <input
-                  type="color"
-                  value={slideBackgroundSecondaryColor(slide)}
-                  disabled={
-                    slide.localStyle?.slide?.background?.type === "solid"
-                  }
-                  onChange={(event) => {
-                    onUpdateLocalStyle(
-                      slideBackgroundSecondaryColorPatch(
-                        slide,
-                        event.currentTarget.value,
-                      ),
-                    );
-                  }}
-                  className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface disabled:opacity-40 ${FOCUS_RING}`}
-                />
-              </label>
+            <div className="flex flex-col gap-2">
+              <EditorColorField
+                label="Background"
+                targetKey={`${slide.id}:${background?.type ?? "solid"}:${background && "stops" in background ? (background.stops?.[0]?.offsetPct ?? "") : ""}`}
+                value={backgroundColor ?? slideBackgroundColor(slide)}
+                disabled={Boolean(background && backgroundColor === undefined)}
+                valueLabel={
+                  background && backgroundColor === undefined
+                    ? "No editable color stop"
+                    : undefined
+                }
+                onChange={(value) => {
+                  onUpdateLocalStyle(slideBackgroundColorPatch(slide, value));
+                }}
+              />
+              <EditorColorField
+                label="Gradient end"
+                targetKey={`${slide.id}:${background?.type}:${background && "stops" in background ? (background.stops?.at(-1)?.offsetPct ?? "") : ""}`}
+                value={secondaryColor ?? slideBackgroundSecondaryColor(slide)}
+                disabled={
+                  background?.type !== "linearGradient" &&
+                  background?.type !== "radialGradient"
+                }
+                onChange={(value) => {
+                  onUpdateLocalStyle(
+                    slideBackgroundSecondaryColorPatch(slide, value),
+                  );
+                }}
+              />
             </div>
           )}
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Accent override
-            <input
-              type="color"
-              value={slideAccentColor(slide)}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  slide: { accent: event.currentTarget.value },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
+          <EditorColorField
+            label="Accent override"
+            targetKey={slide.id}
+            value={slide.localStyle?.slide?.accent ?? slideAccentColor(slide)}
+            onChange={(value) =>
+              onUpdateLocalStyle({
+                slide: { accent: value },
+              })
+            }
+          />
         </div>
         <button
           type="button"
           onClick={onResetLocalStyle}
-          className="h-8 rounded-ds-sm border border-ds-border-subtle px-2 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
+          className={editorActionClass("self-end")}
         >
           Reset
         </button>
       </div>
       <div className="my-1 h-px bg-ds-border-subtle" aria-hidden="true" />
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Source document
         <input
           value={slide.source?.documentId ?? ""}
           onChange={(event) =>
             updateSource({ documentId: event.currentTarget.value })
           }
-          className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 font-mono text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("py-1.5")}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Source block
         <input
           value={slide.source?.blockId ?? ""}
           onChange={(event) =>
             updateSource({ blockId: event.currentTarget.value })
           }
-          className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 font-mono text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("py-1.5")}
         />
       </label>
       {slide.source ? (
         <button
           type="button"
           onClick={() => onUpdateSource(undefined)}
-          className="self-start rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
+          className={editorActionClass("self-start")}
         >
           Clear source
         </button>

@@ -254,7 +254,9 @@ describe("NewDocumentButton", () => {
             typeof el.props.className === "string" &&
             el.props.className.includes("bg-ds-backdrop"),
         );
-        act(() => backdrop.props.onClick());
+        act(() =>
+          backdrop.props.onPointerDown({ preventDefault: () => undefined }),
+        );
         assert.ok(renderer.root.findByProps({ role: "dialog" }));
 
         await act(async () => {
@@ -327,7 +329,7 @@ describe("NewDocumentButton", () => {
             el.props.className.includes("bg-ds-backdrop"),
         );
         act(() => {
-          backdrop.props.onClick();
+          backdrop.props.onPointerDown({ preventDefault: () => undefined });
         });
         assert.throws(() => renderer.root.findByProps({ role: "dialog" }));
       } finally {

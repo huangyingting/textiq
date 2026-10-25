@@ -279,7 +279,9 @@ test("UI token exports compose stable design-system classes", () => {
   assert.match(RADIUS.pill, /9999px/);
   assert.match(ELEVATION.overlay, /--ds-shadow-overlay/);
   assert.match(SURFACE_BASE, /--ds-surface-base/);
-  assert.match(FIELD_CONTROL, /focus:ring-ds-focus-ring/);
+  assert.match(FIELD_CONTROL, /focus-visible:ring-ds-focus-ring/);
+  assert.match(FIELD_CONTROL, /border-0/);
+  assert.match(FIELD_CONTROL, /ds-control/);
   assert.match(PANEL_CHROME, /bg-ds-surface-raised/);
   assert.match(EMPTY_STATE_CHROME, /border-dashed/);
   assert.match(MENU_CHROME, /shadow-\[var\(--ds-shadow-popover/);

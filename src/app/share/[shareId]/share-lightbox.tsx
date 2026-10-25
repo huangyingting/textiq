@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   useCallback,
   useEffect,
@@ -10,9 +9,8 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
-
-import { usePopMotion } from "@/components/motion/reveal";
+import { Dialog, DialogHeader, IconButton } from "@/components/ui";
+import { X } from "lucide-react";
 
 /**
  * Click-to-zoom lightbox for the read-only share view (US-031).
@@ -32,17 +30,13 @@ import { usePopMotion } from "@/components/motion/reveal";
  */
 export function ShareLightbox({ children }: { children: ReactNode }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const cloneHostRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   const [active, setActive] = useState<{
     svg: SVGSVGElement;
     label: string;
   } | null>(null);
-
-  const popMotion = usePopMotion();
 
   // Enhance each rendered visual into a zoomable, keyboard-focusable trigger.
   useEffect(() => {
@@ -108,8 +102,7 @@ export function ShareLightbox({ children }: { children: ReactNode }) {
     [findZoomable, openFor],
   );
 
-  // Clone the clicked SVG into the overlay (avoids a re-render and any HTML
-  // injection surface), lock background scroll, manage focus.
+  // Clone the rendered SVG without reparsing authored HTML.
   useEffect(() => {
     if (!active) {
       return;
@@ -131,81 +124,18 @@ export function ShareLightbox({ children }: { children: ReactNode }) {
       host.replaceChildren(clone);
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    closeButtonRef.current?.focus();
-
     return () => {
       active.svg.setAttribute("aria-expanded", "false");
-      document.body.style.overflow = previousOverflow;
       if (host) {
         host.replaceChildren();
-      }
-      const toRestore = restoreFocusRef.current;
-      restoreFocusRef.current = null;
-      if (toRestore && typeof toRestore.focus === "function") {
-        toRestore.focus();
       }
     };
   }, [active]);
 
   // Backdrop dismissal via ref-containment (never stopPropagation): a click that
   // does not land inside the dialog panel closes the overlay.
-  const handleBackdropMouseDown = useCallback(
-    (event: ReactMouseEvent<HTMLDivElement>) => {
-      if (
-        panelRef.current &&
-        !panelRef.current.contains(event.target as Node)
-      ) {
-        close();
-      }
-    },
-    [close],
-  );
 
   // Escape closes; Tab cycles focus within the panel (focus trap).
-  const handleOverlayKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab") {
-        return;
-      }
-      const panel = panelRef.current;
-      if (!panel) {
-        return;
-      }
-      const focusables = Array.from(
-        panel.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((el) => !el.hasAttribute("disabled"));
-      if (focusables.length === 0) {
-        event.preventDefault();
-        return;
-      }
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const activeEl = document.activeElement;
-      if (!panel.contains(activeEl)) {
-        event.preventDefault();
-        first.focus();
-        return;
-      }
-      if (event.shiftKey && activeEl === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && activeEl === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    },
-    [close],
-  );
 
   return (
     <div
@@ -214,56 +144,33 @@ export function ShareLightbox({ children }: { children: ReactNode }) {
       onKeyDown={handleTriggerKeyDown}
     >
       {children}
-      {active
-        ? createPortal(
-            <motion.div
-              key="share-lightbox"
-              className="fixed inset-0 z-modal flex items-center justify-center overflow-hidden bg-ds-backdrop-strong p-4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={popMotion.transition}
-              onMouseDown={handleBackdropMouseDown}
-              onKeyDown={handleOverlayKeyDown}
-            >
-              <motion.div
-                ref={panelRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label={`${active.label} — enlarged`}
-                className="relative flex h-[85vh] w-[min(92vw,1100px)] items-center justify-center rounded-lg bg-ds-surface-overlay p-4 shadow-ds-popover"
-                initial={popMotion.initial}
-                animate={popMotion.animate}
-                transition={popMotion.transition}
-              >
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={close}
-                  aria-label="Close enlarged visual"
-                  className="absolute right-2 top-2 z-raised inline-flex h-9 w-9 items-center justify-center rounded-full border border-ds-border-subtle bg-ds-surface-raised text-ds-text-secondary shadow-sm transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-                <div
-                  ref={cloneHostRef}
-                  aria-hidden="true"
-                  className="flex h-full w-full items-center justify-center"
-                />
-              </motion.div>
-            </motion.div>,
-            document.body,
-          )
-        : null}
+      <Dialog
+        open={active !== null}
+        onClose={close}
+        aria-label={active ? `${active.label} — enlarged` : "Enlarged visual"}
+        size="studio"
+        restoreFocusRef={restoreFocusRef}
+        className="h-[85dvh]"
+      >
+        <DialogHeader>
+          <h2 className="min-w-0 text-sm font-semibold text-ds-text-primary">
+            {active?.label}
+          </h2>
+          <IconButton
+            aria-label="Close enlarged visual"
+            size="sm"
+            variant="plain"
+            onClick={close}
+          >
+            <X size={16} aria-hidden="true" />
+          </IconButton>
+        </DialogHeader>
+        <div
+          ref={cloneHostRef}
+          aria-hidden="true"
+          className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
+        />
+      </Dialog>
     </div>
   );
 }

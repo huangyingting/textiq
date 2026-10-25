@@ -54,7 +54,9 @@ export {
   EditorActionMenu,
   EditorField,
   EditorNumberField,
-  editorColorControlClass,
+  EDITOR_FIELD_GRID_CLASS,
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
   editorControlClass,
   parseEditorNumberInput,
 } from "./editor-primitives";

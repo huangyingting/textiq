@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+
 /**
  * Open-time chooser for the slide editor (issue #268).
  *
@@ -181,9 +183,9 @@ export function SlideEditorOpenDialog({
       onClose={isLoading ? handleCancel : onClose}
       aria-labelledby={titleId}
       aria-busy={isBusy}
-      className="flex w-[26rem] max-w-[calc(100vw-2rem)] flex-col gap-4 border-ds-border-subtle bg-ds-surface-overlay p-5 shadow-ds-popover"
+      size="form"
     >
-      <div className="flex items-start gap-2">
+      <DialogHeader className="justify-start">
         <Sparkles
           size={18}
           aria-hidden="true"
@@ -192,7 +194,7 @@ export function SlideEditorOpenDialog({
         <div className="flex flex-col gap-1">
           <h2
             id={titleId}
-            className="text-base font-semibold text-ds-text-primary"
+            className="text-sm font-semibold text-ds-text-primary"
           >
             Create slides
           </h2>
@@ -201,131 +203,113 @@ export function SlideEditorOpenDialog({
             document.
           </p>
         </div>
-      </div>
-
-      {isLoading ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-col gap-3 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
-        >
-          <GeneratingIndicator isLoading />
-          {showEta ? (
-            <span className="text-xs text-ds-text-muted">ETA {etaHint}</span>
-          ) : (
-            <span className="text-xs text-ds-text-muted">{stage}</span>
-          )}
-          <div className="flex justify-end">
-            <Button variant="subtle" size="sm" onClick={handleCancel}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      ) : isPreparingPreview ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-col gap-3 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
-        >
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-ds-text-primary">
-              Preparing preview…
-            </span>
-            <span className="text-xs text-ds-text-muted">
-              Loading the latest slides for comparison.
-            </span>
-          </div>
-          <div className="flex justify-end">
-            <Button variant="subtle" size="sm" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      ) : noContent ? (
-        <>
+      </DialogHeader>
+      <DialogBody>
+        {isLoading ? (
           <div
             role="status"
-            className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
+            aria-live="polite"
+            className="flex flex-col gap-3 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
           >
-            Add some content to your document first, then we can generate or
-            derive slides from it.
+            <GeneratingIndicator isLoading />
+            {showEta ? (
+              <span className="text-xs text-ds-text-muted">ETA {etaHint}</span>
+            ) : (
+              <span className="text-xs text-ds-text-muted">{stage}</span>
+            )}
           </div>
-          <div className="mt-1 flex flex-col gap-2">
-            <Button
-              variant="subtle"
-              size="md"
-              onClick={handleDerive}
-              className="w-full"
-            >
-              Derive from document
-            </Button>
+        ) : isPreparingPreview ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col gap-3 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-ds-text-primary">
+                Preparing preview…
+              </span>
+              <span className="text-xs text-ds-text-muted">
+                Loading the latest slides for comparison.
+              </span>
+            </div>
           </div>
-        </>
-      ) : (
-        <>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="sr-only">Generation options</legend>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-ds-text-secondary">
-                Length
-              </span>
-              <SegmentedControl
-                options={LENGTH_OPTIONS}
-                value={length}
-                onChange={setLength}
-                aria-label="Deck length"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-ds-text-secondary">
-                Tone <span className="text-ds-text-muted">(optional)</span>
-              </span>
-              <input
-                type="text"
-                value={tone}
-                onChange={(e) => setTone(e.target.value)}
-                placeholder="e.g. confident, playful"
-                className={FIELD_CLASS}
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-ds-text-secondary">
-                Audience <span className="text-ds-text-muted">(optional)</span>
-              </span>
-              <input
-                type="text"
-                value={audience}
-                onChange={(e) => setAudience(e.target.value)}
-                placeholder="e.g. executives, students"
-                className={FIELD_CLASS}
-              />
-            </label>
-          </fieldset>
-
-          <div className="mt-1 flex flex-col gap-2">
-            <Button
-              variant="solid"
-              size="md"
-              onClick={handleGenerate}
-              className="w-full"
+        ) : noContent ? (
+          <>
+            <div
+              role="status"
+              className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-4 text-sm text-ds-text-secondary"
             >
-              <Sparkles size={15} aria-hidden="true" />
-              Generate with AI
-            </Button>
-            <Button
-              variant="subtle"
-              size="md"
-              onClick={handleDerive}
-              className="w-full"
-            >
-              Derive from document
-            </Button>
-          </div>
-        </>
-      )}
+              Add some content to your document first, then we can generate or
+              derive slides from it.
+            </div>
+          </>
+        ) : (
+          <>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="sr-only">Generation options</legend>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-ds-text-secondary">
+                  Length
+                </span>
+                <SegmentedControl
+                  options={LENGTH_OPTIONS}
+                  value={length}
+                  onChange={setLength}
+                  aria-label="Deck length"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-ds-text-secondary">
+                  Tone <span className="text-ds-text-muted">(optional)</span>
+                </span>
+                <input
+                  type="text"
+                  value={tone}
+                  onChange={(e) => setTone(e.target.value)}
+                  placeholder="e.g. confident, playful"
+                  className={FIELD_CLASS}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-ds-text-secondary">
+                  Audience{" "}
+                  <span className="text-ds-text-muted">(optional)</span>
+                </span>
+                <input
+                  type="text"
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value)}
+                  placeholder="e.g. executives, students"
+                  className={FIELD_CLASS}
+                />
+              </label>
+            </fieldset>
+          </>
+        )}
+      </DialogBody>
+      <DialogFooter>
+        <Button
+          variant="plain"
+          size="md"
+          onClick={isLoading ? handleCancel : onClose}
+        >
+          Cancel
+        </Button>
+        {!isLoading && !isPreparingPreview ? (
+          <Button variant="subtle" size="md" onClick={handleDerive}>
+            Derive from document
+          </Button>
+        ) : null}
+        {!isLoading && !isPreparingPreview && !noContent ? (
+          <Button variant="solid" size="md" onClick={handleGenerate}>
+            <Sparkles size={15} aria-hidden="true" />
+            Generate with AI
+          </Button>
+        ) : null}
+      </DialogFooter>
     </Dialog>
   );
 }

@@ -24,6 +24,7 @@ import type {
   SlideEmphasis,
 } from "@/lib/presentation/schema";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
+import { EDITOR_PROPERTY_ROW_CLASS } from "./editor-primitives";
 
 // ---------------------------------------------------------------------------
 // Option lists
@@ -87,14 +88,12 @@ export interface SlideControlsPanelProps {
 // ---------------------------------------------------------------------------
 
 function ControlSelect<T extends string>({
-  id,
   label,
   value,
   options,
   disabledOptions,
   onChange,
 }: {
-  id: string;
   label: string;
   value: T | undefined;
   options: T[];
@@ -111,17 +110,14 @@ function ControlSelect<T extends string>({
     })),
   ];
   return (
-    <div className="flex items-center justify-between gap-2">
-      <label htmlFor={id} className="shrink-0 text-xs text-ds-text-secondary">
-        {label}
-      </label>
+    <div className={EDITOR_PROPERTY_ROW_CLASS}>
+      <span>{label}</span>
       <SelectMenu
         aria-label={label}
-        variant="field"
+        variant="flat"
         value={value ?? ""}
         options={selectOptions}
         onChange={(next) => onChange(next as T)}
-        buttonClassName="w-36"
       />
     </div>
   );
@@ -153,13 +149,12 @@ export function SlideControlsPanel({
       : undefined;
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
         Slide Controls
       </h4>
 
       <ControlSelect
-        id="presentation-tone"
         label="Tone"
         value={controls?.tone}
         options={TONE_OPTIONS}
@@ -168,7 +163,6 @@ export function SlideControlsPanel({
       />
 
       <ControlSelect
-        id="presentation-density"
         label="Density"
         value={controls?.density}
         options={DENSITY_OPTIONS}
@@ -177,7 +171,6 @@ export function SlideControlsPanel({
       />
 
       <ControlSelect
-        id="presentation-emphasis"
         label="Emphasis"
         value={controls?.emphasis}
         options={EMPHASIS_OPTIONS}
@@ -188,7 +181,6 @@ export function SlideControlsPanel({
       <div className="my-1 h-px bg-ds-border-subtle" aria-hidden="true" />
 
       <ControlSelect
-        id="presentation-decoration"
         label="Decoration"
         value={props?.decoration}
         options={DECORATION_OPTIONS}
@@ -196,7 +188,6 @@ export function SlideControlsPanel({
       />
 
       <ControlSelect
-        id="presentation-chrome"
         label="Chrome"
         value={props?.chrome}
         options={CHROME_OPTIONS}

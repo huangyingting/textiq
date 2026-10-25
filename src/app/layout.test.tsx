@@ -133,7 +133,7 @@ registerHooks({
 
 type LayoutModule = typeof import("./layout");
 type SiteHeaderModule = typeof import("@/components/site-header");
-type HeaderGateModule = typeof import("@/components/header-gate");
+type AppFrameModule = typeof import("@/components/app-frame");
 type MobileViewportSyncModule =
   typeof import("@/components/mobile-viewport-sync");
 type ThemeProviderModule = typeof import("@/components/theme-provider");
@@ -144,7 +144,7 @@ let RootLayout: LayoutModule["default"];
 let metadata: LayoutModule["metadata"];
 let viewport: LayoutModule["viewport"];
 let SiteHeader: SiteHeaderModule["SiteHeader"];
-let HeaderGate: HeaderGateModule["HeaderGate"];
+let AppFrame: AppFrameModule["AppFrame"];
 let MobileViewportSync: MobileViewportSyncModule["MobileViewportSync"];
 let ThemeProvider: ThemeProviderModule["ThemeProvider"];
 let LocaleProvider: LocaleProviderModule["LocaleProvider"];
@@ -154,7 +154,7 @@ before(async () => {
   const [
     layoutMod,
     siteHeaderMod,
-    headerGateMod,
+    appFrameMod,
     mvsMod,
     themeMod,
     localeMod,
@@ -162,7 +162,7 @@ before(async () => {
   ] = await Promise.all([
     import("./layout"),
     import("@/components/site-header"),
-    import("@/components/header-gate"),
+    import("@/components/app-frame"),
     import("@/components/mobile-viewport-sync"),
     import("@/components/theme-provider"),
     import("@/lib/i18n/locale-context"),
@@ -172,7 +172,7 @@ before(async () => {
   metadata = layoutMod.metadata;
   viewport = layoutMod.viewport;
   SiteHeader = siteHeaderMod.SiteHeader;
-  HeaderGate = headerGateMod.HeaderGate;
+  AppFrame = appFrameMod.AppFrame;
   MobileViewportSync = mvsMod.MobileViewportSync;
   ThemeProvider = themeMod.ThemeProvider;
   LocaleProvider = localeMod.LocaleProvider;
@@ -268,7 +268,7 @@ describe("RootLayout", () => {
     ]);
   });
 
-  test("composes providers in order: ThemeProvider > LocaleProvider > OverlayProvider > HeaderGate > SiteHeader, alongside children", async () => {
+  test("composes providers in order and gives AppFrame ownership of navigation and page content", async () => {
     const marker = (<div data-marker="children-marker" />) as ElementLike;
     const tree = (await RootLayout({
       children: marker,
@@ -302,20 +302,20 @@ describe("RootLayout", () => {
     );
 
     const overlayChildren = flatten(childrenOf(overlayProvider!));
-    const headerGate = overlayChildren.find(
-      (element) => element.type === HeaderGate,
+    const appFrame = overlayChildren.find(
+      (element) => element.type === AppFrame,
     );
-    assert.ok(headerGate, "expected HeaderGate inside OverlayProvider");
+    assert.ok(appFrame, "expected AppFrame inside OverlayProvider");
 
-    const siteHeader = flatten(childrenOf(headerGate!)).find(
-      (element) => element.type === SiteHeader,
+    const siteHeader = appFrame.props.header as ElementLike;
+    assert.equal(
+      siteHeader.type,
+      SiteHeader,
+      "AppFrame owns the SiteHeader slot",
     );
-    assert.ok(siteHeader, "expected SiteHeader inside HeaderGate");
 
-    // The page `children` must be present as a sibling of HeaderGate inside
-    // OverlayProvider (rendered below the header), not swallowed by it.
     assert.ok(
-      overlayChildren.some(
+      flatten(childrenOf(appFrame)).some(
         (element) => element.props["data-marker"] === "children-marker",
       ),
       "expected the page children to be present inside OverlayProvider",

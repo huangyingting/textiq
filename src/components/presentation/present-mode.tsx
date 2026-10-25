@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
-import { createPortal } from "react-dom";
+import { OverlayScope, useOverlayFocus } from "@/components/ui/overlay-stack";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { FOCUS_RING } from "@/components/ui/tokens";
@@ -159,7 +159,8 @@ export function PresentMode({
   const [keyboardHelpOpen, setKeyboardHelpOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const { panelRef: containerRef, onKeyDown: trapKeyDown } =
+    useOverlayFocus(true);
   const {
     isFullscreen,
     fullscreenHintVisible,
@@ -207,19 +208,7 @@ export function PresentMode({
         void exitBrowserFullscreen();
       }
     };
-  }, [setFullscreenHintVisible, startedAtRef]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const prevRoot = root.style.overflow;
-    const prevBody = document.body.style.overflow;
-    root.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    return () => {
-      root.style.overflow = prevRoot;
-      document.body.style.overflow = prevBody;
-    };
-  }, []);
+  }, [containerRef, setFullscreenHintVisible, startedAtRef]);
 
   const closeKeyboardHelp = useCallback(() => {
     setKeyboardHelpOpen(false);
@@ -324,27 +313,40 @@ export function PresentMode({
 
   if (!currentSlideTree || !renderTree) {
     return (
-      <div className="fixed inset-0 z-modal flex items-center justify-center bg-ds-inverse-surface text-ds-inverse-text">
-        <p>No slides to present.</p>
-        <button
-          type="button"
-          onClick={() => void handleClose()}
-          className="ml-4 underline"
+      <OverlayScope
+        open
+        lockBody
+        onEscape={() => void handleClose()}
+        layer="panel"
+      >
+        <div
+          ref={containerRef}
+          tabIndex={-1}
+          onKeyDown={trapKeyDown}
+          className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-ds-inverse-surface text-ds-inverse-text"
         >
-          Close
-        </button>
-      </div>
+          <p>No slides to present.</p>
+          <button
+            type="button"
+            onClick={() => void handleClose()}
+            className="ml-4 underline"
+          >
+            Close
+          </button>
+        </div>
+      </OverlayScope>
     );
   }
 
   const overlay = (
     <div
       ref={containerRef}
+      onKeyDown={trapKeyDown}
       role="region"
       aria-label="Presentation"
       aria-live="polite"
       aria-atomic="true"
-      className="fixed inset-0 z-modal flex flex-col select-none bg-ds-inverse-surface outline-none"
+      className="pointer-events-auto absolute inset-0 flex flex-col select-none bg-ds-inverse-surface outline-none"
       tabIndex={-1}
       onTouchStart={swipeHandlers.onTouchStart}
       onTouchEnd={swipeHandlers.onTouchEnd}
@@ -585,7 +587,14 @@ export function PresentMode({
     </div>
   );
 
-  return typeof document !== "undefined"
-    ? createPortal(overlay, document.body)
-    : overlay;
+  return (
+    <OverlayScope
+      open
+      lockBody
+      layer="panel"
+      onEscape={() => void handleClose()}
+    >
+      {overlay}
+    </OverlayScope>
+  );
 }

@@ -17,6 +17,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button, Dialog } from "@/components/ui";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { cx } from "@/components/ui/tokens";
 import { CONFLICT_USE_SERVER_RELOAD_FAILED_MESSAGE } from "@/lib/presentation/conflict-recovery-reload";
 import type { Deck } from "@/lib/presentation/schema";
@@ -167,33 +168,32 @@ export function ConflictRecoveryDialog({
       onClose={isWorking ? () => undefined : onDismiss}
       aria-labelledby={headingId}
       aria-busy={isWorking}
-      className="max-w-sm"
+      size="form"
     >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-start gap-3">
-          <AlertTriangle
-            className="mt-0.5 shrink-0 text-amber-500"
-            size={20}
-            aria-hidden
-          />
-          <div className="flex flex-col gap-1">
-            <h2
-              id={headingId}
-              className="text-sm font-semibold leading-snug text-[--ds-text]"
-            >
-              Save conflict detected
-            </h2>
-            <p className="text-xs text-[--ds-text-subtle]">
-              Another session saved this deck after you last loaded it. Choose
-              how to resolve the conflict.
-            </p>
-          </div>
+      <DialogHeader className="justify-start">
+        <AlertTriangle
+          className="mt-0.5 shrink-0 text-ds-warning-text"
+          size={20}
+          aria-hidden
+        />
+        <div className="flex flex-col gap-1">
+          <h2
+            id={headingId}
+            className="text-sm font-semibold leading-snug text-ds-text-primary"
+          >
+            Save conflict detected
+          </h2>
         </div>
-
+      </DialogHeader>
+      <DialogBody>
+        <p>
+          Another session saved this deck after you last loaded it. Choose how
+          to resolve the conflict.
+        </p>
         {saveError && (
           <div
             role="alert"
-            className="flex items-start justify-between gap-2 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-400"
+            className="flex items-start justify-between gap-2 rounded-md bg-ds-danger-surface px-3 py-2 text-xs text-ds-danger-text"
           >
             <span>{saveError}</span>
             <button
@@ -204,50 +204,50 @@ export function ConflictRecoveryDialog({
                   current?.lifecycle === lifecycle ? null : current,
                 )
               }
-              className="shrink-0 rounded px-1 font-medium hover:bg-red-100 dark:hover:bg-red-950/70"
+              className="shrink-0 rounded px-1 font-medium hover:bg-ds-state-hover"
             >
               Dismiss
             </button>
           </div>
         )}
+      </DialogBody>
 
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="solid"
-            size="sm"
-            className="w-full justify-start gap-2"
-            onClick={() => void handleKeepMine()}
-            disabled={isWorking}
-          >
-            <Save size={14} aria-hidden />
-            {operation === "keep-mine" ? "Saving…" : "Keep my version"}
-          </Button>
+      <DialogFooter className="flex-col items-stretch">
+        <Button
+          variant="solid"
+          size="sm"
+          className="w-full justify-start gap-2"
+          onClick={() => void handleKeepMine()}
+          disabled={isWorking}
+        >
+          <Save size={14} aria-hidden />
+          {operation === "keep-mine" ? "Saving…" : "Keep my version"}
+        </Button>
 
-          <Button
-            variant="subtle"
-            size="sm"
-            className="w-full justify-start gap-2"
-            onClick={() => void handleUseTheirs()}
-            disabled={isWorking}
-          >
-            <RefreshCw size={14} aria-hidden />
-            {operation === "use-theirs" ? "Reloading…" : "Use server version"}
-          </Button>
+        <Button
+          variant="subtle"
+          size="sm"
+          className="w-full justify-start gap-2"
+          onClick={() => void handleUseTheirs()}
+          disabled={isWorking}
+        >
+          <RefreshCw size={14} aria-hidden />
+          {operation === "use-theirs" ? "Reloading…" : "Use server version"}
+        </Button>
 
-          <button
-            type="button"
-            className={cx(
-              "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs",
-              "text-[--ds-text-subtle] hover:text-[--ds-text] transition-colors",
-            )}
-            onClick={onDismiss}
-            disabled={isWorking}
-          >
-            <Trash2 size={12} aria-hidden className="shrink-0" />
-            Dismiss — keep editing (conflict may recur)
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          className={cx(
+            "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs",
+            "text-ds-text-secondary hover:text-ds-text-primary transition-colors",
+          )}
+          onClick={onDismiss}
+          disabled={isWorking}
+        >
+          <Trash2 size={12} aria-hidden className="shrink-0" />
+          Dismiss — keep editing (conflict may recur)
+        </button>
+      </DialogFooter>
     </Dialog>
   );
 }

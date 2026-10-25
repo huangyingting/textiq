@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody } from "@/components/ui/dialog";
 
 import {
   useEffect,
@@ -97,9 +98,9 @@ export function SlideCommandPalette({
       open={open}
       onClose={onClose}
       aria-labelledby="slide-command-palette-title"
-      className="max-w-2xl p-0"
+      size="chooser"
     >
-      <div className="border-b border-ds-border-subtle p-4">
+      <DialogHeader className="block">
         <div className="mb-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-ds-md bg-ds-accent-surface text-ds-accent-text">
@@ -156,64 +157,66 @@ export function SlideCommandPalette({
             )}
           />
         </label>
-      </div>
-      <div
-        id="slide-command-palette-results"
-        role="listbox"
-        aria-label="Slide editor commands"
-        className="max-h-[min(60vh,28rem)] overflow-y-auto p-2"
-      >
-        {results.length === 0 ? (
-          <p className="px-3 py-8 text-center text-sm text-ds-text-muted">
-            No commands match “{query}”.
-          </p>
-        ) : (
-          results.map((command, index) => {
-            const active = index === boundedActiveIndex;
-            const disabled = command.disabledReason !== undefined;
-            return (
-              <button
-                key={command.id}
-                id={`slide-command-palette-option-${command.id}`}
-                type="button"
-                role="option"
-                aria-selected={active}
-                aria-disabled={disabled}
-                disabled={disabled}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => runCommand(command)}
-                className={cx(
-                  "flex w-full items-start justify-between gap-3 rounded-ds-md px-3 py-2.5 text-left transition-colors",
-                  active
-                    ? "bg-ds-accent-surface text-ds-text-primary"
-                    : "text-ds-text-secondary hover:bg-ds-state-hover",
-                  disabled ? "cursor-not-allowed opacity-50" : "",
-                  FOCUS_RING,
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {command.label}
+      </DialogHeader>
+      <DialogBody className="p-2">
+        <div
+          id="slide-command-palette-results"
+          role="listbox"
+          aria-label="Slide editor commands"
+          className="max-h-[min(60vh,28rem)]  p-2"
+        >
+          {results.length === 0 ? (
+            <p className="px-3 py-8 text-center text-sm text-ds-text-muted">
+              No commands match “{query}”.
+            </p>
+          ) : (
+            results.map((command, index) => {
+              const active = index === boundedActiveIndex;
+              const disabled = command.disabledReason !== undefined;
+              return (
+                <button
+                  key={command.id}
+                  id={`slide-command-palette-option-${command.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  aria-disabled={disabled}
+                  disabled={disabled}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => runCommand(command)}
+                  className={cx(
+                    "flex w-full items-start justify-between gap-3 rounded-ds-md px-3 py-2.5 text-left transition-colors",
+                    active
+                      ? "bg-ds-accent-surface text-ds-text-primary"
+                      : "text-ds-text-secondary hover:bg-ds-state-hover",
+                    disabled ? "cursor-not-allowed opacity-50" : "",
+                    FOCUS_RING,
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium">
+                        {command.label}
+                      </span>
+                      <span className="shrink-0 rounded-ds-sm bg-ds-surface-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ds-text-muted">
+                        {command.section}
+                      </span>
                     </span>
-                    <span className="shrink-0 rounded-ds-sm bg-ds-surface-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ds-text-muted">
-                      {command.section}
+                    <span className="mt-0.5 block truncate text-xs text-ds-text-muted">
+                      {command.disabledReason ?? command.description}
                     </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-ds-text-muted">
-                    {command.disabledReason ?? command.description}
-                  </span>
-                </span>
-                {command.shortcut ? (
-                  <kbd className="shrink-0 rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-1.5 py-0.5 text-[11px] font-medium text-ds-text-muted">
-                    {command.shortcut}
-                  </kbd>
-                ) : null}
-              </button>
-            );
-          })
-        )}
-      </div>
+                  {command.shortcut ? (
+                    <kbd className="shrink-0 rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-1.5 py-0.5 text-[11px] font-medium text-ds-text-muted">
+                      {command.shortcut}
+                    </kbd>
+                  ) : null}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </DialogBody>
     </Dialog>
   );
 }

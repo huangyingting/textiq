@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import type { SourceBlockIndexEntry } from "@/lib/presentation/block-index";
 import { resolveDeckRenderTree } from "@/lib/presentation/render-resolver";
@@ -121,7 +121,7 @@ function resolvedNode(
 }
 
 function renderNode(node: ResolvedRenderNode, props: ElementProps = {}) {
-  return renderToStaticMarkup(
+  return renderClientMarkup(
     createElement(SlideNodeRenderer, {
       node,
       assetResolver: (assetId: string) =>
@@ -429,7 +429,7 @@ describe("presentation render element surfaces", () => {
       ],
     };
 
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(SlideCanvas, {
         slide,
         selection: imageSelection,
@@ -446,7 +446,7 @@ describe("presentation render element surfaces", () => {
         activeConnectorEndpoint: { nodeId: "connector-node", endpoint: "from" },
       }),
     );
-    const connectorHtml = renderToStaticMarkup(
+    const connectorHtml = renderClientMarkup(
       createElement(SlideCanvas, {
         slide,
         selection: connectorSelection,
@@ -456,7 +456,7 @@ describe("presentation render element surfaces", () => {
         activeConnectorEndpoint: { nodeId: "connector-node", endpoint: "from" },
       }),
     );
-    const previewHtml = renderToStaticMarkup(
+    const previewHtml = renderClientMarkup(
       createElement(SlideCanvas, {
         slide,
         selection: multiSelection,
@@ -507,14 +507,14 @@ describe("present and public viewer render states", () => {
       ),
     ]);
 
-    const presentHtml = renderToStaticMarkup(
+    const presentHtml = renderClientMarkup(
       createElement(PresentMode, {
         deck,
         themePackage: buildMinimalThemePackage(),
         onClose: () => undefined,
       }),
     );
-    const publicHtml = renderToStaticMarkup(
+    const publicHtml = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck,
         themePackage: buildMinimalThemePackage(),
@@ -523,7 +523,7 @@ describe("present and public viewer render states", () => {
         showAttribution: true,
       }),
     );
-    const presenterHtml = renderToStaticMarkup(
+    const presenterHtml = renderClientMarkup(
       createElement(PresenterPanelPresentation, {
         currentSlide: deck.slides[0],
         currentIndex: 0,
@@ -533,7 +533,7 @@ describe("present and public viewer render states", () => {
         canvas: renderTree.canvas,
       }),
     );
-    const noNextPresenterHtml = renderToStaticMarkup(
+    const noNextPresenterHtml = renderClientMarkup(
       createElement(PresenterPanelPresentation, {
         currentSlide: { ...deck.slides[1], notes: undefined },
         currentIndex: 1,
@@ -541,7 +541,7 @@ describe("present and public viewer render states", () => {
         canvas: { ...renderTree.canvas, width: 0, height: 0 },
       }),
     );
-    const overviewHtml = renderToStaticMarkup(
+    const overviewHtml = renderClientMarkup(
       createElement(SlideOverviewPanelPresentation, {
         slides: deck.slides,
         renderTree: {
@@ -569,7 +569,7 @@ describe("present and public viewer render states", () => {
   });
 
   test("limits public recovery details and keeps attribution visible", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck: buildDeck([]),
         title: "Recovery",
@@ -650,7 +650,7 @@ describe("source review and context menu render surfaces", () => {
       onDismiss: (_slideId, nodeId) => calls.push(`dismiss:${nodeId}`),
       onRefreshAll: () => calls.push("refresh-all"),
     });
-    const html = renderToStaticMarkup(element);
+    const html = renderClientMarkup(element);
 
     for (const handler of collectElements(element)
       .map(propsOf)
@@ -740,10 +740,10 @@ describe("source review and context menu render surfaces", () => {
           selectedCount: 1,
         }),
       );
-      const textHtml = renderToStaticMarkup(
+      const textHtml = renderClientMarkup(
         createElement(React.Fragment, null, collectElements(textMenu)[0]),
       );
-      const connectorHtml = renderToStaticMarkup(
+      const connectorHtml = renderClientMarkup(
         createElement(React.Fragment, null, collectElements(connectorMenu)[0]),
       );
       clickMenuItems(connectorMenu);

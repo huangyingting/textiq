@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import type { DocumentListActionPort } from "@/lib/action-ports";
 import type { DashboardDocument } from "@/lib/document/list";
+import { useModalOpen } from "@/components/ui/overlay-stack";
 
 import type { DocumentCardData } from "./document-card";
 import {
@@ -19,6 +20,11 @@ export function useOptimisticDocumentTrash(
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const [restored, setRestored] = useState<DashboardDocument[]>([]);
   const [undo, setUndo] = useState<DashboardDocument | null>(null);
+  const modalOpen = useModalOpen();
+  const undoWindowRef = useRef<{
+    document: DashboardDocument;
+    remaining: number;
+  } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -38,6 +44,23 @@ export function useOptimisticDocumentTrash(
       timerRef.current = null;
     }
   }, []);
+
+  useEffect(() => {
+    if (!undo) {
+      undoWindowRef.current = null;
+      return;
+    }
+    if (undoWindowRef.current?.document !== undo)
+      undoWindowRef.current = { document: undo, remaining: UNDO_DURATION_MS };
+    const window = undoWindowRef.current;
+    if (modalOpen) return;
+    const started = Date.now();
+    timerRef.current = setTimeout(() => setUndo(null), window.remaining);
+    return () => {
+      window.remaining = Math.max(0, window.remaining - (Date.now() - started));
+      clearTimer();
+    };
+  }, [undo, modalOpen, clearTimer]);
 
   useEffect(() => {
     const latestOperations = latestOperationByDocumentRef.current;
@@ -121,7 +144,6 @@ export function useOptimisticDocumentTrash(
       );
       operationSeqRef.current = operationSeq;
       clearTimer();
-      timerRef.current = setTimeout(() => setUndo(null), UNDO_DURATION_MS);
       startTransition(async () => {
         try {
           await enqueueMutation(data.id, () => actions.deleteDocument(data.id));

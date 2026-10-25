@@ -23,6 +23,7 @@ import { createPortal } from "react-dom";
 
 import { GUTTER_BUTTON } from "@/components/ui/tokens";
 import { Button, IconButton } from "@/components/ui";
+import { OverlayScope, useOverlayFocus } from "@/components/ui/overlay-stack";
 import { cx, FIELD_CONTROL, RADIUS } from "@/components/ui/tokens";
 
 import {
@@ -176,7 +177,7 @@ function InlineCommentsLayerForDocument({
   const [cardPosition, setCardPosition] = useState<CommentCardPosition | null>(
     null,
   );
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const { panelRef: cardRef } = useOverlayFocus(Boolean(activeAnchor));
   const mountedRef = useRef(true);
   const mutationIdRef = useRef(0);
   const mutationInFlightRef = useRef(false);
@@ -381,25 +382,7 @@ function InlineCommentsLayerForDocument({
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
     };
-  }, [activeAnchor, closeDialog, editor, refreshPositions]);
-
-  useEffect(() => {
-    if (!activeAnchor) {
-      return;
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      closeDialog();
-    };
-
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [activeAnchor, closeDialog]);
+  }, [activeAnchor, cardRef, closeDialog, editor, refreshPositions]);
 
   const submit = useCallback(() => {
     const anchor = activeAnchor;
@@ -487,7 +470,7 @@ function InlineCommentsLayerForDocument({
     const observer = new ResizeObserver(updateCardPosition);
     observer.observe(card);
     return () => observer.disconnect();
-  }, [activeAnchor, activeThreads.length, body, error, replyingToId]);
+  }, [activeAnchor, activeThreads.length, body, cardRef, error, replyingToId]);
 
   const measuredCardPosition =
     cardPosition?.anchorText === activeAnchor?.text ? cardPosition : null;
@@ -541,551 +524,555 @@ function InlineCommentsLayerForDocument({
       ) : null}
 
       {activeAnchor ? (
-        <div
-          ref={cardRef}
-          role="dialog"
-          aria-label="Inline comments"
-          aria-busy={mutationBusy}
-          className={cx(
-            "pointer-events-auto absolute flex w-[15rem] max-w-[calc(100vw-4.5rem)] flex-col overflow-hidden border border-ds-border-subtle bg-ds-surface-overlay text-ds-text-primary",
-            RADIUS.lg,
-          )}
-          style={{
-            top:
-              measuredCardPosition?.top ??
-              activeAnchor.top - COMMENT_CARD_VIEWPORT_BLOCK_GAP,
-            left:
-              measuredCardPosition?.left ??
-              preferredRightSideCardLeft(activeAnchor),
-            maxHeight: measuredCardPosition
-              ? `${measuredCardPosition.maxHeight}px`
-              : `calc(100vh - ${COMMENT_CARD_VIEWPORT_BLOCK_GAP * 2}px)`,
-          }}
-        >
-          <div className="shrink-0 border-b border-ds-border-subtle bg-ds-surface-raised/70 px-2 py-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ds-border-subtle bg-ds-surface-overlay text-ds-text-muted">
-                  <MessagesSquare aria-hidden="true" className="h-3 w-3" />
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-ds-text-primary">
-                    Comment
-                  </div>
-                  {activeThreads.length > 0 ? (
-                    <div className="text-[10px] font-medium leading-3 text-ds-text-muted">
-                      {openThreadCount} open
-                      {resolvedThreadCount > 0
-                        ? ` · ${resolvedThreadCount} resolved`
-                        : ""}
+        <OverlayScope open onEscape={closeDialog} layer="canvas">
+          <div
+            ref={cardRef}
+            role="dialog"
+            aria-label="Inline comments"
+            aria-busy={mutationBusy}
+            className={cx(
+              "pointer-events-auto fixed flex w-[15rem] max-w-[calc(100vw-4.5rem)] flex-col overflow-hidden border border-ds-border-subtle bg-ds-surface-overlay text-ds-text-primary",
+              RADIUS.lg,
+            )}
+            style={{
+              top:
+                measuredCardPosition?.top ??
+                activeAnchor.top - COMMENT_CARD_VIEWPORT_BLOCK_GAP,
+              left:
+                measuredCardPosition?.left ??
+                preferredRightSideCardLeft(activeAnchor),
+              maxHeight: measuredCardPosition
+                ? `${measuredCardPosition.maxHeight}px`
+                : `calc(100vh - ${COMMENT_CARD_VIEWPORT_BLOCK_GAP * 2}px)`,
+            }}
+          >
+            <div className="shrink-0 border-b border-ds-border-subtle bg-ds-surface-raised/70 px-2 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ds-border-subtle bg-ds-surface-overlay text-ds-text-muted">
+                    <MessagesSquare aria-hidden="true" className="h-3 w-3" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-ds-text-primary">
+                      Comment
                     </div>
-                  ) : null}
+                    {activeThreads.length > 0 ? (
+                      <div className="text-[10px] font-medium leading-3 text-ds-text-muted">
+                        {openThreadCount} open
+                        {resolvedThreadCount > 0
+                          ? ` · ${resolvedThreadCount} resolved`
+                          : ""}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
+                <IconButton
+                  aria-label="Close inline comment"
+                  size="sm"
+                  onClick={closeDialog}
+                  disabled={mutationBusy}
+                  className="shrink-0"
+                >
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                </IconButton>
               </div>
-              <IconButton
-                aria-label="Close inline comment"
-                size="sm"
-                onClick={closeDialog}
-                disabled={mutationBusy}
-                className="shrink-0"
-              >
-                <X aria-hidden="true" className="h-3.5 w-3.5" />
-              </IconButton>
             </div>
-          </div>
 
-          <div className="min-h-0 flex-1 overflow-hidden px-2 py-2">
-            {activeThreads.length > 0 ? (
-              <ul className="mb-2 max-h-40 space-y-1.5 overflow-y-auto pr-1">
-                {activeThreads.map((thread) => (
-                  <li
-                    key={thread.id}
-                    className="rounded-md bg-ds-surface-raised px-2 py-1.5 text-xs"
-                  >
-                    <div className="flex gap-2">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ds-surface-overlay text-ds-text-muted ring-1 ring-ds-border-subtle">
-                        <UserRound aria-hidden="true" className="h-3 w-3" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-medium text-ds-text-primary">
-                            {thread.author.name}
-                          </span>
-                          {thread.resolved ? (
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-ds-success-text">
-                              Resolved
+            <div className="min-h-0 flex-1 overflow-hidden px-2 py-2">
+              {activeThreads.length > 0 ? (
+                <ul className="mb-2 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                  {activeThreads.map((thread) => (
+                    <li
+                      key={thread.id}
+                      className="rounded-md bg-ds-surface-raised px-2 py-1.5 text-xs"
+                    >
+                      <div className="flex gap-2">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ds-surface-overlay text-ds-text-muted ring-1 ring-ds-border-subtle">
+                          <UserRound aria-hidden="true" className="h-3 w-3" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-medium text-ds-text-primary">
+                              {thread.author.name}
                             </span>
-                          ) : null}
-                        </div>
-                        {editingCommentId === thread.id ? (
-                          <div className="mt-1.5 space-y-1.5">
-                            <textarea
-                              aria-label={`Edit comment by ${thread.author.name}`}
-                              value={editBody}
-                              disabled={mutationBusy}
-                              onChange={(event) => {
-                                setEditBody(event.target.value);
-                                setError(null);
-                              }}
-                              rows={2}
-                              maxLength={COMMENT_BODY_MAX_LENGTH}
-                              className={cx(
-                                "min-h-16 w-full resize-none px-2 py-1.5",
-                                FIELD_CONTROL,
-                              )}
-                              autoFocus
-                            />
-                            <div className="flex justify-end gap-2">
-                              <button
-                                type="button"
-                                className={COMMENT_ACTION_CLASS}
-                                aria-label={`Cancel editing comment by ${thread.author.name}`}
-                                onClick={() => {
-                                  setEditingCommentId(null);
-                                  setEditBody("");
+                            {thread.resolved ? (
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-ds-success-text">
+                                Resolved
+                              </span>
+                            ) : null}
+                          </div>
+                          {editingCommentId === thread.id ? (
+                            <div className="mt-1.5 space-y-1.5">
+                              <textarea
+                                aria-label={`Edit comment by ${thread.author.name}`}
+                                value={editBody}
+                                disabled={mutationBusy}
+                                onChange={(event) => {
+                                  setEditBody(event.target.value);
                                   setError(null);
                                 }}
-                                disabled={mutationBusy}
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                className={COMMENT_ACTION_CLASS}
-                                aria-label={`Save comment by ${thread.author.name}`}
-                                onClick={() => {
-                                  const nextBody = editBody.trim();
-                                  if (!nextBody) return;
-                                  runMutation(
-                                    {
-                                      kind: "edit",
-                                      commentId: thread.id,
-                                    },
-                                    () =>
-                                      commentsActions.editComment(
-                                        documentId,
-                                        thread.id,
-                                        nextBody,
-                                      ),
-                                    "Couldn't edit your comment. Please try again.",
-                                    () => {
-                                      setEditingCommentId(null);
-                                      setEditBody("");
-                                    },
-                                  );
-                                }}
-                                disabled={
-                                  mutationBusy || editBody.trim().length === 0
-                                }
-                              >
-                                {pendingAction?.kind === "edit" &&
-                                pendingAction.commentId === thread.id
-                                  ? "Saving…"
-                                  : "Save"}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <p className="mt-0.5 whitespace-pre-wrap leading-5 text-ds-text-secondary">
-                              {thread.body}
-                            </p>
-                            {deletingCommentId === thread.id ? (
-                              <div className="mt-1.5 rounded-md border border-ds-danger-border bg-ds-danger-surface px-2 py-1.5 text-ds-danger-text">
-                                <p className="text-[11px] font-medium">
-                                  Delete this thread and all of its replies?
-                                </p>
-                                <div className="mt-1 flex justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    className={COMMENT_ACTION_CLASS}
-                                    aria-label={`Cancel deleting comment by ${thread.author.name}`}
-                                    onClick={() => {
-                                      setDeletingCommentId(null);
-                                      setError(null);
-                                    }}
-                                    disabled={mutationBusy}
-                                  >
-                                    Cancel
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className={COMMENT_ACTION_CLASS}
-                                    aria-label={`Confirm delete comment by ${thread.author.name}`}
-                                    onClick={() =>
-                                      runMutation(
-                                        {
-                                          kind: "delete",
-                                          commentId: thread.id,
-                                        },
-                                        () =>
-                                          commentsActions.deleteComment(
-                                            documentId,
-                                            thread.id,
-                                          ),
-                                        "Couldn't delete your comment. Please try again.",
-                                        () => setDeletingCommentId(null),
-                                      )
-                                    }
-                                    disabled={mutationBusy}
-                                  >
-                                    {pendingAction?.kind === "delete" &&
-                                    pendingAction.commentId === thread.id
-                                      ? "Deleting…"
-                                      : "Delete"}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1">
+                                rows={2}
+                                maxLength={COMMENT_BODY_MAX_LENGTH}
+                                className={cx(
+                                  "min-h-16 w-full resize-none px-2 py-1.5",
+                                  FIELD_CONTROL,
+                                )}
+                                autoFocus
+                              />
+                              <div className="flex justify-end gap-2">
                                 <button
                                   type="button"
                                   className={COMMENT_ACTION_CLASS}
-                                  aria-label={`Reply to comment by ${thread.author.name}`}
+                                  aria-label={`Cancel editing comment by ${thread.author.name}`}
                                   onClick={() => {
-                                    setReplyingToId(thread.id);
                                     setEditingCommentId(null);
                                     setEditBody("");
-                                    setDeletingCommentId(null);
-                                    setBody("");
                                     setError(null);
                                   }}
                                   disabled={mutationBusy}
                                 >
-                                  Reply
+                                  Cancel
                                 </button>
                                 <button
                                   type="button"
                                   className={COMMENT_ACTION_CLASS}
-                                  aria-label={`${thread.resolved ? "Reopen" : "Resolve"} comment by ${thread.author.name}`}
-                                  onClick={() =>
+                                  aria-label={`Save comment by ${thread.author.name}`}
+                                  onClick={() => {
+                                    const nextBody = editBody.trim();
+                                    if (!nextBody) return;
                                     runMutation(
                                       {
-                                        kind: "resolve",
+                                        kind: "edit",
                                         commentId: thread.id,
                                       },
                                       () =>
-                                        commentsActions.setCommentResolved(
+                                        commentsActions.editComment(
                                           documentId,
                                           thread.id,
-                                          !thread.resolved,
+                                          nextBody,
                                         ),
-                                      "Couldn't update this thread. Please try again.",
-                                    )
+                                      "Couldn't edit your comment. Please try again.",
+                                      () => {
+                                        setEditingCommentId(null);
+                                        setEditBody("");
+                                      },
+                                    );
+                                  }}
+                                  disabled={
+                                    mutationBusy || editBody.trim().length === 0
                                   }
-                                  disabled={mutationBusy}
                                 >
-                                  {pendingAction?.kind === "resolve" &&
+                                  {pendingAction?.kind === "edit" &&
                                   pendingAction.commentId === thread.id
-                                    ? thread.resolved
-                                      ? "Reopening…"
-                                      : "Resolving…"
-                                    : thread.resolved
-                                      ? "Reopen"
-                                      : "Resolve"}
+                                    ? "Saving…"
+                                    : "Save"}
                                 </button>
-                                {thread.author.id === currentUserId ? (
-                                  <>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <p className="mt-0.5 whitespace-pre-wrap leading-5 text-ds-text-secondary">
+                                {thread.body}
+                              </p>
+                              {deletingCommentId === thread.id ? (
+                                <div className="mt-1.5 rounded-md border border-ds-danger-border bg-ds-danger-surface px-2 py-1.5 text-ds-danger-text">
+                                  <p className="text-[11px] font-medium">
+                                    Delete this thread and all of its replies?
+                                  </p>
+                                  <div className="mt-1 flex justify-end gap-2">
                                     <button
                                       type="button"
                                       className={COMMENT_ACTION_CLASS}
-                                      aria-label={`Edit comment by ${thread.author.name}`}
+                                      aria-label={`Cancel deleting comment by ${thread.author.name}`}
                                       onClick={() => {
-                                        setEditingCommentId(thread.id);
-                                        setEditBody(thread.body);
-                                        setReplyingToId(null);
-                                        setBody("");
                                         setDeletingCommentId(null);
                                         setError(null);
                                       }}
                                       disabled={mutationBusy}
                                     >
-                                      Edit
+                                      Cancel
                                     </button>
                                     <button
                                       type="button"
                                       className={COMMENT_ACTION_CLASS}
-                                      aria-label={`Delete comment by ${thread.author.name}`}
-                                      onClick={() => {
-                                        setDeletingCommentId(thread.id);
-                                        setEditingCommentId(null);
-                                        setEditBody("");
-                                        setReplyingToId(null);
-                                        setBody("");
-                                        setError(null);
-                                      }}
+                                      aria-label={`Confirm delete comment by ${thread.author.name}`}
+                                      onClick={() =>
+                                        runMutation(
+                                          {
+                                            kind: "delete",
+                                            commentId: thread.id,
+                                          },
+                                          () =>
+                                            commentsActions.deleteComment(
+                                              documentId,
+                                              thread.id,
+                                            ),
+                                          "Couldn't delete your comment. Please try again.",
+                                          () => setDeletingCommentId(null),
+                                        )
+                                      }
                                       disabled={mutationBusy}
                                     >
-                                      Delete
+                                      {pendingAction?.kind === "delete" &&
+                                      pendingAction.commentId === thread.id
+                                        ? "Deleting…"
+                                        : "Delete"}
                                     </button>
-                                  </>
-                                ) : null}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {thread.replies.length > 0 ? (
-                      <ul
-                        aria-label={`Replies to ${thread.author.name}`}
-                        className="ml-7 mt-1.5 space-y-1 border-l border-ds-border-subtle pl-2"
-                      >
-                        {thread.replies.map((reply) => (
-                          <li key={reply.id} className="py-1">
-                            <span className="font-medium text-ds-text-primary">
-                              {reply.author.name}
-                            </span>
-                            {editingCommentId === reply.id ? (
-                              <div className="mt-1.5 space-y-1.5">
-                                <textarea
-                                  aria-label={`Edit reply by ${reply.author.name}`}
-                                  value={editBody}
-                                  disabled={mutationBusy}
-                                  onChange={(event) => {
-                                    setEditBody(event.target.value);
-                                    setError(null);
-                                  }}
-                                  rows={2}
-                                  maxLength={COMMENT_BODY_MAX_LENGTH}
-                                  className={cx(
-                                    "min-h-16 w-full resize-none px-2 py-1.5",
-                                    FIELD_CONTROL,
-                                  )}
-                                  autoFocus
-                                />
-                                <div className="flex justify-end gap-2">
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1">
                                   <button
                                     type="button"
                                     className={COMMENT_ACTION_CLASS}
-                                    aria-label={`Cancel editing reply by ${reply.author.name}`}
+                                    aria-label={`Reply to comment by ${thread.author.name}`}
                                     onClick={() => {
+                                      setReplyingToId(thread.id);
                                       setEditingCommentId(null);
                                       setEditBody("");
+                                      setDeletingCommentId(null);
+                                      setBody("");
                                       setError(null);
                                     }}
                                     disabled={mutationBusy}
                                   >
-                                    Cancel
+                                    Reply
                                   </button>
                                   <button
                                     type="button"
                                     className={COMMENT_ACTION_CLASS}
-                                    aria-label={`Save reply by ${reply.author.name}`}
-                                    onClick={() => {
-                                      const nextBody = editBody.trim();
-                                      if (!nextBody) return;
+                                    aria-label={`${thread.resolved ? "Reopen" : "Resolve"} comment by ${thread.author.name}`}
+                                    onClick={() =>
                                       runMutation(
                                         {
-                                          kind: "edit",
-                                          commentId: reply.id,
+                                          kind: "resolve",
+                                          commentId: thread.id,
                                         },
                                         () =>
-                                          commentsActions.editComment(
+                                          commentsActions.setCommentResolved(
                                             documentId,
-                                            reply.id,
-                                            nextBody,
+                                            thread.id,
+                                            !thread.resolved,
                                           ),
-                                        "Couldn't edit your comment. Please try again.",
-                                        () => {
-                                          setEditingCommentId(null);
-                                          setEditBody("");
-                                        },
-                                      );
-                                    }}
-                                    disabled={
-                                      mutationBusy ||
-                                      editBody.trim().length === 0
+                                        "Couldn't update this thread. Please try again.",
+                                      )
                                     }
+                                    disabled={mutationBusy}
                                   >
-                                    {pendingAction?.kind === "edit" &&
-                                    pendingAction.commentId === reply.id
-                                      ? "Saving…"
-                                      : "Save"}
+                                    {pendingAction?.kind === "resolve" &&
+                                    pendingAction.commentId === thread.id
+                                      ? thread.resolved
+                                        ? "Reopening…"
+                                        : "Resolving…"
+                                      : thread.resolved
+                                        ? "Reopen"
+                                        : "Resolve"}
                                   </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <p className="mt-0.5 whitespace-pre-wrap leading-5 text-ds-text-secondary">
-                                  {reply.body}
-                                </p>
-                                {deletingCommentId === reply.id ? (
-                                  <div className="mt-1.5 rounded-md border border-ds-danger-border bg-ds-danger-surface px-2 py-1.5 text-ds-danger-text">
-                                    <p className="text-[11px] font-medium">
-                                      Delete this reply?
-                                    </p>
-                                    <div className="mt-1 flex justify-end gap-2">
+                                  {thread.author.id === currentUserId ? (
+                                    <>
                                       <button
                                         type="button"
                                         className={COMMENT_ACTION_CLASS}
-                                        aria-label={`Cancel deleting reply by ${reply.author.name}`}
+                                        aria-label={`Edit comment by ${thread.author.name}`}
                                         onClick={() => {
+                                          setEditingCommentId(thread.id);
+                                          setEditBody(thread.body);
+                                          setReplyingToId(null);
+                                          setBody("");
                                           setDeletingCommentId(null);
                                           setError(null);
                                         }}
                                         disabled={mutationBusy}
                                       >
-                                        Cancel
+                                        Edit
                                       </button>
                                       <button
                                         type="button"
                                         className={COMMENT_ACTION_CLASS}
-                                        aria-label={`Confirm delete reply by ${reply.author.name}`}
-                                        onClick={() =>
-                                          runMutation(
-                                            {
-                                              kind: "delete",
-                                              commentId: reply.id,
-                                            },
-                                            () =>
-                                              commentsActions.deleteComment(
-                                                documentId,
-                                                reply.id,
-                                              ),
-                                            "Couldn't delete your comment. Please try again.",
-                                            () => setDeletingCommentId(null),
-                                          )
-                                        }
+                                        aria-label={`Delete comment by ${thread.author.name}`}
+                                        onClick={() => {
+                                          setDeletingCommentId(thread.id);
+                                          setEditingCommentId(null);
+                                          setEditBody("");
+                                          setReplyingToId(null);
+                                          setBody("");
+                                          setError(null);
+                                        }}
                                         disabled={mutationBusy}
                                       >
-                                        {pendingAction?.kind === "delete" &&
-                                        pendingAction.commentId === reply.id
-                                          ? "Deleting…"
-                                          : "Delete"}
+                                        Delete
                                       </button>
-                                    </div>
-                                  </div>
-                                ) : reply.author.id === currentUserId ? (
-                                  <div className="mt-1 flex gap-2">
+                                    </>
+                                  ) : null}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {thread.replies.length > 0 ? (
+                        <ul
+                          aria-label={`Replies to ${thread.author.name}`}
+                          className="ml-7 mt-1.5 space-y-1 border-l border-ds-border-subtle pl-2"
+                        >
+                          {thread.replies.map((reply) => (
+                            <li key={reply.id} className="py-1">
+                              <span className="font-medium text-ds-text-primary">
+                                {reply.author.name}
+                              </span>
+                              {editingCommentId === reply.id ? (
+                                <div className="mt-1.5 space-y-1.5">
+                                  <textarea
+                                    aria-label={`Edit reply by ${reply.author.name}`}
+                                    value={editBody}
+                                    disabled={mutationBusy}
+                                    onChange={(event) => {
+                                      setEditBody(event.target.value);
+                                      setError(null);
+                                    }}
+                                    rows={2}
+                                    maxLength={COMMENT_BODY_MAX_LENGTH}
+                                    className={cx(
+                                      "min-h-16 w-full resize-none px-2 py-1.5",
+                                      FIELD_CONTROL,
+                                    )}
+                                    autoFocus
+                                  />
+                                  <div className="flex justify-end gap-2">
                                     <button
                                       type="button"
                                       className={COMMENT_ACTION_CLASS}
-                                      aria-label={`Edit reply by ${reply.author.name}`}
+                                      aria-label={`Cancel editing reply by ${reply.author.name}`}
                                       onClick={() => {
-                                        setEditingCommentId(reply.id);
-                                        setEditBody(reply.body);
-                                        setReplyingToId(null);
-                                        setBody("");
-                                        setDeletingCommentId(null);
-                                        setError(null);
-                                      }}
-                                      disabled={mutationBusy}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className={COMMENT_ACTION_CLASS}
-                                      aria-label={`Delete reply by ${reply.author.name}`}
-                                      onClick={() => {
-                                        setDeletingCommentId(reply.id);
                                         setEditingCommentId(null);
                                         setEditBody("");
-                                        setReplyingToId(null);
-                                        setBody("");
                                         setError(null);
                                       }}
                                       disabled={mutationBusy}
                                     >
-                                      Delete
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={COMMENT_ACTION_CLASS}
+                                      aria-label={`Save reply by ${reply.author.name}`}
+                                      onClick={() => {
+                                        const nextBody = editBody.trim();
+                                        if (!nextBody) return;
+                                        runMutation(
+                                          {
+                                            kind: "edit",
+                                            commentId: reply.id,
+                                          },
+                                          () =>
+                                            commentsActions.editComment(
+                                              documentId,
+                                              reply.id,
+                                              nextBody,
+                                            ),
+                                          "Couldn't edit your comment. Please try again.",
+                                          () => {
+                                            setEditingCommentId(null);
+                                            setEditBody("");
+                                          },
+                                        );
+                                      }}
+                                      disabled={
+                                        mutationBusy ||
+                                        editBody.trim().length === 0
+                                      }
+                                    >
+                                      {pendingAction?.kind === "edit" &&
+                                      pendingAction.commentId === reply.id
+                                        ? "Saving…"
+                                        : "Save"}
                                     </button>
                                   </div>
-                                ) : null}
-                              </>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+                                </div>
+                              ) : (
+                                <>
+                                  <p className="mt-0.5 whitespace-pre-wrap leading-5 text-ds-text-secondary">
+                                    {reply.body}
+                                  </p>
+                                  {deletingCommentId === reply.id ? (
+                                    <div className="mt-1.5 rounded-md border border-ds-danger-border bg-ds-danger-surface px-2 py-1.5 text-ds-danger-text">
+                                      <p className="text-[11px] font-medium">
+                                        Delete this reply?
+                                      </p>
+                                      <div className="mt-1 flex justify-end gap-2">
+                                        <button
+                                          type="button"
+                                          className={COMMENT_ACTION_CLASS}
+                                          aria-label={`Cancel deleting reply by ${reply.author.name}`}
+                                          onClick={() => {
+                                            setDeletingCommentId(null);
+                                            setError(null);
+                                          }}
+                                          disabled={mutationBusy}
+                                        >
+                                          Cancel
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={COMMENT_ACTION_CLASS}
+                                          aria-label={`Confirm delete reply by ${reply.author.name}`}
+                                          onClick={() =>
+                                            runMutation(
+                                              {
+                                                kind: "delete",
+                                                commentId: reply.id,
+                                              },
+                                              () =>
+                                                commentsActions.deleteComment(
+                                                  documentId,
+                                                  reply.id,
+                                                ),
+                                              "Couldn't delete your comment. Please try again.",
+                                              () => setDeletingCommentId(null),
+                                            )
+                                          }
+                                          disabled={mutationBusy}
+                                        >
+                                          {pendingAction?.kind === "delete" &&
+                                          pendingAction.commentId === reply.id
+                                            ? "Deleting…"
+                                            : "Delete"}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : reply.author.id === currentUserId ? (
+                                    <div className="mt-1 flex gap-2">
+                                      <button
+                                        type="button"
+                                        className={COMMENT_ACTION_CLASS}
+                                        aria-label={`Edit reply by ${reply.author.name}`}
+                                        onClick={() => {
+                                          setEditingCommentId(reply.id);
+                                          setEditBody(reply.body);
+                                          setReplyingToId(null);
+                                          setBody("");
+                                          setDeletingCommentId(null);
+                                          setError(null);
+                                        }}
+                                        disabled={mutationBusy}
+                                      >
+                                        Edit
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={COMMENT_ACTION_CLASS}
+                                        aria-label={`Delete reply by ${reply.author.name}`}
+                                        onClick={() => {
+                                          setDeletingCommentId(reply.id);
+                                          setEditingCommentId(null);
+                                          setEditBody("");
+                                          setReplyingToId(null);
+                                          setBody("");
+                                          setError(null);
+                                        }}
+                                        disabled={mutationBusy}
+                                      >
+                                        Delete
+                                      </button>
+                                    </div>
+                                  ) : null}
+                                </>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
 
-            <div className="rounded-md bg-ds-surface-base p-1.5">
-              <div className="mb-1 flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-ds-text-muted">
-                <MessageCircle aria-hidden="true" className="h-3 w-3" />
-                {replyingToThread
-                  ? `Reply to ${replyingToThread.author.name}`
-                  : "New comment"}
-                {replyingToThread ? (
+              <div className="rounded-md bg-ds-surface-base p-1.5">
+                <div className="mb-1 flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-ds-text-muted">
+                  <MessageCircle aria-hidden="true" className="h-3 w-3" />
+                  {replyingToThread
+                    ? `Reply to ${replyingToThread.author.name}`
+                    : "New comment"}
+                  {replyingToThread ? (
+                    <button
+                      type="button"
+                      className="ml-auto text-[10px] font-semibold text-ds-accent hover:underline"
+                      onClick={() => {
+                        setReplyingToId(null);
+                        setBody("");
+                        setError(null);
+                      }}
+                      disabled={mutationBusy}
+                    >
+                      Cancel reply
+                    </button>
+                  ) : null}
+                </div>
+                <textarea
+                  aria-label="Inline comment"
+                  value={body}
+                  disabled={mutationBusy}
+                  onChange={(event) => {
+                    setBody(event.target.value);
+                    setError(null);
+                  }}
+                  rows={2}
+                  maxLength={COMMENT_BODY_MAX_LENGTH}
+                  placeholder="Add a few words here"
+                  className={cx(
+                    "min-h-16 w-full resize-none px-2 py-1.5",
+                    FIELD_CONTROL,
+                  )}
+                  autoFocus
+                />
+              </div>
+              {error ? (
+                <div
+                  role="alert"
+                  className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ds-danger-text"
+                >
+                  <span>{error}</span>
                   <button
                     type="button"
-                    className="ml-auto text-[10px] font-semibold text-ds-accent hover:underline"
-                    onClick={() => {
-                      setReplyingToId(null);
-                      setBody("");
-                      setError(null);
-                    }}
                     disabled={mutationBusy}
+                    onClick={() => setError(null)}
+                    className="rounded-full px-2 py-0.5 font-semibold transition hover:bg-ds-danger-surface disabled:opacity-50"
                   >
-                    Cancel reply
+                    Dismiss error
                   </button>
-                ) : null}
-              </div>
-              <textarea
-                aria-label="Inline comment"
-                value={body}
-                disabled={mutationBusy}
-                onChange={(event) => {
-                  setBody(event.target.value);
-                  setError(null);
-                }}
-                rows={2}
-                maxLength={COMMENT_BODY_MAX_LENGTH}
-                placeholder="Add a few words here"
-                className={cx(
-                  "min-h-16 w-full resize-none px-2 py-1.5",
-                  FIELD_CONTROL,
-                )}
-                autoFocus
-              />
+                </div>
+              ) : null}
             </div>
-            {error ? (
-              <div
-                role="alert"
-                className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ds-danger-text"
-              >
-                <span>{error}</span>
-                <button
-                  type="button"
-                  disabled={mutationBusy}
-                  onClick={() => setError(null)}
-                  className="rounded-full px-2 py-0.5 font-semibold transition hover:bg-ds-danger-surface disabled:opacity-50"
-                >
-                  Dismiss error
-                </button>
-              </div>
-            ) : null}
-          </div>
 
-          <div className="flex shrink-0 justify-end gap-1.5 border-t border-ds-border-subtle bg-ds-surface-raised/60 px-2 py-1.5">
-            <Button
-              size="sm"
-              variant="plain"
-              onClick={closeDialog}
-              disabled={mutationBusy}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="solid"
-              leadingIcon={<Send aria-hidden="true" className="h-3.5 w-3.5" />}
-              onClick={submit}
-              disabled={mutationBusy || body.trim().length === 0}
-            >
-              {pendingAction?.kind === "create"
-                ? replyingToThread
-                  ? "Replying…"
-                  : "Posting…"
-                : replyingToThread
-                  ? "Reply"
-                  : "Comment"}
-            </Button>
+            <div className="flex shrink-0 justify-end gap-1.5 border-t border-ds-border-subtle bg-ds-surface-raised/60 px-2 py-1.5">
+              <Button
+                size="sm"
+                variant="plain"
+                onClick={closeDialog}
+                disabled={mutationBusy}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                variant="solid"
+                leadingIcon={
+                  <Send aria-hidden="true" className="h-3.5 w-3.5" />
+                }
+                onClick={submit}
+                disabled={mutationBusy || body.trim().length === 0}
+              >
+                {pendingAction?.kind === "create"
+                  ? replyingToThread
+                    ? "Replying…"
+                    : "Posting…"
+                  : replyingToThread
+                    ? "Reply"
+                    : "Comment"}
+              </Button>
+            </div>
           </div>
-        </div>
+        </OverlayScope>
       ) : null}
     </div>,
     document.body,

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
+
+import { Button } from "@/components/ui/button";
+import { cx, FOCUS_RING } from "@/components/ui/tokens";
 
 /**
  * App Router error boundary. Wraps every route segment below the root layout in
@@ -9,8 +13,8 @@ import { useEffect } from "react";
  * thrown. Must be a Client Component.
  *
  * `reset()` clears the error state and re-renders the segment's children, which
- * is the "Try again" recovery action. The root {@link SiteHeader} is part of the
- * root layout (above this boundary), so it stays visible around the fallback.
+ * is the "Try again" recovery action. The route-owned application frame stays
+ * outside this boundary.
  */
 export default function Error({
   error,
@@ -24,16 +28,14 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-ds-surface-sunken px-6 py-16">
-      <div className="flex w-full max-w-md flex-col items-center gap-6 rounded-2xl border border-ds-border-subtle bg-ds-surface-raised p-8 text-center shadow-sm">
-        <span
+    <main aria-labelledby="error-title" className="ds-auth-page">
+      <div className="ds-auth-panel">
+        <TriangleAlert
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-ds-surface-sunken text-2xl"
-        >
-          ⚠️
-        </span>
+          className="h-5 w-5 text-ds-text-muted"
+        />
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
+          <h1 id="error-title" className="ds-page-title">
             Something went wrong
           </h1>
           <p className="text-sm leading-6 text-ds-text-secondary">
@@ -41,23 +43,22 @@ export default function Error({
             home page.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={() => reset()}
-            className="flex h-12 cursor-pointer items-center justify-center rounded-full bg-ds-control px-6 text-base font-medium text-ds-control-text transition hover:bg-ds-control-hover"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="solid" onClick={() => reset()}>
             Try again
-          </button>
+          </Button>
           <Link
             href="/"
-            className="flex h-12 items-center justify-center rounded-full border border-ds-border-subtle px-6 text-base font-medium text-ds-text-secondary transition hover:bg-ds-state-hover hover:text-ds-text-primary"
+            className={cx(
+              "ds-control inline-flex min-h-8 items-center justify-center rounded-ds-sm px-3 text-xs font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary",
+              FOCUS_RING,
+            )}
           >
             Go home
           </Link>
         </div>
         {error.digest ? (
-          <p className="font-mono text-xs text-ds-text-muted">
+          <p className="break-all font-mono text-xs text-ds-text-muted">
             Error ID: {error.digest}
           </p>
         ) : null}

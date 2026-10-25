@@ -38,6 +38,20 @@ export type UiMatrixManualGap = {
   sourceRefs: string[];
 };
 
+const POPUP_TOOLBAR_TESTS = [
+  "canvas tools insert every node type and document source",
+  "text formatting, font drafts, layers and rotation change the selected object",
+  "inline commands format only the preserved text range and edit links and lists",
+  "shape fill, stroke, width and opacity apply and persist",
+  "image crop, reset, every fit mode and opacity update rendering",
+  "visual transparency toggles the rendered SVG background",
+  "connector routing, color, width and all arrow options alter the SVG",
+  "table cell editing and all structure controls respect minimum sizes",
+  "multi-selection aligns, distributes and matches dimensions with history",
+  "group popup rotates the group and opens its inspector without editing children",
+  "generated-element popup opens its inspector without exposing mutable object controls",
+] as const;
+
 export const UI_MATRIX_SPEC_INVENTORY = [
   {
     spec: "e2e/auth/authenticated-nested-routes.spec.ts",
@@ -1117,6 +1131,35 @@ export const UI_MATRIX_SPEC_INVENTORY = [
     ],
   },
   {
+    spec: "e2e/presentation/popup-toolbar.spec.ts",
+    owners: ["presentation", "accessibility"],
+    coverage:
+      "Every slide popup-toolbar target family: canvas insertion, text and inline formatting, numeric drafts, custom colors, image/visual/connector/table controls, layers, rotation, multi-selection, groups, read-only generated elements, inspector handoff, history, and saved reload.",
+    runMode: "advisory-ci",
+    prerequisites: ["E2E_PROFILE=1", "npm run db:seed:e2e"],
+    roles: ["seeded owner"],
+    devices: ["Desktop Chrome"],
+    ciStatus: "advisory deterministic E2E workflow",
+    sourceRefs: [
+      "e2e/README.md",
+      "docs/presentation/slide-editor-editing-surfaces.md",
+    ],
+    expectedTestCount: POPUP_TOOLBAR_TESTS.length,
+    expectedTests: POPUP_TOOLBAR_TESTS.map((name) => ({
+      test: name,
+      profiles: ["deterministic-profile" as const],
+    })),
+    tests: POPUP_TOOLBAR_TESTS.map((name) => ({
+      test: name,
+      surface: name,
+      viewport: "Desktop Chrome",
+      auth: "seeded owner",
+      profile: "normal deterministic profile (E2E_PROFILE=1)",
+      ciTier: "advisory" as const,
+      status: "automated" as const,
+    })),
+  },
+  {
     spec: "e2e/presentation/presentation-controls.spec.ts",
     owners: ["presentation", "accessibility"],
     coverage:
@@ -1127,8 +1170,12 @@ export const UI_MATRIX_SPEC_INVENTORY = [
     devices: ["Desktop Chrome"],
     ciStatus: "advisory deterministic E2E workflow",
     sourceRefs: ["e2e/README.md", "docs/presentation/slide-editor.md"],
-    expectedTestCount: 13,
+    expectedTestCount: 14,
     expectedTests: [
+      {
+        test: "flat inspector controls keep keyboard selects and single-row sliders usable",
+        profiles: ["deterministic-profile"],
+      },
       {
         test: "multi-select Arrange distributes three named nodes with undo, redo, and persistence",
         profiles: ["deterministic-profile"],

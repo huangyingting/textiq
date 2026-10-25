@@ -5,17 +5,20 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
+  cloneElement,
+  isValidElement,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 
 import { DURATION, EASE } from "@/components/motion/tokens";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 import { cx, ELEVATION, RADIUS } from "./tokens";
+import { OverlayScope } from "./overlay-stack";
+import { computeAnchoredPosition } from "@/lib/anchored-position";
+import { floatingViewport, useFloatingPosition } from "./use-floating-position";
 
 const TOOLTIP_GAP = 6;
 const VIEWPORT_INSET = 8;
@@ -53,7 +56,11 @@ export function Tooltip({
   const focused = useRef(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
-  const [coords, setCoords] = useState({ top: -1000, left: -1000 });
+  const [coords, setCoords] = useState({
+    top: -1000,
+    left: -1000,
+    maxWidth: 320,
+  });
   const reduce = useReducedMotion();
 
   const reposition = useCallback(() => {
@@ -63,28 +70,33 @@ export function Tooltip({
     const triggerRect = trigger.getBoundingClientRect();
     const tooltipWidth = tooltip.offsetWidth;
     const tooltipHeight = tooltip.offsetHeight;
-    const maxLeft = Math.max(
-      VIEWPORT_INSET,
-      window.innerWidth - tooltipWidth - VIEWPORT_INSET,
+    const viewport = floatingViewport();
+    const maxWidth = Math.max(
+      0,
+      Math.min(320, viewport.width - VIEWPORT_INSET * 2),
     );
-    const left = Math.min(
-      Math.max(
-        triggerRect.left + triggerRect.width / 2 - tooltipWidth / 2,
-        VIEWPORT_INSET,
+    const position = computeAnchoredPosition({
+      anchor: triggerRect,
+      float: { width: Math.min(tooltipWidth, maxWidth), height: tooltipHeight },
+      viewport,
+      placement: side,
+      gap: TOOLTIP_GAP,
+      padding: VIEWPORT_INSET,
+    });
+    const top = Math.max(
+      viewport.offsetTop + VIEWPORT_INSET,
+      Math.min(
+        position.top,
+        viewport.offsetTop + viewport.height - tooltipHeight - VIEWPORT_INSET,
       ),
-      maxLeft,
     );
-    const top =
-      side === "top"
-        ? Math.max(
-            VIEWPORT_INSET,
-            triggerRect.top - tooltipHeight - TOOLTIP_GAP,
-          )
-        : Math.min(
-            window.innerHeight - tooltipHeight - VIEWPORT_INSET,
-            triggerRect.bottom + TOOLTIP_GAP,
-          );
-    setCoords({ top, left });
+    setCoords((previous) =>
+      previous.top === top &&
+      previous.left === position.left &&
+      previous.maxWidth === maxWidth
+        ? previous
+        : { top, left: position.left, maxWidth },
+    );
   }, [side]);
 
   const clearShowTimer = useCallback(() => {
@@ -114,52 +126,50 @@ export function Tooltip({
 
   useEffect(() => () => clearShowTimer(), [clearShowTimer]);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    reposition();
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
-    return () => {
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
-    };
-  }, [open, reposition]);
+  useFloatingPosition(open, reposition, triggerRef, tooltipRef);
 
   const tooltip = (
-    <AnimatePresence>
-      {open ? (
-        <motion.span
-          ref={tooltipRef}
-          role="tooltip"
-          id={id}
-          initial={
-            reduce ? { opacity: 1 } : { opacity: 0, y: side === "top" ? 2 : -2 }
-          }
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 1 } : { opacity: 0 }}
-          transition={{
-            duration: reduce ? DURATION.instant : DURATION.tooltip,
-            ease: EASE.out,
-          }}
-          style={{ top: coords.top, left: coords.left }}
-          className={cx(
-            "pointer-events-none fixed z-tooltip whitespace-nowrap border px-2 py-1 text-xs font-medium",
-            "border-ds-border-subtle bg-ds-surface-overlay text-ds-text-primary",
-            RADIUS.sm,
-            ELEVATION.popover,
-          )}
-        >
-          {label}
-        </motion.span>
-      ) : null}
-    </AnimatePresence>
+    <OverlayScope open={open} onEscape={dismiss} layer="tooltip">
+      <AnimatePresence>
+        {open ? (
+          <motion.span
+            ref={tooltipRef}
+            role="tooltip"
+            id={id}
+            initial={
+              reduce
+                ? { opacity: 1 }
+                : { opacity: 0, y: side === "top" ? 2 : -2 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 1 } : { opacity: 0 }}
+            transition={{
+              duration: reduce ? DURATION.instant : DURATION.tooltip,
+              ease: EASE.out,
+            }}
+            style={{
+              top: coords.top,
+              left: coords.left,
+              maxWidth: coords.maxWidth,
+            }}
+            className={cx(
+              "pointer-events-none fixed max-w-[calc(100vw-1rem)] whitespace-normal break-words border px-2 py-1 text-xs font-medium",
+              "border-ds-border-subtle bg-ds-surface-overlay text-ds-text-primary",
+              RADIUS.sm,
+              ELEVATION.popover,
+            )}
+          >
+            {label}
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </OverlayScope>
   );
 
   return (
     <span
       ref={triggerRef}
       className="relative inline-flex"
-      aria-describedby={open ? id : undefined}
       onMouseEnter={() => {
         hovered.current = true;
         show();
@@ -191,10 +201,15 @@ export function Tooltip({
       }}
       onClick={dismiss}
     >
-      {children}
-      {typeof document !== "undefined"
-        ? createPortal(tooltip, document.body)
-        : null}
+      {isValidElement<{ "aria-describedby"?: string }>(children)
+        ? cloneElement(children, {
+            "aria-describedby":
+              [children.props["aria-describedby"], open ? id : undefined]
+                .filter(Boolean)
+                .join(" ") || undefined,
+          })
+        : children}
+      {tooltip}
     </span>
   );
 }

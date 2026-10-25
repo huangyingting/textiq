@@ -334,6 +334,28 @@ describe("SlideNodeRenderer media rendering", () => {
     assert.doesNotMatch(html, /Visual placeholder/);
   });
 
+  test("live visuals keep their background when transparency is not enabled", () => {
+    const html = renderNode(
+      node({
+        type: "visual",
+        content: { visualId: "visual-1", alt: "Opaque visual" },
+      }),
+      {
+        visualResolver: () => ({
+          version: VISUAL_SCHEMA_VERSION,
+          type: "flowchart",
+          title: "Opaque visual",
+          width: 960,
+          height: 540,
+          nodes: [{ id: "n1", label: "Start" }],
+          edges: [],
+          style: { ...DEFAULT_STYLE },
+        }),
+      },
+    );
+    assert.match(html, new RegExp(`fill="${DEFAULT_STYLE.background}"`));
+  });
+
   test("renders visual assets as accessible images when an asset source is available", () => {
     const html = renderNode(
       node({

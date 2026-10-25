@@ -12,6 +12,7 @@ Project rules for AI coding agents.
 - Use structured parsers/APIs instead of brittle string manipulation.
 - Presentation/editor work targets the current presentation subsystem; no v6 bridges, aliases, or conversion paths unless asked.
 - Presentation UI changes start from existing behavior/layout parity before adding new visual structure.
+- UI changes follow `docs/system/design-system.md` and the target layout/control rules in `docs/system/ui-system-plan.md`; migrate in verified batches and do not describe pending surfaces as implemented.
 - Docs describe current behavior, stay flat under `docs/<subsystem>/`, and update indexes/references on rename or delete.
 - Docs must declare `Type`, `Status`, and `Last updated`; put future work in owning-subsystem `*-plan.md` files.
 

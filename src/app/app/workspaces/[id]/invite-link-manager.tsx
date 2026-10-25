@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -498,40 +499,44 @@ function InviteLinkManagerForWorkspace({
           restoreFocusRef={revokeRestoreFocusRef}
           aria-labelledby="revoke-invite-title"
           aria-busy={pendingKind === "revoke"}
-          className="max-w-md"
+          size="confirm"
         >
-          <h2
-            id="revoke-invite-title"
-            className="text-base font-semibold text-ds-text-primary"
-          >
-            Revoke invite link?
-          </h2>
-          <p className="mt-2 text-sm text-ds-text-secondary">
-            This {roleLabels[revokeTarget.role].toLowerCase()} invite will stop
-            working immediately. People who already joined will keep their
-            access.
-          </p>
-          {revokeFailure ? (
-            <div
-              role="alert"
-              className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
+          <DialogHeader>
+            <h2
+              id="revoke-invite-title"
+              className="text-sm font-semibold text-ds-text-primary"
             >
-              <p>{REVOKE_ERROR}</p>
-              <Button
-                variant="plain"
-                size="sm"
-                disabled={mutationBusy}
-                onClick={() => setMutationError(null)}
-                className="mt-2"
+              Revoke invite link?
+            </h2>
+          </DialogHeader>
+          <DialogBody>
+            <p className="mt-2 text-sm text-ds-text-secondary">
+              This {roleLabels[revokeTarget.role].toLowerCase()} invite will
+              stop working immediately. People who already joined will keep
+              their access.
+            </p>
+            {revokeFailure ? (
+              <div
+                role="alert"
+                className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
               >
-                Dismiss error
-              </Button>
-            </div>
-          ) : null}
-          <div className="mt-5 flex justify-end gap-2">
+                <p>{REVOKE_ERROR}</p>
+                <Button
+                  variant="plain"
+                  size="sm"
+                  disabled={mutationBusy}
+                  onClick={() => setMutationError(null)}
+                  className="mt-2"
+                >
+                  Dismiss error
+                </Button>
+              </div>
+            ) : null}
+          </DialogBody>
+          <DialogFooter>
             <Button
               variant="plain"
-              size="lg"
+              size="md"
               onClick={closeRevokeDialog}
               disabled={mutationBusy}
             >
@@ -539,7 +544,7 @@ function InviteLinkManagerForWorkspace({
             </Button>
             <Button
               variant="danger"
-              size="lg"
+              size="md"
               onClick={() =>
                 runMutation({ kind: "revoke", link: revokeTarget })
               }
@@ -551,7 +556,7 @@ function InviteLinkManagerForWorkspace({
                   ? "Try revoke again"
                   : "Revoke invite link"}
             </Button>
-          </div>
+          </DialogFooter>
         </Dialog>
       ) : null}
     </div>

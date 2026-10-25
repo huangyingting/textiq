@@ -80,6 +80,7 @@ import type {
 // act(...)" console noise shared across this codebase's `react-test-renderer`
 // suites.
 import "@/test/react-render-harness";
+import { createPortalNodeMock } from "@/test/portal-dom";
 
 type ModuleHooks = {
   registerHooks(hooks: {
@@ -344,6 +345,7 @@ function createNodeMock({
   const className = typeof props.className === "string" ? props.className : "";
   if (type === "div" && className.includes("w-[15rem]")) {
     return {
+      ...createPortalNodeMock(),
       offsetWidth: 240,
       offsetHeight: 160,
       contains: () => scrollState.insideCard,
@@ -373,15 +375,19 @@ function installDom() {
   ].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
 
   const registry = createRegistry();
-  const body = { nodeType: 1, children: [] as unknown[], createNodeMock };
+  const body = { ...createPortalNodeMock(), createNodeMock };
 
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     writable: true,
     value: {
       body,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      activeElement: null,
+      createElement: () => ({ ...createPortalNodeMock(), createNodeMock }),
+      addEventListener: (type: string, listener: Listener) =>
+        registry.add(type, listener),
+      removeEventListener: (type: string, listener: Listener) =>
+        registry.remove(type, listener),
     },
   });
   Object.defineProperty(globalThis, "window", {

@@ -35,6 +35,8 @@ type FloatSize = {
 type ViewportSize = {
   width: number;
   height: number;
+  offsetLeft?: number;
+  offsetTop?: number;
 };
 
 /** Which side of the anchor the float prefers to sit on. */
@@ -49,6 +51,7 @@ export type AnchoredPositionInput = {
   viewport: ViewportSize;
   /** Preferred side. Defaults to `"top"`. */
   placement?: Placement;
+  align?: "start" | "center" | "end";
   /** Gap (px) between the anchor edge and the float. Defaults to `8`. */
   gap?: number;
   /** Minimum inset (px) from the viewport edges. Defaults to `8`. */
@@ -96,13 +99,17 @@ function spaceOn(
 ): number {
   switch (placement) {
     case "top":
-      return anchor.top - padding;
+      return anchor.top - (viewport.offsetTop ?? 0) - padding;
     case "bottom":
-      return viewport.height - anchor.bottom - padding;
+      return (
+        (viewport.offsetTop ?? 0) + viewport.height - anchor.bottom - padding
+      );
     case "left":
-      return anchor.left - padding;
+      return anchor.left - (viewport.offsetLeft ?? 0) - padding;
     case "right":
-      return viewport.width - anchor.right - padding;
+      return (
+        (viewport.offsetLeft ?? 0) + viewport.width - anchor.right - padding
+      );
   }
 }
 
@@ -135,6 +142,7 @@ export function computeAnchoredPosition({
   float,
   viewport,
   placement = "top",
+  align = "center",
   gap = 8,
   padding = 8,
 }: AnchoredPositionInput): AnchoredPosition {
@@ -156,11 +164,16 @@ export function computeAnchoredPosition({
         ? anchor.top - gap - float.height
         : anchor.bottom + gap;
     // Cross axis (horizontal): centre over the anchor, then clamp to viewport.
-    const centeredLeft = anchor.left + anchor.width / 2 - float.width / 2;
+    const centeredLeft =
+      align === "start"
+        ? anchor.left
+        : align === "end"
+          ? anchor.right - float.width
+          : anchor.left + anchor.width / 2 - float.width / 2;
     const left = clamp(
       centeredLeft,
-      padding,
-      viewport.width - float.width - padding,
+      (viewport.offsetLeft ?? 0) + padding,
+      (viewport.offsetLeft ?? 0) + viewport.width - float.width - padding,
     );
     return { top, left, placement: resolved };
   }
@@ -172,8 +185,8 @@ export function computeAnchoredPosition({
   const centeredTop = anchor.top + anchor.height / 2 - float.height / 2;
   const top = clamp(
     centeredTop,
-    padding,
-    viewport.height - float.height - padding,
+    (viewport.offsetTop ?? 0) + padding,
+    (viewport.offsetTop ?? 0) + viewport.height - float.height - padding,
   );
   return { top, left, placement: resolved };
 }

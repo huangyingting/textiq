@@ -18,6 +18,7 @@ type StyleVariantId = string;
 import { STYLE_REFS } from "@/lib/presentation/style-registry";
 
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
+import { EDITOR_PROPERTY_ROW_CLASS } from "./editor-primitives";
 
 // ---------------------------------------------------------------------------
 // Style ref options
@@ -80,30 +81,25 @@ export function StyleBindingPanel({
   }));
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
         Style Binding
       </h4>
 
       {role && (
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-ds-text-secondary">Role</span>
-          <span className="rounded bg-ds-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ds-text-primary">
+        <div className={EDITOR_PROPERTY_ROW_CLASS}>
+          <span>Role</span>
+          <span className="min-w-0 break-words rounded-ds-sm bg-ds-surface-sunken px-1.5 py-1 text-ds-text-primary">
             {role}
           </span>
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="presentation-style-ref"
-          className="text-xs text-ds-text-secondary"
-        >
-          Style ref
-        </label>
+      <div className={EDITOR_PROPERTY_ROW_CLASS}>
+        <span>Style ref</span>
         <SelectMenu
           aria-label="Style ref"
-          variant="field"
+          variant="flat"
           value={currentRef}
           options={STYLE_REF_SELECT_OPTIONS}
           onChange={handleRefChange}
@@ -111,16 +107,11 @@ export function StyleBindingPanel({
       </div>
 
       {currentRef && (
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="presentation-style-variant"
-            className="text-xs text-ds-text-secondary"
-          >
-            Variant
-          </label>
+        <div className={EDITOR_PROPERTY_ROW_CLASS}>
+          <span>Variant</span>
           <SelectMenu
             aria-label="Variant"
-            variant="field"
+            variant="flat"
             value={currentVariant}
             options={variantSelectOptions}
             onChange={handleVariantChange}

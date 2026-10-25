@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 /**
  * Present button rendered in the document editor toolbar.
@@ -68,29 +69,35 @@ function PresentOpenRecovery({
       open={true}
       onClose={onClose}
       aria-labelledby="present-recovery-title"
-      className="max-w-xl rounded-ds-lg border border-ds-border-subtle bg-ds-surface-overlay p-5 shadow-ds-overlay"
+      size="confirm"
     >
-      <h2
-        id="present-recovery-title"
-        className="text-lg font-semibold text-ds-text-primary"
-      >
-        Presentation deck could not be opened
-      </h2>
-      <p className="mt-2 text-sm text-ds-text-secondary">{recovery.error}</p>
-      {details.length > 0 ? (
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-ds-text-secondary">
-          {details.slice(0, 6).map((detail, index) => (
-            <li key={`${detail}-${index}`}>{detail}</li>
-          ))}
-        </ul>
-      ) : null}
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-5 rounded-ds-sm bg-ds-accent px-3 py-2 text-sm font-medium text-ds-text-on-accent"
-      >
-        Close
-      </button>
+      <DialogHeader>
+        <h2
+          id="present-recovery-title"
+          className="text-sm font-semibold text-ds-text-primary"
+        >
+          Presentation deck could not be opened
+        </h2>
+      </DialogHeader>
+      <DialogBody>
+        <p className="mt-2 text-sm text-ds-text-secondary">{recovery.error}</p>
+        {details.length > 0 ? (
+          <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-ds-text-secondary">
+            {details.slice(0, 6).map((detail, index) => (
+              <li key={`${detail}-${index}`}>{detail}</li>
+            ))}
+          </ul>
+        ) : null}
+      </DialogBody>
+      <DialogFooter>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-5 rounded-ds-sm bg-ds-accent px-3 py-2 text-sm font-medium text-ds-text-on-accent"
+        >
+          Close
+        </button>
+      </DialogFooter>
     </Dialog>
   );
 }

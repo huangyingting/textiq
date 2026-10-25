@@ -61,6 +61,27 @@ describe("UndoToast", () => {
         assert.equal(status.props["aria-live"], "polite");
         assert.match(textOf(status), /Document deleted/);
         assert.match(textOf(status), /Roadmap/);
+        const surface = renderer.root.find(
+          (element) =>
+            element.type === "div" &&
+            element.props.className?.includes("bg-ds-inverse-surface"),
+        );
+        assert.match(surface.props.className, /text-ds-inverse-text/);
+        assert.match(
+          surface.props.className,
+          /border-ds-inverse-border-subtle/,
+        );
+        const metadata = surface.find(
+          (element) =>
+            element.type === "span" && textOf(element).trim().startsWith("—"),
+        );
+        assert.match(metadata.props.className, /text-ds-inverse-muted/);
+        const undo = surface.findByType("button");
+        assert.match(undo.props.className, /text-ds-inverse-text/);
+        assert.match(
+          undo.props.className,
+          /focus-visible:outline-ds-inverse-focus/,
+        );
       } finally {
         act(() => renderer.unmount());
       }

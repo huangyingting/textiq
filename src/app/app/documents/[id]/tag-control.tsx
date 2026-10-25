@@ -148,7 +148,7 @@ function TagControlForDocument({
             }}
             onBlur={handleAdd}
             placeholder={tags.length ? "Add tag…" : "Add a tag…"}
-            className="w-24 rounded-full border border-ds-border-strong bg-transparent px-2.5 py-0.5 text-xs text-ds-text-primary outline-none placeholder:text-ds-text-secondary/70 focus:border-ds-accent focus:ring-1 focus:ring-ds-accent/30"
+            className="ds-control w-24 rounded-ds-sm border-0 bg-transparent px-2.5 py-0.5 text-xs text-ds-text-primary outline-none placeholder:text-ds-text-secondary/70 focus:border-ds-accent focus:ring-1 focus:ring-ds-accent/30"
           />
           <datalist id={listId}>
             {suggestions.map((tag) => (

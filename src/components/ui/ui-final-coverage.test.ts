@@ -114,6 +114,7 @@ function installDom() {
     configurable: true,
     value: {
       body,
+      getElementById: () => null,
       addEventListener: (type: string, listener: Listener) =>
         addListener(documentListeners, type, listener),
       removeEventListener: (type: string, listener: Listener) =>
@@ -125,6 +126,8 @@ function installDom() {
     value: {
       innerWidth: 360,
       innerHeight: 240,
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => undefined,
       scrollX: 7,
       scrollY: 9,
       addEventListener: (type: string, listener: Listener) =>
@@ -255,7 +258,11 @@ function textContent(node: ReactNode): string {
 }
 
 function keyEvent(key: string) {
-  return { key, preventDefault: () => undefined };
+  return {
+    key,
+    preventDefault: () => undefined,
+    stopPropagation: () => undefined,
+  };
 }
 
 test("Tooltip final hidden, delayed, escape, and no-document branches remain accessible", () => {
@@ -399,7 +406,7 @@ test("SelectMenu final toolbar alignment, pointer-away closing, and hidden trigg
   )[0];
   assert.equal(button.props["aria-expanded"], true);
   assert.equal(textContent(button), "◎");
-  assert.doesNotMatch(String(button.props.className), /focus-visible:ring/);
+  assert.match(String(button.props.className), /focus-visible/);
   (button.props.onClick as () => void)();
   (button.props.onKeyDown as (event: unknown) => void)(keyEvent("ArrowDown"));
   (button.props.onKeyDown as (event: unknown) => void)(keyEvent("Escape"));

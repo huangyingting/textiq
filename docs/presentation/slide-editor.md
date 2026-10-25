@@ -1,7 +1,7 @@
 ---
 type: "architecture"
 status: "current"
-last_updated: "2026-08-02"
+last_updated: "2026-10-24"
 description: "This document describes the runtime architecture of the slide editor. It is about interaction and UI ownership, not the persisted deck schema. For the JSON contract, see ../data-model/deck.md. For detailed stage hit-testing, hover preselection, overlap handling, connector targeting, and pointer state rules, see slide-stage-interactions.md."
 ---
 
@@ -123,7 +123,7 @@ The desktop editor is a current-object workflow:
 | Top toolbar    | Deck-level controls: theme, ratio, deck chrome, snap, source, regenerate, undo/redo, present/share, export, more, and close.                          |
 | Canvas popover | Frequent verbs for the current object: slide verbs, element formatting, arrange, object actions.                                                      |
 | Stage          | Direct manipulation of slide elements on a fixed-format canvas.                                                                                       |
-| Inspector      | One active task panel (Slide/Text/Shape/Image/Adjust/Line/Arrange/Effects/Source/Notes/Layers) for the current object.                                |
+| Inspector      | Grouped Design properties for the current object, with separate Notes, Source, Layers, and Diagnostics views when available.                          |
 | Bottom dock    | Rail toggle, notes, slide position, zoom, and non-routine status only: save attention, diagnostics, source issues, collaborators, mode, or selection. |
 | Slide rail     | Select, duplicate, remove, and reorder slides.                                                                                                        |
 

@@ -64,6 +64,7 @@ const deterministicProfileSpecs = [
   "presentation/overlap-selection-regression.spec.ts",
   "presentation/present-export.spec.ts",
   "presentation/pointer-interactions.spec.ts",
+  "presentation/popup-toolbar.spec.ts",
   "presentation/presentation-controls.spec.ts",
   "presentation/slide-asset-upload.spec.ts",
   "presentation/slide-delete-persistence.spec.ts",

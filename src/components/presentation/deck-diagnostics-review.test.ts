@@ -1,6 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { createElement, isValidElement, type ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
@@ -13,6 +14,10 @@ import type { PresentationDiagnostic } from "@/lib/presentation/diagnostics";
 interface TestElement {
   type: unknown;
   props: Record<string, unknown>;
+}
+
+function renderReview(props: Parameters<typeof DeckDiagnosticsReview>[0]) {
+  return renderToStaticMarkup(DeckDiagnosticsReview(props).props.children);
 }
 
 function textContent(node: ReactNode): string {
@@ -69,14 +74,12 @@ describe("DeckDiagnosticsReview", () => {
       makeDiagnostic("duplicate-id", "info", "Duplicate id in deck"),
     ];
 
-    const html = renderToStaticMarkup(
-      createElement(DeckDiagnosticsReview, {
-        diagnostics,
-        onClose: () => undefined,
-        onNavigate: () => undefined,
-        onAction: () => undefined,
-      }),
-    );
+    const html = renderReview({
+      diagnostics,
+      onClose: () => undefined,
+      onNavigate: () => undefined,
+      onAction: () => undefined,
+    });
 
     assert.match(html, /Diagnostics review/);
     assert.match(html, /Asset hero/);
@@ -105,12 +108,10 @@ describe("DeckDiagnosticsReview", () => {
       }),
     ];
 
-    const html = renderToStaticMarkup(
-      createElement(DeckDiagnosticsReview, {
-        diagnostics,
-        onClose: () => undefined,
-      }),
-    );
+    const html = renderReview({
+      diagnostics,
+      onClose: () => undefined,
+    });
 
     assert.match(html, /Diagnostics review/);
     assert.doesNotMatch(html, /Go to target/);
@@ -149,14 +150,12 @@ describe("DeckDiagnosticsReview", () => {
       ),
     ];
 
-    const html = renderToStaticMarkup(
-      createElement(DeckDiagnosticsReview, {
-        diagnostics,
-        onClose: () => undefined,
-        onNavigate: () => undefined,
-        onAction: () => undefined,
-      }),
-    );
+    const html = renderReview({
+      diagnostics,
+      onClose: () => undefined,
+      onNavigate: () => undefined,
+      onAction: () => undefined,
+    });
 
     for (const category of [
       "validation",
@@ -170,6 +169,9 @@ describe("DeckDiagnosticsReview", () => {
     }
     assert.match(html, /Source block block-1/);
     assert.match(html, /Refresh source/);
+    assert.match(html, /bg-ds-danger-surface text-ds-danger-text/);
+    assert.match(html, /bg-ds-warning-surface text-ds-warning-text/);
+    assert.match(html, /bg-ds-surface-sunken text-ds-text-secondary/);
   });
 
   test("routes close, navigation, and action handlers", () => {
@@ -202,7 +204,7 @@ describe("DeckDiagnosticsReview", () => {
     assert.deepEqual(calls, ["close", "navigate", "action"]);
   });
 
-  test("dismisses from backdrop and Escape without closing on dialog clicks", () => {
+  test("delegates backdrop and Escape to the shared owned dialog", () => {
     const calls: string[] = [];
     const element = DeckDiagnosticsReview({
       diagnostics: [
@@ -213,37 +215,10 @@ describe("DeckDiagnosticsReview", () => {
       onAction: () => undefined,
     });
 
-    const rootProps = element.props as {
-      onClick?: (event: { target: unknown; currentTarget: unknown }) => void;
-      children?: ReactNode;
-    };
-    const dialog = findElement(
-      rootProps.children,
-      (candidate) => candidate.props["data-deck-diagnostics-review"] === "true",
-    );
-    const onKeyDown =
-      dialog && typeof dialog.props.onKeyDown === "function"
-        ? (dialog.props.onKeyDown as (event: {
-            key: string;
-            stopPropagation: () => void;
-          }) => void)
-        : null;
-
-    assert.equal(typeof rootProps.onClick, "function");
-    assert.ok(onKeyDown);
-
-    const backdrop = {};
-    rootProps.onClick!({ target: backdrop, currentTarget: backdrop });
-    rootProps.onClick!({ target: {}, currentTarget: backdrop });
-    onKeyDown!({
-      key: "Escape",
-      stopPropagation: () => calls.push("stopped"),
-    });
-    onKeyDown!({
-      key: "Enter",
-      stopPropagation: () => calls.push("ignored"),
-    });
-
-    assert.deepEqual(calls, ["close", "stopped", "close"]);
+    assert.equal(element.type, Dialog);
+    assert.equal(element.props.size, "review");
+    assert.equal(element.props["aria-label"], "Deck diagnostics review");
+    element.props.onClose();
+    assert.deepEqual(calls, ["close"]);
   });
 });

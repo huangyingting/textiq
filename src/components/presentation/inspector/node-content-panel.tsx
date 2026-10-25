@@ -1,6 +1,15 @@
 "use client";
 
 import { useState, type JSX } from "react";
+import {
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
+  Columns3,
+  Rows3,
+  Trash2,
+} from "lucide-react";
 
 import type {
   ConnectorAnchor,
@@ -12,13 +21,22 @@ import type {
   TextContent,
 } from "@/lib/presentation/schema";
 import { updateTableCellContent } from "@/lib/presentation/table-cell-editing";
-import { FOCUS_RING } from "@/components/ui/tokens";
+
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
+import { Tooltip } from "@/components/ui/tooltip";
+import { EDITOR_FOCUS_RING } from "@/components/ui/tokens";
 import {
   parseFiniteNumberInput,
   sanitizePercentPoint,
   updateImageCropSide,
 } from "./numeric-sanitization";
+import {
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_FIELD_GRID_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
+  editorActionClass,
+  editorControlClass,
+} from "./editor-primitives";
 
 export interface NodeContentPanelProps {
   node: SlideChildNode;
@@ -70,6 +88,13 @@ const CONNECTOR_ENDPOINT_KIND_OPTIONS: readonly SelectMenuOption[] = [
 
 const CONNECTOR_ANCHOR_OPTIONS: readonly SelectMenuOption[] =
   CONNECTOR_ANCHORS.map((anchor) => ({ value: anchor, label: anchor }));
+
+const TABLE_CELL_INPUT_CLASS = `ds-control h-7 min-w-0 w-full border-0 bg-transparent px-1.5 text-[11px] text-ds-text-primary ${EDITOR_FOCUS_RING}`;
+
+const TABLE_STRUCTURE_ICONS = {
+  row: { before: ArrowUpToLine, after: ArrowDownToLine, delete: Trash2 },
+  column: { before: ArrowLeftToLine, after: ArrowRightToLine, delete: Trash2 },
+} as const;
 
 export function textValue(content: TextContent): string {
   return content.paragraphs.map((paragraph) => paragraph.text).join("\n");
@@ -244,31 +269,28 @@ export function NodeContentPanel({
         )
       : 0;
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
-      <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-        Content
-      </h4>
+    <section aria-label="Content" className="flex flex-col gap-2 px-2.5 pb-1.5">
       {node.type === "text" ? (
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <label className={EDITOR_FIELD_STACK_CLASS}>
           Text content
           <textarea
             value={textValue(node.content)}
-            rows={5}
+            rows={3}
             onChange={(event) =>
               onUpdateContent(
                 textContentFromValue(event.currentTarget.value, node.id),
               )
             }
-            className={`min-h-24 w-full resize-y rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+            className={editorControlClass("h-16 w-full")}
           />
         </label>
       ) : null}
       {node.type === "shape" ? (
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_PROPERTY_ROW_CLASS}>
           Shape
           <SelectMenu
             aria-label="Shape"
-            variant="field"
+            variant="flat"
             value={node.content.shape}
             options={SHAPE_MENU_OPTIONS}
             onChange={(next) =>
@@ -285,7 +307,7 @@ export function NodeContentPanel({
             const assetPreview = assetResolver?.(node.content.assetId);
             return (
               <>
-                <div className="overflow-hidden rounded-ds-sm border border-ds-border-subtle bg-ds-surface-raised">
+                <div className="overflow-hidden rounded-ds-sm bg-ds-surface-sunken">
                   {assetPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -311,36 +333,33 @@ export function NodeContentPanel({
             type="button"
             onClick={onReplaceImage}
             disabled={onReplaceImage === undefined}
-            className="self-start rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+            className={editorActionClass("self-start")}
           >
             Replace image
           </button>
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_PROPERTY_ROW_CLASS}>
             Fit
             <SelectMenu
               aria-label="Fit"
-              variant="field"
+              variant="flat"
               value={node.content.fit ?? "cover"}
               options={IMAGE_FIT_OPTIONS}
               onChange={(next) => onUpdateContent({ fit: next })}
             />
           </div>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <label className={EDITOR_FIELD_STACK_CLASS}>
             Alt text
             <input
               value={node.content.alt ?? ""}
               onChange={(event) =>
                 onUpdateContent({ alt: event.currentTarget.value })
               }
-              className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("py-1.5")}
             />
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className={EDITOR_FIELD_GRID_CLASS}>
             {(["top", "right", "bottom", "left"] as const).map((side) => (
-              <label
-                key={side}
-                className="flex flex-col gap-1 text-xs text-ds-text-secondary"
-              >
+              <label key={side} className={EDITOR_FIELD_STACK_CLASS}>
                 Crop {side}
                 <input
                   type="number"
@@ -357,7 +376,7 @@ export function NodeContentPanel({
                     if (crop === undefined) return;
                     onUpdateContent({ crop });
                   }}
-                  className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                  className={editorControlClass("py-1.5")}
                 />
               </label>
             ))}
@@ -366,11 +385,11 @@ export function NodeContentPanel({
             type="button"
             onClick={() => onUpdateContent({ crop: undefined })}
             disabled={node.content.crop === undefined}
-            className="self-start rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+            className={editorActionClass("self-start")}
           >
             Reset crop
           </button>
-          <details className="rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-2 py-1.5">
+          <details className="rounded-ds-sm px-2 py-1.5">
             <summary className="cursor-pointer text-xs font-medium text-ds-text-secondary">
               Debug identifiers
             </summary>
@@ -379,7 +398,7 @@ export function NodeContentPanel({
               <input
                 value={node.content.assetId}
                 readOnly
-                className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-2 py-1.5 font-mono text-xs text-ds-text-primary"
+                className={editorControlClass("bg-ds-surface-raised py-1.5")}
               />
             </label>
           </details>
@@ -400,7 +419,7 @@ export function NodeContentPanel({
                 : "Visual source is unavailable.";
             return (
               <>
-                <div className="overflow-hidden rounded-ds-sm border border-ds-border-subtle bg-ds-surface-raised">
+                <div className="overflow-hidden rounded-ds-sm bg-ds-surface-sunken">
                   {assetPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -422,18 +441,18 @@ export function NodeContentPanel({
             type="button"
             onClick={onReplaceVisual}
             disabled={onReplaceVisual === undefined}
-            className="self-start rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+            className={editorActionClass("self-start")}
           >
             Replace visual
           </button>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <label className={EDITOR_FIELD_STACK_CLASS}>
             Alt text
             <input
               value={node.content.alt ?? ""}
               onChange={(event) =>
                 onUpdateContent({ alt: event.currentTarget.value })
               }
-              className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("py-1.5")}
             />
           </label>
           <label className="flex items-center gap-1.5 text-xs text-ds-text-secondary">
@@ -448,25 +467,25 @@ export function NodeContentPanel({
             />
             Transparent background
           </label>
-          <details className="rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-2 py-1.5">
+          <details className="rounded-ds-sm px-2 py-1.5">
             <summary className="cursor-pointer text-xs font-medium text-ds-text-secondary">
               Debug identifiers
             </summary>
             <div className="mt-1.5 grid gap-1.5">
-              <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+              <label className={EDITOR_FIELD_STACK_CLASS}>
                 Visual id
                 <input
                   value={node.content.visualId ?? ""}
                   readOnly
-                  className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-2 py-1.5 font-mono text-xs text-ds-text-primary"
+                  className={editorControlClass("bg-ds-surface-raised py-1.5")}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+              <label className={EDITOR_FIELD_STACK_CLASS}>
                 Visual asset id
                 <input
                   value={node.content.assetId ?? ""}
                   readOnly
-                  className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-2 py-1.5 font-mono text-xs text-ds-text-primary"
+                  className={editorControlClass("bg-ds-surface-raised py-1.5")}
                 />
               </label>
             </div>
@@ -474,280 +493,304 @@ export function NodeContentPanel({
         </>
       ) : null}
       {node.type === "table" ? (
-        <div className="flex flex-col gap-2">
-          <div
-            className="grid gap-1"
-            style={{
-              gridTemplateColumns: `repeat(${node.content.columns.length}, minmax(0, 1fr))`,
-            }}
-          >
-            {node.content.columns.map((column, columnIndex) => (
-              <input
-                key={column.id}
-                value={column.label}
-                aria-label={`Column ${columnIndex + 1} label`}
-                onChange={(event) =>
-                  onUpdateContent({
-                    columns: node.content.columns.map(
-                      (candidate, currentIndex) =>
-                        currentIndex === columnIndex
-                          ? { ...candidate, label: event.currentTarget.value }
-                          : candidate,
-                    ),
-                  })
-                }
-                className={`min-w-0 rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-1.5 py-1 text-[11px] font-medium text-ds-text-primary outline-none ${FOCUS_RING}`}
-              />
-            ))}
-          </div>
-          {node.content.rows.map((row, rowIndex) => (
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex min-h-7 items-center gap-1.5 text-[11px]">
+              <span className="font-medium text-ds-text-secondary">Cells</span>
+              <span
+                aria-label={`${node.content.rows.length} rows, ${node.content.columns.length} columns`}
+                className="min-w-0 flex-1 tabular-nums text-ds-text-muted"
+              >
+                {node.content.rows.length} x {node.content.columns.length}
+              </span>
+              {(["row", "column"] as const).map((kind) => {
+                const Icon = kind === "row" ? Rows3 : Columns3;
+                return (
+                  <Tooltip key={kind} label={`Add ${kind}`} delay={250}>
+                    <button
+                      type="button"
+                      aria-label={`Add ${kind}`}
+                      onClick={() =>
+                        onUpdateContent(
+                          kind === "row"
+                            ? insertTableRow(
+                                node.content,
+                                node.content.rows.length - 1,
+                                "after",
+                                node.id,
+                              )
+                            : insertTableColumn(
+                                node.content,
+                                node.content.columns.length - 1,
+                                "after",
+                                node.id,
+                              ),
+                        )
+                      }
+                      className={editorActionClass(
+                        "flex h-7 w-7 shrink-0 items-center justify-center",
+                      )}
+                    >
+                      <Icon size={14} aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </div>
             <div
-              key={row.id}
-              className="grid gap-1"
-              style={{
-                gridTemplateColumns: `repeat(${node.content.columns.length}, minmax(0, 1fr))`,
-              }}
+              role="region"
+              aria-label="Table cells"
+              tabIndex={0}
+              className={`isolate max-h-48 min-w-0 overflow-auto rounded-ds-sm border border-ds-border-subtle ${EDITOR_FOCUS_RING}`}
             >
-              {row.cells.map((cell, cellIndex) => (
-                <input
-                  key={`${row.id}-${cellIndex}`}
-                  value={cell.text}
-                  aria-label={`Row ${rowIndex + 1} cell ${cellIndex + 1}`}
-                  onChange={(event) =>
-                    onUpdateContent(
-                      updateTableCell(
-                        node.content,
-                        rowIndex,
-                        cellIndex,
-                        event.currentTarget.value,
-                      ),
-                    )
-                  }
-                  className={`min-w-0 rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-1.5 py-1 text-[11px] text-ds-text-primary outline-none ${FOCUS_RING}`}
-                />
-              ))}
+              <table
+                aria-label="Editable table content"
+                className="w-full table-fixed border-separate border-spacing-0 text-[11px]"
+                style={{
+                  minWidth: `${node.content.columns.length * 6 + 1.75}rem`,
+                }}
+              >
+                <colgroup>
+                  <col className="w-7" />
+                  {node.content.columns.map((column) => (
+                    <col key={column.id} />
+                  ))}
+                </colgroup>
+                <thead className="sticky top-0 bg-ds-surface-sunken">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="border-b border-r border-ds-border-subtle text-center font-normal text-ds-text-muted"
+                    >
+                      <span className="sr-only">Row</span>
+                      <span aria-hidden="true">#</span>
+                    </th>
+                    {node.content.columns.map((column, columnIndex) => (
+                      <th
+                        key={column.id}
+                        scope="col"
+                        className="border-b border-r border-ds-border-subtle p-0 last:border-r-0"
+                      >
+                        <input
+                          value={column.label}
+                          aria-label={`Column ${columnIndex + 1} label`}
+                          onFocus={() => setTargetColumnIndex(columnIndex)}
+                          onChange={(event) =>
+                            onUpdateContent({
+                              columns: node.content.columns.map(
+                                (candidate, currentIndex) =>
+                                  currentIndex === columnIndex
+                                    ? {
+                                        ...candidate,
+                                        label: event.currentTarget.value,
+                                      }
+                                    : candidate,
+                              ),
+                            })
+                          }
+                          className={`${TABLE_CELL_INPUT_CLASS} font-medium`}
+                        />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {node.content.rows.map((row, rowIndex) => (
+                    <tr
+                      key={row.id}
+                      className="last:[&>th]:border-b-0 last:[&>td]:border-b-0"
+                    >
+                      <th
+                        scope="row"
+                        className="border-b border-r border-ds-border-subtle bg-ds-surface-sunken text-center font-normal tabular-nums text-ds-text-muted"
+                      >
+                        {rowIndex + 1}
+                      </th>
+                      {row.cells.map((cell, cellIndex) => (
+                        <td
+                          key={`${row.id}-${cellIndex}`}
+                          className={`border-b border-r border-ds-border-subtle p-0 last:border-r-0 ${rowIndex === tableRowIndex && cellIndex === tableColumnIndex ? "bg-ds-accent-surface" : ""}`}
+                        >
+                          <input
+                            value={cell.text}
+                            aria-label={`Row ${rowIndex + 1} cell ${cellIndex + 1}`}
+                            onFocus={() => {
+                              setTargetRowIndex(rowIndex);
+                              setTargetColumnIndex(cellIndex);
+                            }}
+                            onChange={(event) =>
+                              onUpdateContent(
+                                updateTableCell(
+                                  node.content,
+                                  rowIndex,
+                                  cellIndex,
+                                  event.currentTarget.value,
+                                ),
+                              )
+                            }
+                            className={TABLE_CELL_INPUT_CLASS}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-          <div className="grid grid-cols-2 gap-2 rounded-ds-sm border border-ds-border-subtle p-2">
-            <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-              Target row
-              <SelectMenu
-                aria-label="Target row"
-                variant="field"
-                value={String(tableRowIndex)}
-                options={node.content.rows.map((_row, index) => ({
-                  value: String(index),
-                  label: `Row ${index + 1}`,
-                }))}
-                onChange={(next) => setTargetRowIndex(Number(next))}
-              />
-            </div>
-            <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-              Target column
-              <SelectMenu
-                aria-label="Target column"
-                variant="field"
-                value={String(tableColumnIndex)}
-                options={node.content.columns.map((column, index) => ({
-                  value: String(index),
-                  label: column.label || `Column ${index + 1}`,
-                }))}
-                onChange={(next) => setTargetColumnIndex(Number(next))}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableRow(
-                    node.content,
-                    tableRowIndex,
-                    "before",
-                    node.id,
-                  ),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Insert row before
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableRow(node.content, tableRowIndex, "after", node.id),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Insert row after
-            </button>
-            <button
-              type="button"
-              disabled={node.content.rows.length <= 1}
-              onClick={() =>
-                onUpdateContent(deleteTableRow(node.content, tableRowIndex))
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
-            >
-              Delete target row
-            </button>
-            <span aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableColumn(
-                    node.content,
-                    tableColumnIndex,
-                    "before",
-                    node.id,
-                  ),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Insert col before
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableColumn(
-                    node.content,
-                    tableColumnIndex,
-                    "after",
-                    node.id,
-                  ),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Insert col after
-            </button>
-            <button
-              type="button"
-              disabled={node.content.columns.length <= 1}
-              onClick={() =>
-                onUpdateContent(
-                  deleteTableColumn(node.content, tableColumnIndex),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
-            >
-              Delete target column
-            </button>
           </div>
-          <div className="flex gap-1">
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableRow(
-                    node.content,
-                    node.content.rows.length - 1,
-                    "after",
-                    node.id,
-                  ),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Add row
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateContent(
-                  insertTableColumn(
-                    node.content,
-                    node.content.columns.length - 1,
-                    "after",
-                    node.id,
-                  ),
-                )
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
-            >
-              Add column
-            </button>
-            <button
-              type="button"
-              disabled={node.content.rows.length <= 1}
-              onClick={() =>
-                onUpdateContent({
-                  rows: node.content.rows.slice(0, -1),
-                })
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
-            >
-              Delete row
-            </button>
-            <button
-              type="button"
-              disabled={node.content.columns.length <= 1}
-              onClick={() =>
-                onUpdateContent({
-                  columns: node.content.columns.slice(0, -1),
-                  rows: node.content.rows.map((row) => ({
-                    ...row,
-                    cells: row.cells.slice(0, -1),
-                  })),
-                })
-              }
-              className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
-            >
-              Delete column
-            </button>
+          <div className="flex min-w-0 flex-col gap-2 border-t border-ds-border-subtle pt-2">
+            {(["row", "column"] as const).map((kind) => {
+              const isRow = kind === "row";
+              const targetIndex = isRow ? tableRowIndex : tableColumnIndex;
+              const count = isRow
+                ? node.content.rows.length
+                : node.content.columns.length;
+              return (
+                <div key={kind} className="flex min-w-0 flex-col gap-1.5">
+                  <div className={EDITOR_PROPERTY_ROW_CLASS}>
+                    <span>{isRow ? "Row" : "Column"}</span>
+                    <SelectMenu
+                      aria-label={`Target ${kind}`}
+                      variant="flat"
+                      value={String(targetIndex)}
+                      options={
+                        isRow
+                          ? node.content.rows.map((_row, index) => ({
+                              value: String(index),
+                              label: `Row ${index + 1}`,
+                            }))
+                          : node.content.columns.map((column, index) => ({
+                              value: String(index),
+                              label: column.label || `Column ${index + 1}`,
+                            }))
+                      }
+                      onChange={(next) =>
+                        (isRow ? setTargetRowIndex : setTargetColumnIndex)(
+                          Number(next),
+                        )
+                      }
+                    />
+                  </div>
+                  <div
+                    role="group"
+                    aria-label={`${isRow ? "Row" : "Column"} actions`}
+                    className="grid min-w-0 grid-cols-3 gap-1.5"
+                  >
+                    {(["before", "after", "delete"] as const).map((action) => {
+                      const Icon = TABLE_STRUCTURE_ICONS[kind][action];
+                      return (
+                        <button
+                          key={action}
+                          type="button"
+                          aria-label={
+                            action === "delete"
+                              ? `Delete target ${kind}`
+                              : `Insert ${kind} ${action}`
+                          }
+                          disabled={action === "delete" && count <= 1}
+                          onClick={() => {
+                            if (action === "delete") {
+                              onUpdateContent(
+                                isRow
+                                  ? deleteTableRow(node.content, targetIndex)
+                                  : deleteTableColumn(
+                                      node.content,
+                                      targetIndex,
+                                    ),
+                              );
+                            } else {
+                              onUpdateContent(
+                                isRow
+                                  ? insertTableRow(
+                                      node.content,
+                                      targetIndex,
+                                      action,
+                                      node.id,
+                                    )
+                                  : insertTableColumn(
+                                      node.content,
+                                      targetIndex,
+                                      action,
+                                      node.id,
+                                    ),
+                              );
+                            }
+                          }}
+                          className={editorActionClass(
+                            `flex h-7 min-w-0 items-center justify-center gap-1 ${action === "delete" ? "hover:text-ds-danger-text" : ""}`,
+                          )}
+                        >
+                          <Icon
+                            size={14}
+                            aria-hidden="true"
+                            className="shrink-0"
+                          />
+                          {action === "before"
+                            ? "Before"
+                            : action === "after"
+                              ? "After"
+                              : "Delete"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <label className="flex items-center gap-1.5 text-xs text-ds-text-secondary">
-            <input
-              type="checkbox"
-              checked={node.content.header === true}
-              onChange={(event) =>
-                onUpdateContent({ header: event.currentTarget.checked })
-              }
-            />
-            Header row
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Caption
-            <input
-              value={node.content.caption ?? ""}
-              onChange={(event) =>
-                onUpdateContent({ caption: event.currentTarget.value })
-              }
-              className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
-            />
-          </label>
+          <div className="flex min-w-0 flex-col gap-1.5 border-t border-ds-border-subtle pt-2">
+            <label
+              className={`${EDITOR_PROPERTY_ROW_CLASS} [@media(pointer:coarse)]:min-h-11`}
+            >
+              <span>Header row</span>
+              <input
+                type="checkbox"
+                checked={node.content.header === true}
+                onChange={(event) =>
+                  onUpdateContent({ header: event.currentTarget.checked })
+                }
+                className="justify-self-start"
+              />
+            </label>
+            <label className={EDITOR_FIELD_STACK_CLASS}>
+              Caption
+              <input
+                value={node.content.caption ?? ""}
+                onChange={(event) =>
+                  onUpdateContent({ caption: event.currentTarget.value })
+                }
+                className={editorControlClass("h-7")}
+              />
+            </label>
+          </div>
         </div>
       ) : null}
       {node.type === "connector" ? (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_PROPERTY_ROW_CLASS}>
             Routing
             <SelectMenu
               aria-label="Routing"
-              variant="field"
+              variant="flat"
               value={node.content.routing ?? "straight"}
               options={CONNECTOR_ROUTING_OPTIONS}
               onChange={(next) => onUpdateContent({ routing: next })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className={EDITOR_FIELD_GRID_CLASS}>
             {(["from", "to"] as const).map((side) => {
               const endpoint = node.content[side];
               return (
                 <div
                   key={side}
-                  className="flex flex-col gap-1 rounded-ds-sm border border-ds-border-subtle p-1.5"
+                  className="flex min-w-0 flex-col gap-1 rounded-ds-sm bg-ds-surface-sunken p-1.5"
                 >
                   <span className="text-xs font-medium text-ds-text-secondary">
                     {side}
                   </span>
                   <SelectMenu
                     aria-label={`${side} endpoint kind`}
-                    variant="field"
+                    variant="flat"
                     value={endpoint.kind}
                     options={CONNECTOR_ENDPOINT_KIND_OPTIONS}
                     onChange={(next) => {
@@ -784,7 +827,7 @@ export function NodeContentPanel({
                             updateConnectorPoint(node.content, side, "x", next),
                           );
                         }}
-                        className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                        className={editorControlClass()}
                       />
                       <input
                         type="number"
@@ -802,7 +845,7 @@ export function NodeContentPanel({
                             updateConnectorPoint(node.content, side, "y", next),
                           );
                         }}
-                        className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                        className={editorControlClass()}
                       />
                     </>
                   ) : (
@@ -819,11 +862,11 @@ export function NodeContentPanel({
                             },
                           })
                         }
-                        className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                        className={editorControlClass()}
                       />
                       <SelectMenu
                         aria-label={`${side} anchor`}
-                        variant="field"
+                        variant="flat"
                         value={endpoint.anchor}
                         options={CONNECTOR_ANCHOR_OPTIONS}
                         onChange={(next) =>

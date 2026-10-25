@@ -28,8 +28,8 @@ const KIND_LABEL: Record<VisualKind, string> = {
 
 export default function VisualGalleryPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
-      <header className="mb-10 flex flex-col gap-3">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <header className="mb-6 flex flex-col gap-2 border-b border-ds-border-subtle pb-4">
         <span className="w-fit rounded-full border border-ds-border-subtle bg-ds-surface-sunken px-3 py-1 text-xs font-medium text-ds-text-secondary">
           Renderer preview
         </span>
@@ -49,7 +49,7 @@ export default function VisualGalleryPage() {
             key={visual.type}
             aria-label={KIND_LABEL[visual.type]}
             data-visual-type={visual.type}
-            className="flex flex-col gap-4 rounded-2xl border border-ds-border-subtle bg-ds-surface-raised p-5"
+            className="flex min-w-0 flex-col gap-3 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-3"
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-semibold tracking-tight text-ds-text-primary">

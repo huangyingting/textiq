@@ -10,6 +10,7 @@ import {
 import { login } from "../helpers/auth";
 import {
   chooseFromSelectMenu,
+  expectStableSelectMenuOpen,
   INSPECTOR_PANEL_LABEL as PANEL_LABEL,
 } from "../helpers/select-menu";
 import {
@@ -148,6 +149,111 @@ test.describe("presentation editing controls", () => {
   );
   test.setTimeout(120_000);
 
+  test("flat inspector controls keep keyboard selects and single-row sliders usable", async ({
+    page,
+  }, testInfo) => {
+    const { editor } = await openPresentationFixture(
+      page,
+      testInfo,
+      "multiSelectArrange",
+    );
+    await editor.getByRole("button", { name: "A", exact: true }).click();
+    const toolbar = page.getByRole("toolbar", { name: "Context toolbar" });
+    await expect(toolbar).toHaveCSS("border-top-width", "0px");
+    await toolbar.getByRole("button", { name: /Open .* inspector/ }).click();
+    const inspector = editor.getByRole("region", { name: "Inspector" });
+    const x = inspector.getByLabel("X", { exact: true });
+    await expect(x.locator("..")).toHaveCSS("border-top-width", "0px");
+    const views = inspector.getByRole("button", {
+      name: "Inspector panel",
+      exact: true,
+    });
+    await expect(views).toHaveCSS("border-top-width", "0px");
+    await views.focus();
+    await page.keyboard.press("ArrowDown");
+    const listbox = page.getByRole("listbox", { name: "Inspector panel" });
+    await expect(listbox).toBeFocused();
+    await page.keyboard.press("s");
+    await page.keyboard.press("Enter");
+    await expect(inspector.getByLabel("Document id")).toBeVisible();
+    await expect(views).toBeFocused();
+    await views.press("Home");
+    await page.keyboard.press("Enter");
+    const opacity = inspector.getByRole("slider", {
+      name: "Opacity",
+      exact: true,
+    });
+    await expect(opacity).toHaveCSS("appearance", "none");
+    await expect(opacity).toHaveCSS("border-top-width", "0px");
+    const row = opacity.locator("..");
+    const [label, track, value] = await Promise.all([
+      row.locator("span").first().boundingBox(),
+      opacity.boundingBox(),
+      row.locator("span").last().boundingBox(),
+    ]);
+    expect(label).not.toBeNull();
+    expect(track).not.toBeNull();
+    expect(value).not.toBeNull();
+    expect(
+      Math.abs(label!.y + label!.height / 2 - track!.y - track!.height / 2),
+    ).toBeLessThan(2);
+    expect(
+      Math.abs(value!.y + value!.height / 2 - track!.y - track!.height / 2),
+    ).toBeLessThan(2);
+    await views.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(listbox).toHaveCount(0);
+    await expect(views).toBeFocused();
+
+    const size = inspector.getByRole("spinbutton", {
+      name: "Font size",
+      exact: true,
+    });
+    const weight = inspector.getByRole("button", {
+      name: "Weight",
+      exact: true,
+    });
+    const [sizeBox, weightBox] = await Promise.all([
+      size.boundingBox(),
+      weight.boundingBox(),
+    ]);
+    expect(sizeBox).not.toBeNull();
+    expect(weightBox).not.toBeNull();
+    expect(Math.abs(sizeBox!.width - weightBox!.width)).toBeLessThan(1);
+    expect(Math.abs(sizeBox!.y - weightBox!.y)).toBeLessThan(1);
+    await expectStableSelectMenuOpen(weight);
+    await page.keyboard.press("Escape");
+
+    await editor
+      .locator('[data-slide-stage-viewport="true"]')
+      .click({ position: { x: 5, y: 5 } });
+    await expect(
+      inspector.getByRole("button", { name: "Tone", exact: true }),
+    ).toBeVisible();
+    const propertyBoxes = await Promise.all(
+      [
+        "Tone",
+        "Density",
+        "Emphasis",
+        "Decoration",
+        "Chrome",
+        "Background type",
+      ].map((name) =>
+        inspector.getByRole("button", { name, exact: true }).boundingBox(),
+      ),
+    );
+    for (const box of propertyBoxes) {
+      expect(box).not.toBeNull();
+      expect(Math.abs(box!.x - propertyBoxes[0]!.x)).toBeLessThan(1);
+      expect(Math.abs(box!.width - propertyBoxes[0]!.width)).toBeLessThan(1);
+    }
+    expect(
+      await inspector.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+  });
+
   test("multi-select Arrange distributes three named nodes with undo, redo, and persistence", async ({
     page,
   }, testInfo) => {
@@ -180,7 +286,27 @@ test.describe("presentation editing controls", () => {
       .click();
     const inspector = editor.getByRole("region", { name: "Inspector" });
     await expect(inspector).toBeVisible();
-    await chooseFromSelectMenu(page, inspector, "Inspector panel", "Arrange");
+    await chooseFromSelectMenu(page, inspector, "Inspector panel", "Design");
+    await expect(
+      inspector.getByRole("heading", { name: "3 objects selected" }),
+    ).toBeVisible();
+    const arrangeSection = inspector.locator(
+      '[data-inspector-section="arrange"]',
+    );
+    await arrangeSection.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(arrangeSection).not.toHaveAttribute("open");
+    await expect(
+      inspector.getByRole("button", { name: "Distribute H", exact: true }),
+    ).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(arrangeSection).toHaveAttribute("open");
+    await expect(
+      inspector.locator('[data-inspector-section="effects"]'),
+    ).not.toHaveAttribute("open");
+    await expect(
+      inspector.locator('[data-inspector-section="text"]'),
+    ).toHaveCount(0);
     await expect(
       inspector.getByRole("heading", { name: "Arrange 3 nodes" }),
     ).toBeVisible();

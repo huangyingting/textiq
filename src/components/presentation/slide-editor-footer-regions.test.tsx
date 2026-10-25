@@ -1,10 +1,13 @@
+import { BottomSheetSurface } from "@/components/ui/overlay-stack";
+import { Dialog } from "@/components/ui/dialog";
+import { renderClientMarkup } from "@/test/portal-dom";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SlidePresencePeer } from "@/lib/presentation/use-slide-presence";
-import type { Deck, SlideNode } from "@/lib/presentation/schema";
+import type { Deck } from "@/lib/presentation/schema";
 import {
   buildDeck,
   buildSlide,
@@ -56,17 +59,6 @@ function invokeProp(
   const handler = element.props[prop];
   assert.equal(typeof handler, "function");
   (handler as (argument?: unknown) => void)(argument);
-}
-
-function event(key: string) {
-  let stopped = false;
-  return {
-    key,
-    stopPropagation: () => {
-      stopped = true;
-    },
-    stopped: () => stopped,
-  };
 }
 
 function deckFixture(): Deck {
@@ -273,36 +265,21 @@ describe("SlideEditorFooter", () => {
 });
 
 describe("SlideEditor regions", () => {
-  test("renders desktop, closed mobile, and open mobile inspector states", () => {
-    const shell = () => <div>Inspector shell</div>;
-    assert.doesNotMatch(
-      renderToStaticMarkup(
-        <SlideEditorInspectorRegion
-          isDesktopInspectorViewport
-          activeSlide={deckFixture().slides[0]}
-          inspectorSheetOpen={false}
-          onOpenMobileInspector={() => undefined}
-          onCloseMobileInspector={() => undefined}
-          renderInspectorShell={shell}
-        />,
-      ),
-      /Inspector shell/,
-    );
-    assert.match(
-      renderToStaticMarkup(
-        <SlideEditorInspectorRegion
-          isDesktopInspectorViewport
-          activeSlide={deckFixture().slides[0]}
-          inspectorSheetOpen
-          onOpenMobileInspector={() => undefined}
-          onCloseMobileInspector={() => undefined}
-          renderInspectorShell={shell}
-        />,
-      ),
-      /Inspector shell/,
-    );
+  test("renders one shell in each open inspector mode and delegates sheet dismissal", () => {
+    const shell = () => <div data-inspector-shell="true">Inspector shell</div>;
+    for (const desktop of [true, false]) {
+      const tree = SlideEditorInspectorRegion({
+        isDesktopInspectorViewport: desktop,
+        activeSlide: deckFixture().slides[0],
+        inspectorSheetOpen: true,
+        onOpenMobileInspector: () => undefined,
+        onCloseMobileInspector: () => undefined,
+        renderInspectorShell: shell,
+      });
+      assert.match(renderClientMarkup(tree), /Inspector shell/);
+    }
     assert.equal(
-      renderToStaticMarkup(
+      renderClientMarkup(
         <SlideEditorInspectorRegion
           isDesktopInspectorViewport={false}
           activeSlide={undefined}
@@ -314,18 +291,17 @@ describe("SlideEditor regions", () => {
       ),
       "",
     );
-
-    let closeCalls = 0;
-    let openCalls = 0;
+    let opened = 0;
+    let closed = 0;
     const tree = SlideEditorInspectorRegion({
       isDesktopInspectorViewport: false,
-      activeSlide: deckFixture().slides[0] as SlideNode,
-      inspectorSheetOpen: true,
+      activeSlide: deckFixture().slides[0],
+      inspectorSheetOpen: false,
       onOpenMobileInspector: () => {
-        openCalls += 1;
+        opened++;
       },
       onCloseMobileInspector: () => {
-        closeCalls += 1;
+        closed++;
       },
       renderInspectorShell: shell,
     });
@@ -336,66 +312,31 @@ describe("SlideEditor regions", () => {
       ),
       "onClick",
     );
-    invokeProp(
-      firstElement(
-        tree,
-        (element) =>
-          element.props["data-floating-panel"] === "true" &&
-          element.props["aria-hidden"] === "true",
-      ),
-      "onClick",
+    const sheet = firstElement(
+      tree,
+      (element) => element.type === BottomSheetSurface,
     );
-    const escape = event("Escape");
-    invokeProp(
-      firstElement(tree, (element) => element.props.role === "dialog"),
-      "onKeyDown",
-      escape,
-    );
-    invokeProp(
-      firstElement(
-        tree,
-        (element) => element.props["aria-label"] === "Close slide inspector",
-      ),
-      "onClick",
-    );
-    assert.equal(openCalls, 1);
-    assert.equal(closeCalls, 3);
-    assert.equal(escape.stopped(), true);
+    assert.equal(sheet.props.open, false);
+    invokeProp(sheet, "onClose");
+    assert.equal(opened, 1);
+    assert.equal(closed, 1);
   });
 
-  test("wires add-slide and diagnostics dialogs through public callbacks", () => {
-    let closeCalls = 0;
-    const addDialog = SlideEditorAddSlideDialog({
+  test("wires add-slide and diagnostics dialogs through shared ownership and public callbacks", () => {
+    let closed = 0;
+    const dialog = SlideEditorAddSlideDialog({
       templates: [],
       onChoose: () => undefined,
       onClose: () => {
-        closeCalls += 1;
+        closed++;
       },
       onEditSlideMaster: () => undefined,
     });
-    invokeProp(
-      firstElement(
-        addDialog,
-        (element) => element.props["aria-hidden"] === "true",
-      ),
-      "onClick",
-    );
-    const ignored = event("Enter");
-    invokeProp(
-      firstElement(addDialog, (element) => element.props.role === "dialog"),
-      "onKeyDown",
-      ignored,
-    );
-    const escape = event("Escape");
-    invokeProp(
-      firstElement(addDialog, (element) => element.props.role === "dialog"),
-      "onKeyDown",
-      escape,
-    );
-    assert.equal(closeCalls, 2);
-    assert.equal(ignored.stopped(), false);
-    assert.equal(escape.stopped(), true);
-
+    assert.equal(dialog.type, Dialog);
+    assert.equal(dialog.props.size, "studio");
+    assert.equal(dialog.props.open, true);
+    dialog.props.onClose();
+    assert.equal(closed, 1);
     const diagnostics = SlideEditorDiagnosticsReviewDialog({
       diagnostics: [],
       onClose: () => undefined,

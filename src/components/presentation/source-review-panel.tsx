@@ -41,14 +41,14 @@ const STATE_LABEL: Record<SourceReviewItem["state"], string> = {
 function stateClass(state: SourceReviewItem["state"]): string {
   switch (state) {
     case "stale":
-      return "bg-ds-status-warning-subtle text-ds-status-warning-text";
+      return "bg-ds-warning-surface text-ds-warning-text";
     case "orphan":
-      return "bg-ds-status-error-subtle text-ds-status-error-text";
+      return "bg-ds-danger-surface text-ds-danger-text";
     case "unknown":
     case "unlinked":
-      return "bg-ds-surface-2 text-ds-text-secondary";
+      return "bg-ds-surface-sunken text-ds-text-secondary";
     case "fresh":
-      return "bg-ds-status-success-subtle text-ds-status-success-text";
+      return "bg-ds-success-surface text-ds-success-text";
   }
 }
 

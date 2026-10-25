@@ -26,9 +26,7 @@ function InviteInvalid({ reason }: { reason: InviteDenyReason }) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center bg-ds-surface-sunken px-6 py-12">
       <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-ds-border-subtle bg-ds-surface-raised p-8 text-center">
-        <h1 className="text-lg font-semibold text-ds-text-primary">
-          Invite no longer valid
-        </h1>
+        <h1 className="ds-page-title">Invite no longer valid</h1>
         <p className="text-sm text-ds-text-secondary">
           {INVITE_DENY_MESSAGES[reason]}
         </p>
@@ -55,9 +53,7 @@ function MembershipIntegrityInvalid({
   return (
     <main className="flex flex-1 flex-col items-center justify-center bg-ds-surface-sunken px-6 py-12">
       <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-ds-border-subtle bg-ds-surface-raised p-8 text-center">
-        <h1 className="text-lg font-semibold text-ds-text-primary">
-          Workspace membership needs repair
-        </h1>
+        <h1 className="ds-page-title">Workspace membership needs repair</h1>
         <p className="text-sm text-ds-text-secondary">
           Your workspace membership row is invalid and cannot be used for access
           until a workspace owner repairs it.

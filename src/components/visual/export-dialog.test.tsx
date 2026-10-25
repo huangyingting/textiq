@@ -166,6 +166,10 @@ function withExportDom<T>(run: () => T): T {
         __keydownListeners: Map<string, (event: KeyboardEvent) => void>;
       }
     ).__keydownListeners = listeners;
+    Object.assign(document, {
+      addEventListener: window.addEventListener,
+      removeEventListener: window.removeEventListener,
+    });
     return run();
   });
 }
@@ -177,7 +181,11 @@ function dispatchWindowKeydown(key: string): void {
     }
   ).__keydownListeners;
   const handler = listeners.get("keydown");
-  handler?.({ key } as KeyboardEvent);
+  handler?.({
+    key,
+    preventDefault() {},
+    stopPropagation() {},
+  } as KeyboardEvent);
 }
 
 function findRadioGroup(
@@ -403,7 +411,7 @@ describe("ExportDialog", () => {
         });
         assert.equal(colorField.props.layer, "menu");
         act(() => {
-          (colorField.props.onChange as (hex: string) => void)("#112233");
+          (colorField.props.onCommit as (hex: string) => void)("#112233");
         });
         assert.match(textOf(renderer.root), /#112233/);
       } finally {
@@ -906,4 +914,98 @@ describe("ExportDialog", () => {
       }
     });
   });
+
+  test("closed previews ignore stale completion and ready preview URLs are released on teardown", async () => {
+    await withExportDom(async () => {
+      const createUrl = URL.createObjectURL;
+      const revokeUrl = URL.revokeObjectURL;
+      const created: string[] = [];
+      const revoked: string[] = [];
+      URL.createObjectURL = (blob) => {
+        const url = createUrl(blob);
+        created.push(url);
+        return url;
+      };
+      URL.revokeObjectURL = (url) => {
+        revoked.push(url);
+        revokeUrl(url);
+      };
+      let resolve!: (value: Blob | null) => void;
+      globalForExport.__exportDialogTestState.pngImpl = () =>
+        new Promise((done) => {
+          resolve = done;
+        });
+      const view = (open: boolean) => (
+        <ExportDialog
+          open={open}
+          onClose={() => undefined}
+          getSvgElement={fakeSvg}
+          filename="chart"
+        />
+      );
+      const renderer = mountWithPortalDom(view(true));
+      let unmounted = false;
+      try {
+        act(() => renderer.update(view(false)));
+        await act(async () => {
+          resolve(new Blob(["stale"], { type: "image/png" }));
+          await waitForAsyncDrain();
+        });
+        assert.deepEqual(created, []);
+        globalForExport.__exportDialogTestState.pngImpl = async () =>
+          new Blob(["ready"], { type: "image/png" });
+        await act(async () => {
+          renderer.update(view(true));
+          await waitForAsyncDrain();
+        });
+        await act(async () => {
+          await waitForAsyncDrain();
+        });
+        assert.equal(created.length, 1);
+        act(() => renderer.unmount());
+        unmounted = true;
+        assert.deepEqual(revoked, created);
+      } finally {
+        if (!unmounted) act(() => renderer.unmount());
+        URL.createObjectURL = createUrl;
+        URL.revokeObjectURL = revokeUrl;
+      }
+    });
+  });
+
+  for (const state of ["missing", "unavailable", "error"] as const) {
+    test(`preview ${state} is explicit and does not masquerade as loading`, async () => {
+      await withExportDom(async () => {
+        globalForExport.__exportDialogTestState.pngImpl = async () => {
+          if (state === "error") throw new Error("Renderer unavailable");
+          return null;
+        };
+        const getSvg = state === "missing" ? () => null : fakeSvg;
+        const renderer = mountWithPortalDom(
+          <ExportDialog
+            open
+            onClose={() => undefined}
+            getSvgElement={getSvg}
+            filename="chart"
+          />,
+        );
+        try {
+          await act(async () => {
+            await waitForAsyncDrain();
+            await waitForAsyncDrain();
+          });
+          assert.match(
+            textOf(renderer.root),
+            state === "error"
+              ? /Preview failed: Renderer unavailable/
+              : /Preview unavailable/,
+          );
+          assert.doesNotMatch(textOf(renderer.root), /Generating preview/);
+          assert.equal(renderer.root.findAllByType("img").length, 0);
+        } finally {
+          act(() => renderer.unmount());
+        }
+      });
+    });
+  }
 });

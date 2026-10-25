@@ -24,6 +24,8 @@ import {
 } from "@/test/builders/presentation-deck";
 import {
   createReactRenderHarness,
+  createDefaultFakeDocument,
+  createDefaultFakeWindow,
   withDefaultDom,
 } from "@/test/react-render-harness";
 import { waitForAsyncDrain } from "@/test/render-text";
@@ -106,7 +108,7 @@ function withModalDom(
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: {
-      body: { nodeType: 1, style: {} },
+      ...createDefaultFakeDocument(),
       get activeElement() {
         return activeElement;
       },
@@ -124,6 +126,7 @@ function withModalDom(
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
+      ...createDefaultFakeWindow(),
       matchMedia: () => ({
         addEventListener: () => undefined,
         matches: false,
@@ -236,13 +239,13 @@ function resolveDialogSurface(dialog: ElementLike) {
   const surface = (
     dialog.type as (props: Record<string, unknown>) => ReactNode
   )(dialog.props) as ElementLike;
+  const scope = (surface.type as (props: Record<string, unknown>) => ReactNode)(
+    surface.props,
+  ) as ElementLike;
   const portal = (
-    surface.type as (props: Record<string, unknown>) => ReactNode
-  )(surface.props) as React.ReactPortal;
+    scope.type as (props: Record<string, unknown>) => React.ReactPortal
+  )(scope.props);
   assert.ok(isValidElement(portal.children));
-  const scope = portal.children as ElementLike;
-  assert.equal(typeof scope.type, "function");
-  (scope.type as (props: Record<string, unknown>) => ReactNode)(scope.props);
   return portal;
 }
 
@@ -335,7 +338,7 @@ describe("SlideEditor export preflight", () => {
 
       assert.equal(dialog.type, Dialog);
       assert.equal(dialog.props.open, true);
-      assert.match(String(dialog.props.className), /max-w-xl/);
+      assert.equal(dialog.props.size, "chooser");
 
       withPatchedReact([panel], (cleanups) => {
         const portal = resolveDialogSurface(dialog);
@@ -404,7 +407,7 @@ describe("SlideEditor export preflight", () => {
         "expected PPTX export menu item",
       );
 
-      assert.equal(exportPopover.props.portal, true);
+      assert.equal(exportPopover.props.restoreFocusOnClose, true);
       assert.equal(typeof exportPptx.props.onClick, "function");
     } finally {
       renderer.cleanup();

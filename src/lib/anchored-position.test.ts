@@ -42,6 +42,36 @@ function overlaps(
 
 const VIEWPORT = { width: 1000, height: 800 };
 
+test("horizontal alignment preserves start and end edges", () => {
+  const anchor = rect(300, 400, 100, 30);
+  const input = {
+    anchor,
+    float: { width: 200, height: 50 },
+    viewport: VIEWPORT,
+  };
+  assert.equal(computeAnchoredPosition({ ...input, align: "start" }).left, 400);
+  assert.equal(computeAnchoredPosition({ ...input, align: "end" }).left, 300);
+});
+
+test("shift and flip respect a panned visual viewport", () => {
+  const viewport = { width: 320, height: 400, offsetLeft: 100, offsetTop: 200 };
+  const float = { width: 200, height: 100 };
+  const result = computeAnchoredPosition({
+    anchor: rect(210, 105, 40, 30),
+    float,
+    viewport,
+    placement: "top",
+  });
+  assert.deepEqual(result, { top: 248, left: 108, placement: "bottom" });
+  const right = computeAnchoredPosition({
+    anchor: rect(550, 400, 20, 30),
+    float,
+    viewport,
+    placement: "bottom",
+  });
+  assert.deepEqual(right, { top: 442, left: 212, placement: "top" });
+});
+
 // ---------------------------------------------------------------------------
 // Default placement when there is ample room
 // ---------------------------------------------------------------------------

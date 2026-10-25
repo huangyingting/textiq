@@ -20,6 +20,8 @@ import {
   $isElementNode,
   /* node:coverage ignore next -- Imported Lexical predicate is exercised through mutation tests; tsx maps the import member as uncovered. */
   $isRangeSelection,
+  $setSelection,
+  HISTORY_PUSH_TAG,
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
   type ElementFormatType,
@@ -35,8 +37,25 @@ import type { VisualKind } from "@/lib/visual/schema";
 type BlockInsertKind =
   "h1" | "h2" | "h3" | "bullet" | "number" | "quote" | "divider" | "table";
 
+function stopCollaborationCapture(editor: LexicalEditor): void {
+  // Lexical publishes the active Yjs manager at this well-known key.
+  const manager: unknown = Reflect.get(
+    editor,
+    Symbol.for("@lexical/yjs/UndoManager"),
+  );
+  if (
+    manager &&
+    typeof manager === "object" &&
+    "stopCapturing" in manager &&
+    typeof manager.stopCapturing === "function"
+  )
+    manager.stopCapturing();
+}
+
 function toggleFormat(editor: LexicalEditor, format: TextFormatType): void {
+  stopCollaborationCapture(editor);
   editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);
+  stopCollaborationCapture(editor);
 }
 
 function setAlignment(editor: LexicalEditor, format: ElementFormatType): void {
@@ -57,6 +76,54 @@ function patchSelectionStyle(
     }
     $patchStyleText(selection, { [property]: value });
   });
+}
+
+/** A color edit addresses the captured range, never whichever range is current later. */
+export function captureTextColorEdit(
+  editor: LexicalEditor,
+  apply: (editor: LexicalEditor, value: string | null) => void,
+) {
+  const snapshot = editor.getEditorState().read(() => {
+    const selection = $getSelection();
+    return $isRangeSelection(selection)
+      ? { selection: selection.clone(), text: selection.getTextContent() }
+      : null;
+  });
+  if (!snapshot) return null;
+  const current = () =>
+    editor.isEditable() &&
+    editor.getEditorState().read(() => {
+      const selection = $getSelection();
+      return Boolean(
+        $getNodeByKey(snapshot.selection.anchor.key) &&
+        $getNodeByKey(snapshot.selection.focus.key) &&
+        snapshot.selection.getTextContent() === snapshot.text &&
+        (selection === null ||
+          ($isRangeSelection(selection) && selection.is(snapshot.selection))),
+      );
+    });
+  return {
+    commit(value: string | null) {
+      if (!current()) return false;
+      stopCollaborationCapture(editor);
+      editor.update(
+        () => {
+          $setSelection(snapshot.selection.clone());
+          apply(editor, value);
+        },
+        { tag: HISTORY_PUSH_TAG, discrete: true },
+      );
+      stopCollaborationCapture(editor);
+      return true;
+    },
+    restore() {
+      if (!current()) return false;
+      editor.update(() => $setSelection(snapshot.selection.clone()), {
+        discrete: true,
+      });
+      return true;
+    },
+  };
 }
 
 function toggleBlock(

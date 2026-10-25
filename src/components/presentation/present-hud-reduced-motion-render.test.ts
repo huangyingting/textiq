@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import { buildMinimalDeck } from "@/test/builders/presentation-deck";
 import { PresentMode } from "./present-mode";
@@ -13,7 +13,7 @@ function countOccurrences(value: string, token: string): number {
 
 describe("presentation present/public reduced-motion classes", () => {
   test("present mode HUD and nav affordances include reduced-motion transition guards", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PresentMode, {
         deck: buildMinimalDeck(),
         onClose: () => undefined,
@@ -42,7 +42,7 @@ describe("presentation present/public reduced-motion classes", () => {
   });
 
   test("public viewer HUD and nav affordances include reduced-motion transition guards", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck: buildMinimalDeck(),
         title: "Reduced motion check",

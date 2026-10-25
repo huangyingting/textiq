@@ -8,11 +8,11 @@ import {
 import { NewDocumentButton } from "./new-document-button";
 
 const primaryButtonClass =
-  "flex h-10 items-center justify-center rounded-full bg-ds-accent px-5 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60";
+  "ds-control flex h-8 items-center justify-center rounded-ds-sm bg-ds-accent px-3 text-xs font-medium text-ds-text-on-accent transition-colors hover:bg-ds-accent-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring";
 
 export function EmptyDocumentList() {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-ds-border-strong bg-ds-surface-base px-6 py-16 text-center">
+    <div className="flex flex-col items-center gap-4 px-4 py-12 text-center">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-medium text-ds-text-primary">
           No documents yet
@@ -49,7 +49,7 @@ export function DocumentGrid({
 }) {
   if (noTagMatch) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-ds-border-strong bg-ds-surface-base px-6 py-16 text-center">
+      <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-ds-text-primary">
             No documents tagged “{selectedTagName}”
@@ -61,7 +61,7 @@ export function DocumentGrid({
         <button
           type="button"
           onClick={clearTag}
-          className="rounded-full border border-ds-border-strong bg-ds-surface-base px-4 py-2 text-sm font-medium text-ds-text-primary transition hover:bg-ds-surface-sunken"
+          className="ds-control rounded-ds-sm bg-ds-surface-sunken px-3 py-1.5 text-xs font-medium text-ds-text-primary transition-colors hover:bg-ds-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Clear filter
         </button>
@@ -71,7 +71,7 @@ export function DocumentGrid({
 
   if (noFavorites) {
     return (
-      <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-ds-border-strong bg-ds-surface-base px-6 py-16 text-center">
+      <div className="flex flex-col items-center gap-1 px-4 py-12 text-center">
         <h2 className="text-base font-medium text-ds-text-primary">
           No favorite documents yet
         </h2>
@@ -84,7 +84,7 @@ export function DocumentGrid({
 
   if (visible.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-ds-border-strong bg-ds-surface-base px-6 py-16 text-center">
+      <div className="flex flex-col items-center gap-1 px-4 py-12 text-center">
         <h2 className="text-base font-medium text-ds-text-primary">
           No documents match your search
         </h2>
@@ -97,7 +97,7 @@ export function DocumentGrid({
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {visible.map((document) => (
         <DocumentCard
           key={document.id}

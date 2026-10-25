@@ -303,7 +303,9 @@ test.describe("UI matrix: workspace, billing, and brand surfaces", () => {
     await expect(
       palettePicker.getByRole("button", { name: "#ef4444" }),
     ).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
+    await palettePicker
+      .getByRole("button", { name: "Apply", exact: true })
+      .click();
     await expect(palettePicker).toHaveCount(0);
 
     const removePaletteColors = page.getByRole("button", {

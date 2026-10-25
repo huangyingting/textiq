@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+
 import { useActionState, useRef, useState } from "react";
 
 import { ActionButton, FormField, ModalSurface } from "@/components/ui";
@@ -136,7 +138,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
           onClick={() => {
             if (!ownsSubmission() && !operationBusy) setOpen(true);
           }}
-          className="flex h-11 items-center justify-center rounded-full border border-ds-danger/40 px-6 text-sm font-medium text-ds-danger transition hover:bg-ds-danger/10"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-danger/40 px-3 text-xs font-medium text-ds-danger transition hover:bg-ds-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Delete account
         </ActionButton>
@@ -147,61 +149,69 @@ export function DeleteAccountForm({ email }: { email: string }) {
         onClose={close}
         aria-labelledby="delete-account-title"
         aria-busy={operationBusy}
+        size="form"
         className="max-w-md border-ds-border-strong"
       >
-        <form action={guardedFormAction} className="flex flex-col gap-4">
-          <h2
-            id="delete-account-title"
-            className="text-base font-semibold text-ds-text-primary"
-          >
-            Delete account?
-          </h2>
-          <p className="text-sm text-ds-text-secondary">
-            This permanently deletes your account and all of your documents,
-            visuals, comments, and owned workspaces. This action cannot be
-            undone.
-          </p>
-
-          <FormField
-            htmlFor="delete-account-confirm"
-            label={
-              <>
-                Type{" "}
-                <span className="font-semibold text-ds-text-primary">
-                  {email}
-                </span>{" "}
-                to confirm
-              </>
-            }
-          >
-            <input
-              id="delete-account-confirm"
-              ref={inputRef}
-              name="confirmation"
-              type="text"
-              disabled={operationBusy}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label="Confirm account deletion"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              placeholder={email}
-              className="h-11 rounded-lg border border-ds-border-strong bg-ds-surface-base px-3 text-sm text-ds-text-primary outline-none transition focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
-            />
-          </FormField>
-
-          {state && !state.ok ? (
-            <p role="alert" className="text-sm text-ds-danger">
-              {state.error}
+        <form
+          action={guardedFormAction}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <DialogHeader>
+            <h2
+              id="delete-account-title"
+              className="text-sm font-semibold text-ds-text-primary"
+            >
+              Delete account?
+            </h2>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-sm text-ds-text-secondary">
+              This permanently deletes your account and all of your documents,
+              visuals, comments, and owned workspaces. This action cannot be
+              undone.
             </p>
-          ) : null}
 
-          <div className="mt-2 flex justify-end gap-3">
+            <FormField
+              htmlFor="delete-account-confirm"
+              label={
+                <>
+                  Type{" "}
+                  <span className="font-semibold text-ds-text-primary">
+                    {email}
+                  </span>{" "}
+                  to confirm
+                </>
+              }
+            >
+              <input
+                id="delete-account-confirm"
+                ref={inputRef}
+                name="confirmation"
+                type="text"
+                disabled={operationBusy}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Confirm account deletion"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                placeholder={email}
+                className="ds-control h-8 rounded-lg border-0 bg-ds-surface-sunken px-3 text-xs text-ds-text-primary outline-none transition focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30"
+              />
+            </FormField>
+
+            {state && !state.ok ? (
+              <p role="alert" className="text-sm text-ds-danger">
+                {state.error}
+              </p>
+            ) : null}
+          </DialogBody>
+
+          <DialogFooter>
             <ActionButton
               action={cancelAction}
               onClick={close}
               disabled={operationBusy}
-              className="flex h-9 items-center justify-center rounded-full border border-ds-border-strong px-4 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary disabled:opacity-60"
+              className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong px-3 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
             >
               Cancel
             </ActionButton>
@@ -209,11 +219,11 @@ export function DeleteAccountForm({ email }: { email: string }) {
               action={confirmAction}
               type="submit"
               disabled={!canSubmit || operationBusy}
-              className="flex h-9 items-center justify-center rounded-full bg-ds-danger px-4 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60"
+              className="ds-control flex h-8 items-center justify-center rounded-ds-sm bg-ds-danger px-3 text-xs font-medium text-ds-text-on-danger transition hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
             >
               {operationBusy ? "Deleting…" : "Delete account"}
             </ActionButton>
-          </div>
+          </DialogFooter>
         </form>
       </ModalSurface>
     </div>

@@ -74,6 +74,10 @@ describe("Error", () => {
     try {
       const heading = renderer.root.findByType("h1");
       assert.equal(heading.children.join(""), "Something went wrong");
+      assert.equal(
+        renderer.root.findByType("main").props["aria-labelledby"],
+        heading.props.id,
+      );
       const body = renderer.root.findAllByType("p")[0];
       assert.match(
         body.children.join(""),

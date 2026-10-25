@@ -710,7 +710,7 @@ describe("presentation inspector components", () => {
 
     assert.match(html, /Template/);
     assert.match(html, /Speaker Notes/);
-    assert.match(html, /Image Adjust/);
+    assert.match(html, /Image adjustments/);
     assert.match(html, /Arrange 3 nodes/);
     assert.match(html, /Glow opacity/);
     assert.match(html, /Shadow opacity/);

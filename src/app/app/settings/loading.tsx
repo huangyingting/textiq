@@ -2,8 +2,8 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export default function SettingsLoading() {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-2xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content max-w-3xl">
         {/* Header */}
         <LoadingRegion
           label="Loading settings…"
@@ -14,10 +14,7 @@ export default function SettingsLoading() {
         </LoadingRegion>
 
         {/* Profile section */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-5 w-20" />
             <Skeleton className="h-4 w-40" />
@@ -30,10 +27,7 @@ export default function SettingsLoading() {
         </section>
 
         {/* Password section */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-5 w-36" />
             <Skeleton className="h-4 w-56" />

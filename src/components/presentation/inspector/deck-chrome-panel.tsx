@@ -10,9 +10,12 @@ import type {
 } from "@/lib/presentation/schema";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import {
+  EDITOR_FIELD_GRID_CLASS,
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
   EditorActionButton,
   EditorField,
-  editorColorControlClass,
+  EditorColorField,
   editorControlClass,
   parseEditorNumberInput,
 } from "./editor-primitives";
@@ -155,7 +158,7 @@ function renderOverrideFields(
   onPatch: (patch: ChromeValuePatch) => void,
 ): JSX.Element {
   const enabledControl = (
-    <label className="grid grid-cols-[auto_1fr] items-center gap-2 text-[11px] text-ds-text-secondary">
+    <label className="col-span-2 grid grid-cols-[auto_1fr] items-center gap-1.5 text-[11px] text-ds-text-secondary">
       <input
         type="checkbox"
         checked={enabledField(value)}
@@ -167,17 +170,19 @@ function renderOverrideFields(
 
   if (kind === "logo") {
     return (
-      <div className="col-span-2 ml-2 grid grid-cols-2 gap-2 border-l border-ds-border-subtle pl-2">
+      <div
+        className={`${EDITOR_FIELD_GRID_CLASS} col-span-2 border-l border-ds-border-subtle pl-2`}
+      >
         {enabledControl}
         <input
           value={stringField(value, "assetId")}
           placeholder="Logo asset id"
           onChange={(event) => onPatch({ assetId: event.currentTarget.value })}
-          className={editorControlClass("col-span-2 font-mono")}
+          className={editorControlClass("col-span-2")}
         />
         <SelectMenu
           aria-label="Logo placement"
-          variant="field"
+          variant="flat"
           value={stringField(value, "placement", "top-right")}
           options={LOGO_PLACEMENT_OPTIONS}
           onChange={(next) =>
@@ -190,7 +195,7 @@ function renderOverrideFields(
         />
         <SelectMenu
           aria-label="Logo size"
-          variant="field"
+          variant="flat"
           value={stringField(value, "size", "medium")}
           options={CHROME_SIZE_OPTIONS}
           onChange={(next) =>
@@ -205,7 +210,9 @@ function renderOverrideFields(
 
   if (kind === "footer") {
     return (
-      <div className="col-span-2 ml-2 grid grid-cols-2 gap-2 border-l border-ds-border-subtle pl-2">
+      <div
+        className={`${EDITOR_FIELD_GRID_CLASS} col-span-2 border-l border-ds-border-subtle pl-2`}
+      >
         {enabledControl}
         <input
           value={stringField(value, "text")}
@@ -215,7 +222,7 @@ function renderOverrideFields(
         />
         <SelectMenu
           aria-label="Footer align"
-          variant="field"
+          variant="flat"
           value={stringField(value, "align", "center")}
           options={OVERRIDE_ALIGN_OPTIONS}
           onChange={(next) =>
@@ -230,11 +237,13 @@ function renderOverrideFields(
 
   if (kind === "pageNumber") {
     return (
-      <div className="col-span-2 ml-2 grid grid-cols-2 gap-2 border-l border-ds-border-subtle pl-2">
+      <div
+        className={`${EDITOR_FIELD_GRID_CLASS} col-span-2 border-l border-ds-border-subtle pl-2`}
+      >
         {enabledControl}
         <SelectMenu
           aria-label="Page number format"
-          variant="field"
+          variant="flat"
           value={stringField(value, "format", "number")}
           options={PAGE_NUMBER_FORMAT_OPTIONS}
           onChange={(next) =>
@@ -247,7 +256,7 @@ function renderOverrideFields(
         />
         <SelectMenu
           aria-label="Page number placement"
-          variant="field"
+          variant="flat"
           value={stringField(value, "placement", "bottom-right")}
           options={PAGE_NUMBER_PLACEMENT_OPTIONS}
           onChange={(next) =>
@@ -264,7 +273,9 @@ function renderOverrideFields(
 
   if (kind === "watermark") {
     return (
-      <div className="col-span-2 ml-2 grid grid-cols-2 gap-2 border-l border-ds-border-subtle pl-2">
+      <div
+        className={`${EDITOR_FIELD_GRID_CLASS} col-span-2 border-l border-ds-border-subtle pl-2`}
+      >
         {enabledControl}
         <input
           value={stringField(value, "text")}
@@ -274,7 +285,7 @@ function renderOverrideFields(
         />
         <SelectMenu
           aria-label="Watermark layout"
-          variant="field"
+          variant="flat"
           value={stringField(value, "layoutMode", "diagonal")}
           options={WATERMARK_LAYOUT_OPTIONS}
           onChange={(next) =>
@@ -287,7 +298,7 @@ function renderOverrideFields(
         />
         <SelectMenu
           aria-label="Watermark size"
-          variant="field"
+          variant="flat"
           value={stringField(value, "size", "medium")}
           options={CHROME_SIZE_OPTIONS}
           onChange={(next) =>
@@ -301,17 +312,19 @@ function renderOverrideFields(
   }
 
   return (
-    <div className="col-span-2 ml-2 grid grid-cols-2 gap-2 border-l border-ds-border-subtle pl-2">
+    <div
+      className={`${EDITOR_FIELD_GRID_CLASS} col-span-2 border-l border-ds-border-subtle pl-2`}
+    >
       {enabledControl}
-      <input
-        type="color"
+      <EditorColorField
+        className="col-span-2"
+        label={`${kind === "border" ? "Border" : "Safe area"} color`}
         value={stringField(
           value,
           "color",
           kind === "border" ? "#cbd5e1" : "#94a3b8",
         )}
-        onChange={(event) => onPatch({ color: event.currentTarget.value })}
-        className={editorColorControlClass()}
+        onChange={(color) => onPatch({ color })}
       />
       <input
         type="number"
@@ -323,7 +336,7 @@ function renderOverrideFields(
             widthPt: parseEditorNumberInput(event.currentTarget.value),
           })
         }
-        className={editorControlClass()}
+        className={editorControlClass("col-span-2")}
       />
     </div>
   );
@@ -340,9 +353,9 @@ export function DeckChromePanel({
   const idFor = (suffix: string) => `${idPrefix}-${suffix}`;
 
   return (
-    <section className="flex flex-col gap-3 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-col gap-1">
+    <section className="flex flex-col gap-3 px-2.5 py-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
             Slide master defaults
           </h4>
@@ -358,7 +371,7 @@ export function DeckChromePanel({
               "Remove chrome override state from the selected slide.",
           }}
           onClick={() => onUpdateSlideProps({ deckChrome: undefined })}
-          className="shrink-0 text-[11px]"
+          className="self-end text-[11px]"
         />
       </div>
 
@@ -395,15 +408,15 @@ export function DeckChromePanel({
                 },
               })
             }
-            className={editorControlClass("font-mono")}
+            className={editorControlClass()}
           />
         </EditorField>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_FIELD_GRID_CLASS}>
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             <span>Logo placement</span>
             <SelectMenu
               aria-label="Logo placement"
-              variant="field"
+              variant="flat"
               value={chrome?.logo?.placement ?? "top-right"}
               options={LOGO_PLACEMENT_OPTIONS}
               onChange={(next) =>
@@ -418,11 +431,11 @@ export function DeckChromePanel({
               }
             />
           </div>
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             <span>Logo size</span>
             <SelectMenu
               aria-label="Logo size"
-              variant="field"
+              variant="flat"
               value={chrome?.logo?.size ?? "medium"}
               options={CHROME_SIZE_OPTIONS}
               onChange={(next) =>
@@ -476,7 +489,7 @@ export function DeckChromePanel({
       </EditorField>
       <SelectMenu
         aria-label="Footer align"
-        variant="field"
+        variant="flat"
         value={chrome?.footer?.align ?? "center"}
         options={FOOTER_ALIGN_OPTIONS}
         onChange={(next) =>
@@ -489,12 +502,12 @@ export function DeckChromePanel({
         }
       />
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className={EDITOR_FIELD_GRID_CLASS}>
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Deck default page number
           <SelectMenu
             aria-label="Deck default page number"
-            variant="field"
+            variant="flat"
             value={isConfigured(chrome?.pageNumber) ? "on" : "off"}
             options={ON_OFF_OPTIONS}
             onChange={(next) =>
@@ -507,11 +520,11 @@ export function DeckChromePanel({
             }
           />
         </div>
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Format
           <SelectMenu
             aria-label="Format"
-            variant="field"
+            variant="flat"
             value={chrome?.pageNumber?.format ?? "number"}
             options={PAGE_NUMBER_FORMAT_OPTIONS}
             onChange={(next) =>
@@ -526,11 +539,11 @@ export function DeckChromePanel({
             }
           />
         </div>
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Placement
           <SelectMenu
             aria-label="Placement"
-            variant="field"
+            variant="flat"
             value={chrome?.pageNumber?.placement ?? "bottom-right"}
             options={PAGE_NUMBER_PLACEMENT_OPTIONS}
             onChange={(next) =>
@@ -585,12 +598,12 @@ export function DeckChromePanel({
           className={editorControlClass()}
         />
       </EditorField>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className={EDITOR_FIELD_GRID_CLASS}>
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Watermark layout
           <SelectMenu
             aria-label="Watermark layout"
-            variant="field"
+            variant="flat"
             value={chrome?.watermark?.layoutMode ?? "diagonal"}
             options={WATERMARK_LAYOUT_OPTIONS}
             onChange={(next) =>
@@ -605,11 +618,11 @@ export function DeckChromePanel({
             }
           />
         </div>
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Watermark size
           <SelectMenu
             aria-label="Watermark size"
-            variant="field"
+            variant="flat"
             value={chrome?.watermark?.size ?? "medium"}
             options={CHROME_SIZE_OPTIONS}
             onChange={(next) =>
@@ -626,12 +639,12 @@ export function DeckChromePanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Deck default border
           <SelectMenu
             aria-label="Deck default border"
-            variant="field"
+            variant="flat"
             value={isConfigured(chrome?.border) ? "on" : "off"}
             options={ON_OFF_OPTIONS}
             onChange={(next) =>
@@ -644,23 +657,19 @@ export function DeckChromePanel({
             }
           />
         </div>
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-          Border color
-          <input
-            type="color"
-            value={chrome?.border?.color ?? "#cbd5e1"}
-            onChange={(event) =>
-              onUpdateChrome({
-                border: {
-                  ...(chrome?.border ?? {}),
-                  color: event.currentTarget.value,
-                },
-              })
-            }
-            className={editorColorControlClass()}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <EditorColorField
+          label="Border color"
+          value={chrome?.border?.color ?? "#cbd5e1"}
+          onChange={(color) =>
+            onUpdateChrome({
+              border: {
+                ...(chrome?.border ?? {}),
+                color,
+              },
+            })
+          }
+        />
+        <label className={EDITOR_FIELD_STACK_CLASS}>
           Border width
           <input
             type="number"
@@ -680,12 +689,12 @@ export function DeckChromePanel({
         </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className={EDITOR_FIELD_STACK_CLASS}>
           Deck default safe area
           <SelectMenu
             aria-label="Deck default safe area"
-            variant="field"
+            variant="flat"
             value={isConfigured(chrome?.safeArea) ? "on" : "off"}
             options={ON_OFF_OPTIONS}
             onChange={(next) =>
@@ -698,23 +707,19 @@ export function DeckChromePanel({
             }
           />
         </div>
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-          Safe area color
-          <input
-            type="color"
-            value={chrome?.safeArea?.color ?? "#94a3b8"}
-            onChange={(event) =>
-              onUpdateChrome({
-                safeArea: {
-                  ...(chrome?.safeArea ?? {}),
-                  color: event.currentTarget.value,
-                },
-              })
-            }
-            className={editorColorControlClass()}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <EditorColorField
+          label="Safe area color"
+          value={chrome?.safeArea?.color ?? "#94a3b8"}
+          onChange={(color) =>
+            onUpdateChrome({
+              safeArea: {
+                ...(chrome?.safeArea ?? {}),
+                color,
+              },
+            })
+          }
+        />
+        <label className={EDITOR_FIELD_STACK_CLASS}>
           Safe area width
           <input
             type="number"
@@ -758,15 +763,11 @@ export function DeckChromePanel({
             : []),
         ];
         return (
-          <div
-            key={kind}
-            className="grid grid-cols-[1fr_auto] items-center gap-2 text-xs text-ds-text-secondary"
-          >
+          <div key={kind} className={EDITOR_PROPERTY_ROW_CLASS}>
             <label htmlFor={idFor(`override-${kind}`)}>{LABELS[kind]}</label>
             <SelectMenu
               aria-label={`${LABELS[kind]} override mode`}
-              variant="field"
-              buttonClassName="w-32"
+              variant="flat"
               value={mode}
               options={modeOptions}
               onChange={(next) =>

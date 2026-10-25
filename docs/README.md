@@ -1,7 +1,7 @@
 ---
 type: "reference"
 status: "current"
-last_updated: "2026-07-03"
+last_updated: "2026-10-25"
 description: "This folder documents the current runtime architecture, persisted contracts, product behavior, operational runbooks, and forward plans for TextIQ. Source code, tests, and schemas remain authoritative; docs explain the current system and name where future work belongs."
 ---
 
@@ -18,13 +18,15 @@ payloads.
 
 ## Start Here
 
-| Document                                                   | Type         | Purpose                                                  |
-| ---------------------------------------------------------- | ------------ | -------------------------------------------------------- |
-| [system/architecture.md](system/architecture.md)           | Architecture | System-wide runtime architecture and write paths.        |
-| [system/documentation-map.md](system/documentation-map.md) | Reference    | Code subsystem to documentation ownership map.           |
-| [data-model/deck.md](data-model/deck.md)                   | Contract     | Current Deck `Document.deckJson` persisted contract.     |
-| [presentation/README.md](presentation/README.md)           | Architecture | Slide editor, rendering, present mode, and export index. |
-| [operations/quality-gates.md](operations/quality-gates.md) | Reference    | Local/CI quality gates and governance scripts.           |
+| Document                                                   | Type         | Purpose                                                                        |
+| ---------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------ |
+| [system/architecture.md](system/architecture.md)           | Architecture | System-wide runtime architecture and write paths.                              |
+| [system/documentation-map.md](system/documentation-map.md) | Reference    | Code subsystem to documentation ownership map.                                 |
+| [system/ui-system-plan.md](system/ui-system-plan.md)       | Plan         | Consolidated compact UI, overlays, dialogs, panels, color editing and rollout. |
+| [system/ui-design-audit.md](system/ui-design-audit.md)     | Reference    | UI baseline findings, current surface acceptance and verification limits.      |
+| [data-model/deck.md](data-model/deck.md)                   | Contract     | Current Deck `Document.deckJson` persisted contract.                           |
+| [presentation/README.md](presentation/README.md)           | Architecture | Slide editor, rendering, present mode, and export index.                       |
+| [operations/quality-gates.md](operations/quality-gates.md) | Reference    | Local/CI quality gates and governance scripts.                                 |
 
 ## Document Types
 

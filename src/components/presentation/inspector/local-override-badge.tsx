@@ -42,7 +42,7 @@ function countOverrideKeys(localStyle: StylePatch | undefined): number {
 
 /**
  * Renders nothing when there are no local overrides.
- * Renders a yellow badge + reset button when overrides are present.
+ * Renders a quiet status row with a reset button when overrides are present.
  */
 export function LocalOverrideBadge({
   localStyle,
@@ -52,14 +52,14 @@ export function LocalOverrideBadge({
   if (count === 0) return null;
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-ds-md border border-ds-status-warning-border bg-ds-status-warning-subtle px-3 py-2">
-      <span className="text-xs font-medium text-ds-status-warning-text">
+    <div className="flex min-h-6 items-center justify-between gap-1">
+      <span className="text-[10px] text-ds-text-muted">
         {count === 1 ? "1 local override" : `${count} local overrides`}
       </span>
       <button
         type="button"
         onClick={onResetToTheme}
-        className={`shrink-0 rounded-ds-sm px-2 py-0.5 text-[11px] font-medium text-ds-status-warning-text underline-offset-2 hover:underline ${FOCUS_RING}`}
+        className={`shrink-0 rounded-ds-sm px-1.5 py-0.5 text-[10px] text-ds-text-secondary transition-colors hover:bg-ds-state-hover ${FOCUS_RING}`}
       >
         Reset to theme
       </button>

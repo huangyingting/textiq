@@ -1,3 +1,4 @@
+import { BottomSheetSurface } from "@/components/ui/overlay-stack";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -8,7 +9,6 @@ import {
 } from "react";
 
 import { buildSlide } from "@/test/builders/presentation-deck";
-import type { InspectorPanelId } from "@/lib/presentation/inspector-panel-ui";
 import { SlideEditorInspectorRegion } from "./slide-editor-regions";
 
 function collectElements(node: ReactNode, elements: ReactElement[] = []) {
@@ -22,7 +22,7 @@ function collectElements(node: ReactNode, elements: ReactElement[] = []) {
   return elements;
 }
 
-test("SlideEditorInspectorRegion wires mobile open, backdrop, escape, and close controls", () => {
+test("SlideEditorInspectorRegion delegates mobile dismissal to one owned sheet", () => {
   const calls: string[] = [];
   const tree = SlideEditorInspectorRegion({
     isDesktopInspectorViewport: false,
@@ -33,58 +33,41 @@ test("SlideEditorInspectorRegion wires mobile open, backdrop, escape, and close 
     renderInspectorShell: () =>
       createElement("div", { "data-inspector-shell": "true" }, "Inspector"),
   });
-
   const elements = collectElements(tree);
-  const openButton = elements.find(
+  const opener = elements.find(
     (element) =>
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-      "Edit slide",
+      (element.props as Record<string, unknown>)["aria-label"] === "Edit slide",
   );
-  const closeButton = elements.find(
-    (element) =>
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-      "Close slide inspector",
+  const sheet = elements.find((element) => element.type === BottomSheetSurface);
+  assert.ok(opener);
+  assert.ok(sheet);
+  const props = sheet.props as {
+    open: boolean;
+    onClose: () => void;
+    "aria-label": string;
+  };
+  assert.equal(props.open, true);
+  assert.equal(props["aria-label"], "Slide inspector");
+  (opener.props as { onClick: () => void }).onClick();
+  props.onClose();
+  assert.equal(
+    elements.filter(
+      (element) =>
+        (element.props as Record<string, unknown>)["data-inspector-shell"] ===
+        "true",
+    ).length,
+    1,
   );
-  const backdrop = elements.find(
-    (element) =>
-      (
-        element.props as { "aria-hidden"?: string | boolean; onClick?: unknown }
-      )["aria-hidden"] === "true" &&
-      typeof (element.props as { onClick?: unknown }).onClick === "function",
-  );
-  const dialog = elements.find(
-    (element) =>
-      (element.props as { role?: string; "aria-label"?: string }).role ===
-        "dialog" &&
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-        "Slide inspector",
-  );
-
-  assert.ok(openButton);
-  assert.ok(closeButton);
-  assert.ok(backdrop);
-  assert.ok(dialog);
-
-  (openButton.props as { onClick: () => void }).onClick();
-  (backdrop.props as { onClick: () => void }).onClick();
-  (dialog.props as { onKeyDown: (event: unknown) => void }).onKeyDown({
-    key: "Escape",
-    stopPropagation: () => calls.push("stop"),
-  });
-  (closeButton.props as { onClick: () => void }).onClick();
-
-  assert.deepEqual(calls, ["open", "close", "stop", "close", "close"]);
+  assert.deepEqual(calls, ["open", "close"]);
 });
 
-test("SlideEditorInspectorRegion exposes selection-aware mobile labels and panel chips", () => {
-  const calls: string[] = [];
-  const selectedPanels: InspectorPanelId[] = [];
+test("SlideEditorInspectorRegion retains selection context without a duplicated chip navigation", () => {
   const tree = SlideEditorInspectorRegion({
     isDesktopInspectorViewport: false,
     activeSlide: buildSlide(),
     inspectorSheetOpen: true,
-    onOpenMobileInspector: () => calls.push("open"),
-    onCloseMobileInspector: () => calls.push("close"),
+    onOpenMobileInspector: () => undefined,
+    onCloseMobileInspector: () => undefined,
     renderInspectorShell: () =>
       createElement("div", { "data-inspector-shell": "true" }, "Inspector"),
     mobileInspectorContext: {
@@ -96,38 +79,30 @@ test("SlideEditorInspectorRegion exposes selection-aware mobile labels and panel
       panels: [
         { id: "text", label: "Text" },
         { id: "arrange", label: "Arrange" },
-        { id: "layers", label: "Layers" },
       ],
-      onSelectPanel: (panel) => selectedPanels.push(panel),
+      onSelectPanel: () => undefined,
     },
   });
-
   const elements = collectElements(tree);
-  const openButton = elements.find(
-    (element) =>
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-      "Edit text",
+  assert.ok(
+    elements.find(
+      (element) =>
+        (element.props as Record<string, unknown>)["aria-label"] ===
+        "Edit text",
+    ),
   );
-  const dialog = elements.find(
-    (element) =>
-      (element.props as { role?: string; "aria-label"?: string }).role ===
-        "dialog" &&
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-        "Text inspector",
+  const sheet = elements.find((element) => element.type === BottomSheetSurface);
+  assert.ok(sheet);
+  assert.equal(
+    (sheet.props as Record<string, unknown>)["aria-label"],
+    "Text inspector",
   );
-  const arrangePanelButton = elements.find(
-    (element) =>
-      (element.props as { "aria-label"?: string })["aria-label"] ===
-      "Show Arrange inspector panel",
+  assert.equal(
+    elements.filter((element) =>
+      String(
+        (element.props as Record<string, unknown>)["aria-label"] ?? "",
+      ).startsWith("Show "),
+    ).length,
+    0,
   );
-
-  assert.ok(openButton);
-  assert.ok(dialog);
-  assert.ok(arrangePanelButton);
-
-  (openButton.props as { onClick: () => void }).onClick();
-  (arrangePanelButton.props as { onClick: () => void }).onClick();
-
-  assert.deepEqual(calls, ["open"]);
-  assert.deepEqual(selectedPanels, ["arrange"]);
 });

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import { PresentMode } from "@/components/presentation/present-mode";
 import { PublicPresentViewer } from "@/components/presentation/public-present-viewer";
@@ -75,7 +75,7 @@ const LIVE_VISUALS = {
 
 describe("visual-backed asset rendering parity", () => {
   test("PresentMode resolves visual-backed assets", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PresentMode, {
         deck: buildVisualBackedDeck(),
         themePackage: buildMinimalThemePackage(),
@@ -87,7 +87,7 @@ describe("visual-backed asset rendering parity", () => {
   });
 
   test("PublicPresentViewer resolves visual-backed assets", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck: buildVisualBackedDeck(),
         themePackage: buildMinimalThemePackage(),
@@ -99,7 +99,7 @@ describe("visual-backed asset rendering parity", () => {
   });
 
   test("PresentMode renders live document visuals", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PresentMode, {
         deck: buildLiveVisualDeck(),
         themePackage: buildMinimalThemePackage(),
@@ -114,7 +114,7 @@ describe("visual-backed asset rendering parity", () => {
   });
 
   test("PublicPresentViewer renders live document visuals", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck: buildLiveVisualDeck(),
         themePackage: buildMinimalThemePackage(),
@@ -129,7 +129,7 @@ describe("visual-backed asset rendering parity", () => {
   });
 
   test("PublicPresentViewer emits theme-package font-face CSS", () => {
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       createElement(PublicPresentViewer, {
         deck: buildDeck([buildSlide("content")]),
         themePackage: buildMinimalThemePackage("brand-package", {

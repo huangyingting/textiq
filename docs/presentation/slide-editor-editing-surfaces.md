@@ -1,7 +1,7 @@
 ---
 type: "design"
 status: "current"
-last_updated: "2026-07-21"
+last_updated: "2026-10-25"
 description: "Interaction ownership rules for the slide editor canvas popover, element popover toolbar, right inspector panel, right-click menu, and layer management."
 ---
 
@@ -43,14 +43,24 @@ The element popover appears for the current element and only exposes commonly us
 
 Shared rules:
 
-- Clipboard, duplicate, delete, group, ungroup, lock, hide, and layer ordering are not element-popover actions.
+- Clipboard, duplicate, delete, group, ungroup, lock, and hide are not element-popover actions.
+- Bring forward, send backward, bring to front, and send to back operate within
+  the selected objects' sibling context. Single non-connector objects also expose
+  left/right 15-degree rotation shortcuts.
 - More opens the right inspector panel at the current object's default full-configuration panel. It does not open a popover submenu of panel links.
 - The right inspector panel remains the source of complete configuration, including properties duplicated in the popover.
+- The toolbar uses a flat borderless surface, quiet icon buttons, and compact custom selects consistent with the inspector fields.
+- Number fields accept typed drafts without premature limits. Enter or blur
+  commits once within the field's bounds; Escape cancels. Empty drafts restore
+  the previous value without changing the object, and moving to another object
+  discards the draft.
 
 Text popover:
 
 - Includes bold, italic, underline, strikethrough, text color, font size, and text alignment.
 - Includes list, indent, and link controls only while inline text editing supports them.
+- Custom text-color editing preserves the selected inline range while typing
+  and when focus returns from the picker to its toolbar trigger.
 - Excludes role selection, text content editing, font family, line height, and advanced typography.
 
 Shape popover:
@@ -66,6 +76,8 @@ Image popover:
 Visual popover:
 
 - Includes transparent background.
+- Live visuals keep their authored background unless content or resolved style
+  enables transparency, matching the toggle and exported rendering.
 - Excludes visual replacement and visual theme/style selection.
 
 Connector popover:
@@ -77,6 +89,8 @@ Table popover:
 
 - Includes enter table edit, add row, add column, delete row, delete column, and header row toggle.
 - Table row and column commands are allowed here because they are core table content editing, not generic object operations.
+- Escape commits the active cell before leaving cell-edit mode and returning
+  focus to the table, including when no blur event is emitted.
 - Add/insert row and column commands generate collision-free row and column IDs
   even after middle rows or columns are deleted, so repeated table edits do not
   duplicate structural identifiers.
@@ -84,7 +98,11 @@ Table popover:
 Multi-selection popover:
 
 - Includes align, distribute, and match-size commands.
-- Excludes group, ungroup, delete, duplicate, clipboard, lock, hide, and layer ordering.
+- Hides single-object text, shape, media, connector, and table property controls;
+  selecting multiple text objects does not duplicate text/object alignment icons
+  or silently format only the first object.
+- Also includes the shared sibling-layer ordering controls.
+- Excludes group, ungroup, delete, duplicate, clipboard, lock, and hide.
 
 ## Right Inspector Panel
 
@@ -108,7 +126,24 @@ Panel header:
 
 Panel content:
 
-- Provides full object configuration through its own panel selector/tabs: main configuration, arrange, style, effects, source, layers, diagnostics, and other object-specific panels.
+- The header identifies the current object and its type. The view selector offers Design plus the available Notes, Source, Layers, and Diagnostics views on both desktop and mobile.
+- Design groups configuration into collapsible sections. Single objects show Position & size, Content, Appearance, and applicable Image adjustments and Effects sections. Multi-selection shows shared arrangement and effects controls rather than one object's content.
+- Position and dimensions use paired compact fields; alignment actions use labelled icons. Content and Appearance start expanded. Image adjustments and Effects start collapsed unless opened directly by an inspector command.
+- Sections and controls use borderless chrome with softly shaded fields and visible keyboard focus. Sliders place the label, a thin unboxed track, and the current value on one row. These styles are scoped to presentation controls.
+- Labels, fields, font names, hex values and source metadata use the same app UI
+  font. The selected content font affects the slide, not the inspector's labels
+  or selected font-name control. Font size uses the same draft/commit behavior
+  as the popover toolbar.
+- Custom editor selects show a check gutter and align the selected row with the trigger where viewport space permits. Menus stay inside the viewport and support arrows, Home/End, type-ahead, Enter/Space, Escape, and Tab; disabled controls and options remain unavailable.
+- Slide Design groups Template, Slide controls, Deck chrome, and Background & source. Deck chrome starts collapsed. Theme binding is available within an object's Appearance section.
+- Geometry, content, style, and effect changes use the existing editor handlers and undo/autosave path. Supporting views remain separate from Design; Layers retains its selection-mode behavior.
+- Table Content uses an editable grid with column labels, row numbers, a sticky
+  header, and local scrolling capped at 192px. Columns retain at least 96px
+  rather than shrinking every cell to fit a wide table into the inspector.
+  Focusing a cell selects its row and column as the structure-operation target.
+  Append-row/column actions sit beside the grid count; each target selector has
+  one equal-width Before/After/Delete action row. Header and caption settings
+  follow in a separate flat group. The last row/column cannot be deleted.
 - Includes all popover-exposed properties plus advanced properties.
 - Removes editable raw Layer/zIndex fields from ordinary geometry editing.
 
@@ -197,8 +232,18 @@ The Layers panel:
 - Supports move controls only between direct siblings in the same parent.
 - Does not move a node across a group boundary or into a different parent.
 
-User-facing bring/send commands are removed from popover toolbars and the
-right-click menu. Layers move controls update and normalize the selected sibling
+Popover bring/send shortcuts complement the full Layers controls; they do not
+move objects across group boundaries. Layers move controls update and normalize the selected sibling
 set only; unrelated parent contexts retain their z-index values. Internal
 `zIndex` remains part of the data model and render order but is not an ordinary
 user-editable field.
+
+## Browser Regression Coverage
+
+`e2e/presentation/popup-toolbar.spec.ts` exercises the actual authenticated slide
+route with isolated canvas, text, inline-text, shape, image, visual, connector,
+table, multi-selection, group, and generated-element fixtures. Assertions inspect rendered styles,
+content, SVG paths/markers, dimensions, disabled limits, numeric drafts, keyboard
+focus, inspector handoffs, undo/redo, and saved reload rather than treating a
+successful click as proof of an edit. The inline selection, list, and table
+workflows in `slides-smoke.spec.ts` supply additional persistence regressions.

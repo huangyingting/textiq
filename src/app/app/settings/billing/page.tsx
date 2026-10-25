@@ -62,19 +62,17 @@ export function renderBillingView(input: BillingViewInput): ReactNode {
       : 0;
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-2xl flex-col gap-8">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-            Billing &amp; Plan
-          </h1>
+    <main className="ds-page">
+      <div className="ds-page-content max-w-3xl">
+        <header className="ds-page-header">
+          <h1 className="ds-page-title">Billing &amp; Plan</h1>
           <p className="text-sm text-ds-text-secondary">
             Manage your subscription and AI credits.
           </p>
         </header>
 
         {/* Current plan */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
               <h2 className="text-base font-semibold text-ds-text-primary">
@@ -113,7 +111,7 @@ export function renderBillingView(input: BillingViewInput): ReactNode {
         </section>
 
         {/* Credit usage */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <h2 className="text-base font-semibold text-ds-text-primary">
             AI Credits
           </h2>
@@ -182,7 +180,7 @@ export function renderBillingView(input: BillingViewInput): ReactNode {
         </section>
 
         {/* Plan features */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <h2 className="text-base font-semibold text-ds-text-primary">
             Your Plan Includes
           </h2>
@@ -214,7 +212,7 @@ export function renderBillingView(input: BillingViewInput): ReactNode {
         </section>
 
         {/* Plan management actions */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6">
+        <section className="ds-settings-section">
           <h2 className="text-base font-semibold text-ds-text-primary">
             Change Plan
           </h2>

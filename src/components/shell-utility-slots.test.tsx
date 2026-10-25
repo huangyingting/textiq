@@ -208,7 +208,7 @@ test("ShellCreditsSlot desktop variant wraps the credits Link in a Tooltip label
     const link = renderer.root.findByType(Link);
     assert.equal(link.props.href, "/app/settings/billing");
     assert.equal(link.props["aria-label"], "240 credits remaining");
-    assert.match(link.props.className as string, /h-9/);
+    assert.match(link.props.className as string, /min-h-8/);
   });
 });
 

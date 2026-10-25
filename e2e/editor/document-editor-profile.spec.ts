@@ -457,19 +457,19 @@ test.describe("deterministic profile document editor smoke", () => {
     await activate(exportButton);
     await expect(exportButton).toHaveAttribute("aria-expanded", "true");
 
-    const exportMenu = page.getByRole("menu", { name: "Export document" });
+    const exportMenu = page.getByRole("dialog", { name: "Export document" });
     await expect(exportMenu).toBeVisible();
     await expect(
-      exportMenu.getByRole("menuitem", { name: /^PDF\b/ }),
+      exportMenu.getByRole("button", { name: /^PDF\b/ }),
     ).toBeEnabled();
     await expect(
-      exportMenu.getByRole("menuitem", { name: /^PPTX deck\b/ }),
+      exportMenu.getByRole("button", { name: /^PPTX deck\b/ }),
     ).toHaveAttribute("aria-disabled", /^(true|false)$/);
     await expect(
-      exportMenu.getByRole("menuitem", { name: /^Infographic PNG\b/ }),
+      exportMenu.getByRole("button", { name: /^Infographic PNG\b/ }),
     ).toBeVisible();
     await expect(
-      exportMenu.getByRole("menuitem", { name: /^Infographic PDF\b/ }),
+      exportMenu.getByRole("button", { name: /^Infographic PDF\b/ }),
     ).toBeVisible();
 
     const defaultWidth = exportMenu.getByRole("button", { name: "1080px" });
@@ -1481,13 +1481,13 @@ test.describe("deterministic profile document editor smoke", () => {
     );
 
     await activate(page.getByRole("button", { name: "Export document" }));
-    const exportMenu = page.getByRole("menu", { name: "Export document" });
+    const exportMenu = page.getByRole("dialog", { name: "Export document" });
     await expect(exportMenu).toBeVisible();
     await expect(
-      exportMenu.getByRole("button", { name: "Close export menu" }),
+      exportMenu.getByRole("button", { name: "Close export options" }),
     ).toBeVisible();
     await activate(
-      exportMenu.getByRole("button", { name: "Close export menu" }),
+      exportMenu.getByRole("button", { name: "Close export options" }),
     );
     await expect(exportMenu).toHaveCount(0);
   });

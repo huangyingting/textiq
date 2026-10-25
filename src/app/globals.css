@@ -1,5 +1,342 @@
 @import "tailwindcss";
 
+@layer components {
+  .ds-user-menu {
+    top: calc(100% + 8px);
+    right: 0;
+  }
+
+  .ds-workspace-frame {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 100dvh;
+    flex-direction: column;
+    background: var(--ds-surface-base);
+  }
+
+  .ds-workspace-content {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .ds-page {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    padding: 16px 12px;
+    background: var(--ds-surface-base);
+  }
+
+  .ds-page-content {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .ds-page-header {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ds-border-subtle);
+  }
+
+  .ds-page-title {
+    color: var(--ds-text-primary);
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+
+  .ds-page-header:has(> h1) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .ds-settings-section {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--ds-border-subtle);
+  }
+
+  .ds-auth-page {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    background: var(--ds-surface-base);
+  }
+
+  .ds-auth-panel {
+    display: flex;
+    width: 100%;
+    max-width: 360px;
+    flex-direction: column;
+    gap: 24px;
+  }
+}
+
+@layer utilities {
+  @media (min-width: 768px) {
+    .ds-workspace-frame {
+      flex-direction: row;
+    }
+
+    .ds-workspace-navigation {
+      position: sticky;
+      top: 0;
+      flex-shrink: 0;
+      width: 48px;
+      height: 100dvh;
+      border-right: 1px solid var(--ds-border-subtle);
+    }
+
+    .ds-workspace-navigation .ds-site-header {
+      height: 100%;
+      flex-direction: column;
+      padding: 12px 6px;
+      border-bottom: 0;
+    }
+
+    .ds-workspace-navigation .ds-shell-brand {
+      display: flex;
+      min-height: 28px;
+      align-items: center;
+      font-size: 0;
+    }
+
+    .ds-workspace-navigation .ds-shell-brand::before {
+      content: "T";
+      color: var(--ds-accent-text);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .ds-workspace-navigation .ds-shell-desktop {
+      flex: 1;
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .ds-workspace-navigation .ds-shell-links,
+    .ds-workspace-navigation .ds-shell-utilities {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+
+    .ds-workspace-navigation .ds-shell-links a {
+      justify-content: center;
+      padding-inline: 4px;
+    }
+
+    .ds-workspace-navigation .ds-nav-icon {
+      display: block;
+    }
+
+    .ds-workspace-navigation .ds-nav-label {
+      display: none;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities a {
+      padding-inline: 0;
+      font-size: 11px;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities a > span:last-child {
+      display: none;
+    }
+
+    .ds-workspace-navigation .ds-user-trigger {
+      width: 100%;
+      max-width: 100%;
+      padding-inline: 2px;
+    }
+
+    .ds-workspace-navigation .ds-user-trigger > span:last-child {
+      display: none;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities [role="menu"] {
+      top: auto;
+      bottom: calc(100% + 8px);
+      right: auto;
+      left: 0;
+    }
+
+    .ds-page {
+      padding: 20px 16px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .ds-workspace-navigation {
+      width: 192px;
+    }
+
+    .ds-workspace-navigation .ds-site-header {
+      padding: 16px 12px;
+      align-items: stretch;
+    }
+
+    .ds-workspace-navigation .ds-shell-brand {
+      gap: 8px;
+      padding-inline: 8px;
+      font-size: 16px;
+    }
+
+    .ds-workspace-navigation .ds-shell-brand::before {
+      content: "";
+      width: 4px;
+      height: 16px;
+      background: var(--ds-accent);
+      border-radius: var(--ds-radius-sm);
+    }
+
+    .ds-workspace-navigation .ds-shell-links a {
+      justify-content: flex-start;
+      padding-inline: 8px;
+    }
+
+    .ds-workspace-navigation .ds-nav-label {
+      display: block;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--ds-border-subtle);
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities a {
+      padding-inline: 8px;
+      font-size: 11px;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities a > span:last-child {
+      display: inline;
+    }
+
+    .ds-workspace-navigation .ds-shell-utilities > div:has(.ds-user-trigger) {
+      width: 100%;
+    }
+
+    .ds-workspace-navigation .ds-user-trigger > span:last-child {
+      display: inline;
+    }
+  }
+}
+
+@layer components {
+  @media (pointer: coarse) {
+    .ds-control {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .ds-option {
+      min-height: 44px;
+    }
+
+    .ds-inspector :is(button, summary, input:not([type="checkbox"])) {
+      min-height: 44px;
+    }
+
+    .ds-inspector label:has(input[type="checkbox"]) {
+      min-height: 44px;
+    }
+  }
+
+  .presentation-control[type="number"],
+  .presentation-number {
+    appearance: textfield;
+  }
+
+  .presentation-control::-webkit-inner-spin-button,
+  .presentation-control::-webkit-outer-spin-button,
+  .presentation-number::-webkit-inner-spin-button,
+  .presentation-number::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  .presentation-range {
+    appearance: none;
+    height: 24px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .presentation-range::-webkit-slider-runnable-track {
+    height: 2px;
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-border-strong);
+  }
+
+  .presentation-range::-moz-range-track {
+    height: 2px;
+    border: 0;
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-border-strong);
+  }
+
+  .presentation-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ds-text-secondary);
+  }
+
+  .presentation-range::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ds-text-secondary);
+  }
+
+  .presentation-range:hover::-webkit-slider-thumb,
+  .presentation-range:focus-visible::-webkit-slider-thumb {
+    background: var(--ds-accent);
+  }
+
+  .presentation-range:hover::-moz-range-thumb,
+  .presentation-range:focus-visible::-moz-range-thumb {
+    background: var(--ds-accent);
+  }
+}
+
 /* =============================================================================
    Design tokens — app chrome
    ---------------------------------------------------------------------------
@@ -9,8 +346,8 @@
    ========================================================================== */
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #172033;
+  --background: #fafaf8;
+  --foreground: #1f2328;
 
   /*
    * Design-system chrome tokens (`--ds-*`) — light mode.
@@ -28,14 +365,14 @@
   --ds-surface: #ffffff;
   --ds-surface-raised: #ffffff;
   --ds-surface-overlay: #ffffff;
-  --ds-surface-sunken: #eef3f8;
-  --ds-surface-chrome: rgba(255, 255, 255, 0.82);
-  --ds-surface-glass: rgba(255, 255, 255, 0.88);
+  --ds-surface-sunken: #f0f0ed;
+  --ds-surface-chrome: #fafaf8;
+  --ds-surface-glass: #ffffff;
 
   /* Text (all ≥4.5:1 on their intended surface) */
-  --ds-text-primary: #172033;
-  --ds-text-secondary: #4d5b6a;
-  --ds-text-muted: #637081;
+  --ds-text-primary: #1f2328;
+  --ds-text-secondary: #58606a;
+  --ds-text-muted: #626a73;
   --ds-text-on-accent: #ffffff;
 
   /* Borders */
@@ -62,6 +399,7 @@
   --ds-warning-border: rgba(183, 121, 31, 0.3);
   --ds-warning-text: #b45309;
   --ds-danger: #dc2626;
+  --ds-danger-contrast: #ffffff;
   --ds-danger-hover: #b91c1c;
   --ds-danger-surface: #fef2f2;
   --ds-danger-border: rgba(220, 38, 38, 0.28);
@@ -177,6 +515,7 @@
   /* Design-system chrome tokens exposed as Tailwind utilities (ds-*) */
   --color-ds-surface: var(--ds-surface);
   --color-ds-surface-base: var(--ds-surface-base);
+  --color-ds-text-on-danger: var(--ds-danger-contrast);
   --color-ds-surface-raised: var(--ds-surface-raised);
   --color-ds-surface-overlay: var(--ds-surface-overlay);
   --color-ds-surface-sunken: var(--ds-surface-sunken);
@@ -425,25 +764,28 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #111318;
-  --foreground: #f3f5f7;
+  --background: #17191d;
+  --foreground: #f2f3f5;
 
   /* Design-system chrome tokens — dark mode overrides */
-  --ds-surface: #171a21;
-  --ds-surface-raised: #191d24;
-  --ds-surface-overlay: #1f242d;
-  --ds-surface-sunken: #0d1016;
-  --ds-surface-chrome: rgba(17, 19, 24, 0.72);
-  --ds-surface-glass: rgba(31, 36, 45, 0.82);
+  --ds-surface: #1f2227;
+  --ds-surface-raised: #1f2227;
+  --ds-surface-overlay: #1f2227;
+  --ds-surface-sunken: #141619;
+  --ds-surface-chrome: #17191d;
+  --ds-surface-glass: #1f2227;
 
-  --ds-text-primary: #f3f5f7;
-  --ds-text-secondary: #c2cad5;
-  --ds-text-muted: #8d98a8;
+  --ds-text-primary: #f2f3f5;
+  --ds-text-secondary: #b8bec7;
+  --ds-text-muted: #949ca8;
+  --ds-text-on-accent: #17191d;
 
   --ds-border-subtle: rgba(255, 255, 255, 0.12);
   --ds-border-strong: rgba(255, 255, 255, 0.2);
 
-  --ds-accent-hover: #6366f1;
+  --ds-accent: #a5b4fc;
+  --ds-accent-hover: #c7d2fe;
+  --ds-accent-contrast: var(--ds-text-on-accent);
   --ds-accent-surface: rgba(99, 102, 241, 0.16);
   --ds-accent-subtle: rgba(99, 102, 241, 0.12);
   --ds-accent-border: rgba(129, 140, 248, 0.35);
@@ -471,25 +813,28 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
-    --background: #111318;
-    --foreground: #f3f5f7;
+    --background: #17191d;
+    --foreground: #f2f3f5;
 
     /* Design-system chrome tokens — dark mode overrides */
-    --ds-surface: #171a21;
-    --ds-surface-raised: #191d24;
-    --ds-surface-overlay: #1f242d;
-    --ds-surface-sunken: #0d1016;
-    --ds-surface-chrome: rgba(17, 19, 24, 0.72);
-    --ds-surface-glass: rgba(31, 36, 45, 0.82);
+    --ds-surface: #1f2227;
+    --ds-surface-raised: #1f2227;
+    --ds-surface-overlay: #1f2227;
+    --ds-surface-sunken: #141619;
+    --ds-surface-chrome: #17191d;
+    --ds-surface-glass: #1f2227;
 
-    --ds-text-primary: #f3f5f7;
-    --ds-text-secondary: #c2cad5;
-    --ds-text-muted: #8d98a8;
+    --ds-text-primary: #f2f3f5;
+    --ds-text-secondary: #b8bec7;
+    --ds-text-muted: #949ca8;
+    --ds-text-on-accent: #17191d;
 
     --ds-border-subtle: rgba(255, 255, 255, 0.12);
     --ds-border-strong: rgba(255, 255, 255, 0.2);
 
-    --ds-accent-hover: #6366f1;
+    --ds-accent: #a5b4fc;
+    --ds-accent-hover: #c7d2fe;
+    --ds-accent-contrast: var(--ds-text-on-accent);
     --ds-accent-surface: rgba(99, 102, 241, 0.16);
     --ds-accent-subtle: rgba(99, 102, 241, 0.12);
     --ds-accent-border: rgba(129, 140, 248, 0.35);
@@ -568,6 +913,7 @@
     --ds-warning-border: Mark;
     --ds-warning-text: CanvasText;
     --ds-danger: Mark;
+    --ds-danger-contrast: MarkText;
     --ds-danger-hover: Mark;
     --ds-danger-surface: Canvas;
     --ds-danger-border: Mark;
@@ -626,6 +972,15 @@
     outline: 2px solid Highlight;
     outline-offset: 2px;
     box-shadow: none;
+  }
+
+  .ds-shell-links a[aria-current="page"],
+  .ds-control[aria-pressed="true"],
+  .ds-option[aria-selected="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    outline: 1px solid Highlight;
   }
 
   :where(

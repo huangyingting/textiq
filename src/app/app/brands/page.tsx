@@ -28,13 +28,11 @@ export function renderBrandsPageView(
   viewModel: BrandStudioViewModel,
 ): ReactNode {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex w-full max-w-4xl flex-col gap-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="ds-page">
+      <div className="ds-page-content">
+        <header className="ds-page-header">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              Brand Studio
-            </h1>
+            <h1 className="ds-page-title">Brand Studio</h1>
             <p className="text-sm text-ds-text-secondary">
               Create and manage saved brand styles — colors, fonts, and logos.
             </p>

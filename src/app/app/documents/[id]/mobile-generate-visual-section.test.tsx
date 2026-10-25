@@ -58,9 +58,6 @@ installPersistentDefaultDom();
 // `Tooltip` (wrapping every generated-candidate button) always calls
 // `createPortal(tooltip, document.body)` once `document` exists, so `body`
 // needs a `nodeType` react-dom's portal guard accepts.
-(globalThis.document as unknown as { body: { nodeType: number } }).body = {
-  nodeType: 1,
-};
 
 // The credit-error path renders a `next/link` "Upgrade" link, whose
 // `useIntersection` prefetch effect calls the browser-only `self` global

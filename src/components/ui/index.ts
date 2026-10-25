@@ -33,7 +33,7 @@ export { ColorPicker, DEFAULT_SWATCH_PRESETS } from "./color-picker";
 
 export { Divider } from "./divider";
 
-export { Dialog } from "./dialog";
+export { Dialog, DialogHeader, DialogBody, DialogFooter } from "./dialog";
 export {
   BottomSheetSurface,
   DrawerSurface,

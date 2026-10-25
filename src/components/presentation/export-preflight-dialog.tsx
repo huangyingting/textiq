@@ -9,14 +9,19 @@ import type {
   PresentationExportFallbackTier,
   PresentationExportPreflightResult,
 } from "@/lib/presentation/export-preflight";
-import { Dialog } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { cx, FOCUS_RING } from "@/components/ui/tokens";
 
 const SEVERITY_STYLES: Record<string, string> = {
-  fatal: "bg-ds-status-error-fill text-ds-status-error-text",
-  error: "bg-ds-status-error-fill text-ds-status-error-text",
-  warning: "bg-ds-status-warning-fill text-ds-status-warning-text",
-  info: "bg-ds-surface-2 text-ds-text-secondary",
+  fatal: "bg-ds-danger-surface text-ds-danger-text",
+  error: "bg-ds-danger-surface text-ds-danger-text",
+  warning: "bg-ds-warning-surface text-ds-warning-text",
+  info: "bg-ds-surface-sunken text-ds-text-secondary",
 };
 
 const FALLBACK_TIER_LABELS: Record<PresentationExportFallbackTier, string> = {
@@ -81,19 +86,19 @@ export function ExportPreflightDialog({
       open={true}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-ds-lg border border-ds-border-subtle bg-ds-surface p-0 shadow-ds-overlay"
+      size="chooser"
     >
       <section
         data-export-preflight-dialog={result.format}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <header className="flex items-start gap-3 border-b border-ds-border-subtle px-4 py-3">
+        <DialogHeader className="justify-start">
           <div
             className={cx(
               "mt-0.5 rounded-full p-1",
               isBlocked
-                ? "bg-ds-status-error-fill text-ds-status-error-text"
-                : "bg-ds-status-warning-fill text-ds-status-warning-text",
+                ? "bg-ds-danger-surface text-ds-danger-text"
+                : "bg-ds-warning-surface text-ds-warning-text",
             )}
           >
             {isBlocked ? (
@@ -115,9 +120,9 @@ export function ExportPreflightDialog({
                 : "Review warnings, then continue export if the fallback is acceptable."}
             </p>
           </div>
-        </header>
+        </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <DialogBody>
           <div className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-3 py-2 text-xs text-ds-text-secondary">
             <div className="flex items-center gap-2 font-medium text-ds-text-primary">
               <CheckCircle2 size={14} aria-hidden="true" />
@@ -127,7 +132,7 @@ export function ExportPreflightDialog({
               {result.fallbackTiers.map((tier) => (
                 <span
                   key={tier}
-                  className="rounded-full bg-ds-surface-2 px-2 py-0.5 text-[11px] font-medium text-ds-text-secondary"
+                  className="rounded-full bg-ds-surface-sunken px-2 py-0.5 text-[11px] font-medium text-ds-text-secondary"
                 >
                   {FALLBACK_TIER_LABELS[tier]}
                 </span>
@@ -152,14 +157,14 @@ export function ExportPreflightDialog({
               <DiagnosticList diagnostics={result.warningDiagnostics} />
             </section>
           ) : null}
-        </div>
+        </DialogBody>
 
-        <footer className="flex justify-end gap-2 border-t border-ds-border-subtle px-4 py-3">
+        <DialogFooter>
           <button
             type="button"
             onClick={onClose}
             className={cx(
-              "rounded-full border border-ds-border-strong px-4 py-2 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover",
+              "ds-control rounded-ds-sm border border-ds-border-strong px-3 py-1.5 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover",
               FOCUS_RING,
             )}
           >
@@ -170,13 +175,13 @@ export function ExportPreflightDialog({
             disabled={isBlocked}
             onClick={onContinue}
             className={cx(
-              "rounded-full bg-ds-accent px-4 py-2 text-xs font-semibold text-ds-text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40",
+              "ds-control rounded-ds-sm bg-ds-accent px-3 py-1.5 text-xs font-semibold text-ds-text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40",
               FOCUS_RING,
             )}
           >
             Continue export
           </button>
-        </footer>
+        </DialogFooter>
       </section>
     </Dialog>
   );

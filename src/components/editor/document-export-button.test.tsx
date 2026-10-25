@@ -35,7 +35,13 @@ import type { LexicalEditor } from "lexical";
 
 // Imported for its module-level side effect only: it flips
 // `IS_REACT_ACT_ENVIRONMENT` on, which `act()` requires.
-import "@/test/react-render-harness";
+import {
+  createDefaultFakeDocument,
+  createDefaultFakeWindow,
+  installPersistentDefaultDom,
+} from "@/test/react-render-harness";
+
+installPersistentDefaultDom();
 
 import type { DeckFetchPort } from "@/lib/action-ports";
 import { getEntitlements } from "@/lib/billing/catalog";
@@ -81,7 +87,7 @@ function stubDeckPort(fetchDeckJson: DeckFetchPort["fetchDeckJson"]) {
 }
 
 /** Minimal fake DOM so the outside-click/Escape effect can attach listeners. */
-function installFakeDom(): () => void {
+function installFakeDom(narrow = false): () => void {
   const previousDocument = Object.getOwnPropertyDescriptor(
     globalThis,
     "document",
@@ -91,18 +97,24 @@ function installFakeDom(): () => void {
     configurable: true,
     writable: true,
     value: {
+      ...createDefaultFakeDocument(),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
       // `Tooltip` (wrapping every `EditorToolbarButton`) always calls
       // `createPortal(tooltip, document.body)` once `document` exists, so
       // `body` needs a `nodeType` react-dom's portal guard accepts.
-      body: { nodeType: 1 },
     },
   });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     writable: true,
     value: {
+      ...createDefaultFakeWindow(),
+      matchMedia: () => ({
+        matches: narrow,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     },
@@ -186,7 +198,9 @@ function findExportButton(renderer: ReactTestRenderer): ReactTestInstance {
 
 function findMenuItems(renderer: ReactTestRenderer): ReactTestInstance[] {
   return renderer.root.findAll(
-    (instance) => instance.props.role === "menuitem",
+    (instance) =>
+      instance.type === "button" &&
+      /^(PDF|PPTX deck|Infographic)/.test(textOf(instance).trim()),
   );
 }
 
@@ -204,11 +218,13 @@ describe("DocumentExportButton", () => {
     try {
       const button = findExportButton(renderer);
       assert.equal(button.props.disabled, false);
-      assert.equal(button.props["aria-haspopup"], "menu");
+      assert.equal(button.props["aria-haspopup"], "dialog");
       assert.equal(button.props["aria-expanded"], false);
       assert.equal(
-        renderer.root.findAll((instance) => instance.props.role === "menu")
-          .length,
+        renderer.root.findAll(
+          (instance) =>
+            instance.type === "div" && instance.props.role === "dialog",
+        ).length,
         0,
       );
     } finally {
@@ -226,7 +242,8 @@ describe("DocumentExportButton", () => {
       assert.equal(findExportButton(renderer).props["aria-expanded"], true);
 
       const menu = renderer.root.find(
-        (instance) => instance.props.role === "menu",
+        (instance) =>
+          instance.type === "div" && instance.props.role === "dialog",
       );
       assert.equal(menu.props["aria-label"], "Export document");
 
@@ -260,7 +277,7 @@ describe("DocumentExportButton", () => {
   });
 
   test("the mobile backdrop click closes the open menu", () => {
-    const restoreDom = installFakeDom();
+    const restoreDom = installFakeDom(true);
     const renderer = mountButton(makeEditor(), baseProps());
     try {
       act(() => {
@@ -268,17 +285,21 @@ describe("DocumentExportButton", () => {
       });
       assert.equal(findExportButton(renderer).props["aria-expanded"], true);
 
-      // Exercise the backdrop's own close wiring
-      // (`onClick={() => setIsOpen(false)}`).
       const backdrop = renderer.root.find(
         (instance) =>
           instance.type === "div" &&
-          instance.props["aria-hidden"] === "true" &&
-          typeof instance.props.onClick === "function",
+          String(instance.props["aria-hidden"]) === "true" &&
+          typeof instance.props.onPointerDown === "function",
       );
+      let prevented = false;
       act(() => {
-        backdrop.props.onClick();
+        backdrop.props.onPointerDown({
+          preventDefault: () => {
+            prevented = true;
+          },
+        });
       });
+      assert.equal(prevented, true);
       assert.equal(findExportButton(renderer).props["aria-expanded"], false);
     } finally {
       act(() => renderer.unmount());
@@ -362,7 +383,8 @@ describe("DocumentExportButton", () => {
       assert.equal(pptxItem.props["aria-disabled"], true);
 
       const menu = renderer.root.find(
-        (instance) => instance.props.role === "menu",
+        (instance) =>
+          instance.type === "div" && instance.props.role === "dialog",
       );
       assert.match(textOf(menu), /Plus \/ Pro/);
       assert.match(textOf(menu), /PPTX export requires Plus or Pro\./);

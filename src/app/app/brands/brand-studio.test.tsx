@@ -917,9 +917,13 @@ describe("BrandStudio", () => {
                 (element) =>
                   element.type === "div" &&
                   element.props["aria-hidden"] === "true" &&
-                  typeof element.props.onClick === "function",
+                  typeof element.props.onPointerDown === "function",
               )
-              .props.onClick();
+              .props.onPointerDown({
+                target: null,
+                currentTarget: null,
+                preventDefault: () => undefined,
+              });
             await waitForAsyncDrain();
           });
 
@@ -1151,7 +1155,7 @@ describe("BrandStudio", () => {
             (node) =>
               node.props["aria-label"] === "Palette color 1" &&
               typeof node.props.color === "string" &&
-              typeof node.props.onChange === "function",
+              typeof node.props.onCommit === "function",
           );
           assert.ok(pendingPalettePicker);
           assert.equal(pendingPalettePicker.props.disabled, true);
@@ -1189,7 +1193,7 @@ describe("BrandStudio", () => {
             (node) =>
               node.props["aria-label"] === "Palette color 1" &&
               typeof node.props.color === "string" &&
-              typeof node.props.onChange === "function",
+              typeof node.props.onCommit === "function",
           );
           assert.ok(extractedPalettePicker);
           assert.equal(extractedPalettePicker.props.color, "#f00000");
@@ -1203,12 +1207,12 @@ describe("BrandStudio", () => {
             /Palette extracted automatically from the logo/,
           );
 
-          act(() => extractedPalettePicker.props.onChange("#123456"));
+          act(() => extractedPalettePicker.props.onCommit("#123456"));
           const [manuallyUpdatedPalettePicker] = renderer.root.findAll(
             (node) =>
               node.props["aria-label"] === "Palette color 1" &&
               typeof node.props.color === "string" &&
-              typeof node.props.onChange === "function",
+              typeof node.props.onCommit === "function",
           );
           assert.ok(manuallyUpdatedPalettePicker);
           assert.equal(

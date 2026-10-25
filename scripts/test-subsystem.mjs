@@ -249,7 +249,7 @@ export const SUBSYSTEM_TEST_TARGETS = {
       /^src\/lib\/slides\//,
       /^src\/app\/api\/slide-assets\//,
       /^scripts\/(?:perf-budgets|slide-editor-size-budget)\.test\.mjs$/,
-      /^e2e\/presentation\/(?:focus-and-mobile-controls-regression|overlap-selection-regression|pointer-interactions|present-export|presentation-controls|slide-asset-upload|slide-delete-persistence|slides-conflict-recovery|slides-layout-screenshots|slides-smoke|touch-controls)\.spec\.ts$/,
+      /^e2e\/presentation\/(?:focus-and-mobile-controls-regression|overlap-selection-regression|pointer-interactions|popup-toolbar|present-export|presentation-controls|slide-asset-upload|slide-delete-persistence|slides-conflict-recovery|slides-layout-screenshots|slides-smoke|touch-controls)\.spec\.ts$/,
       /^e2e\/ui-matrix\/(?:catalog|presentation-ui|public-render-ui)\.spec\.ts$/,
     ],
   },

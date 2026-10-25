@@ -25,6 +25,12 @@ type ProbeProps<T> = {
 
 function createDefaultNodeMock() {
   return {
+    nodeType: 1,
+    children: [],
+    dataset: {},
+    appendChild: () => undefined,
+    remove: () => undefined,
+    createNodeMock: () => createDefaultNodeMock(),
     addEventListener: () => undefined,
     blur: () => undefined,
     contains: () => false,
@@ -41,6 +47,7 @@ function createDefaultNodeMock() {
       toJSON: () => ({}),
     }),
     innerHTML: "",
+    querySelector: () => null,
     querySelectorAll: () => [],
     removeEventListener: () => undefined,
     style: {},
@@ -70,6 +77,8 @@ const DEFAULT_DOM_GLOBAL_KEYS = ["document", "window"] as const;
 /** The `document` stub `withDefaultDom` installs when none already exists. */
 export function createDefaultFakeDocument() {
   return {
+    body: createDefaultNodeMock(),
+    documentElement: { clientWidth: 1280 },
     activeElement: { focus: () => undefined },
     addEventListener: () => undefined,
     createElement: () => createDefaultNodeMock(),
@@ -82,6 +91,8 @@ export function createDefaultFakeDocument() {
 /** The `window` stub `withDefaultDom` installs when none already exists. */
 export function createDefaultFakeWindow() {
   return {
+    innerWidth: 1280,
+    innerHeight: 800,
     addEventListener: () => undefined,
     getSelection: () => null,
     matchMedia: () => ({

@@ -300,7 +300,7 @@ export function SlideEditorFooter({
             onSetStageZoomPercent(Number(event.currentTarget.value))
           }
           aria-label="Slide zoom"
-          className="hidden w-24 accent-ds-accent sm:block sm:w-28 lg:w-32"
+          className={`presentation-range hidden w-24 sm:block sm:w-28 lg:w-32 ${FOCUS_RING}`}
         />
         <Popover
           open={zoomMenuOpen}

@@ -30,19 +30,19 @@ const SEVERITY_STYLES: Record<
   { badge: string; row: string }
 > = {
   fatal: {
-    badge: "bg-ds-status-error-fill text-ds-status-error-text",
-    row: "border-l-2 border-ds-status-error-fill bg-ds-status-error-subtle",
+    badge: "text-ds-danger-text",
+    row: "border-l-2 border-ds-danger-border bg-ds-danger-surface",
   },
   error: {
-    badge: "bg-ds-status-error-fill text-ds-status-error-text",
-    row: "border-l-2 border-ds-status-error-fill bg-ds-status-error-subtle",
+    badge: "text-ds-danger-text",
+    row: "border-l-2 border-ds-danger-border bg-ds-danger-surface",
   },
   warning: {
-    badge: "bg-ds-status-warning-fill text-ds-status-warning-text",
-    row: "border-l-2 border-ds-status-warning-fill bg-ds-status-warning-subtle",
+    badge: "text-ds-warning-text",
+    row: "border-l-2 border-ds-warning-border bg-ds-warning-surface",
   },
   info: {
-    badge: "bg-ds-surface-2 text-ds-text-secondary",
+    badge: "bg-ds-surface-sunken text-ds-text-secondary",
     row: "border-l-2 border-ds-border-subtle bg-ds-surface",
   },
 };
@@ -82,7 +82,7 @@ export function DiagnosticsPanel({
   if (groups.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
         Diagnostics
       </h4>

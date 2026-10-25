@@ -3,13 +3,10 @@ import { PANEL_CHROME, cx } from "@/components/ui/tokens";
 
 export default function WorkspacesLoading() {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content">
         {/* Header */}
-        <LoadingRegion
-          label="Loading workspaces…"
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-        >
+        <LoadingRegion label="Loading workspaces…" className="ds-page-header">
           <div className="flex flex-col gap-2">
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-4 w-56" />

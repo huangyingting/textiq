@@ -1,13 +1,26 @@
 ---
 type: "plan"
 status: "completed — semantic layer migration and browser regression coverage landed"
-last_updated: "2026-08-01"
-description: "A single, semantic z-order system for TextIQ app chrome. Adds a canvas/editing-overlay layer and a nested-menu layer so selection-anchored surfaces (context toolbar) stop covering side panels and dialogs, and menus opened inside panels/dialogs stop being clipped behind them."
+last_updated: "2026-10-25"
+description: "Historical completed migration adding semantic canvas/menu tiers. Current ownership findings and future overlay consolidation are recorded in the UI audit and canonical UI system plan."
 ---
 
 # Z-Order System Plan
 
-## Priority And Goal
+## Historical Scope
+
+This is the completed semantic-tier migration record. Sections describing the
+original symptom, baseline, and root causes below refer to the implementation
+**before** that migration, not today's working tree. The landed scale includes
+both `canvas` (35) and `menu` (75); the inspector now has an explicit layer.
+
+The 2026-10-25 [UI audit](ui-design-audit.md) identifies remaining ownership,
+nested-focus and mixed-surface risks. Their consolidated target and new work
+live only in [UI system plan: ownership and z-order](ui-system-plan.md#ownership-and-z-order).
+Completion here does not mean all dialogs use one lifecycle, every portal has
+correct ancestry, or every nested paint/focus case has browser coverage.
+
+## Original Priority And Goal
 
 **Priority:** P2 (correctness of overlay stacking; user-visible layering bugs).
 
@@ -16,21 +29,21 @@ single semantic home. Fix the class of bugs where a canvas-anchored editing
 surface paints over a side panel or dialog, and where a menu opened from inside
 a panel/dialog is clipped behind it.
 
-## Reported Symptom
+## Original Reported Symptom
 
 The slide **context toolbar** floats above the **inspector / diagnostics
 panel**. The same inversion can occur for any canvas-anchored overlay because
 they were all pushed to the top layer.
 
-Root cause: the context toolbar renders through
+Original root cause: the context toolbar rendered through
 [`FloatingSurface`](../../src/components/ui/floating-surface.tsx) with
 `layer="tooltip"` (the top tier, z-index `90`), portaled to `document.body`. The
-desktop inspector is an in-flow `<aside>`
+desktop inspector was an in-flow `<aside>`
 ([`inspector-shell.tsx`](../../src/components/presentation/inspector/inspector-shell.tsx))
 with **no** stacking layer. A positioned/portaled overlay at any `z > 0` paints
 over in-flow content, so the toolbar wins globally.
 
-## Current System (as-is)
+## Pre-Migration Baseline
 
 There are **two independent z scales** that must never be compared to each
 other:
@@ -58,9 +71,9 @@ other:
    frames, handles, guides, marquee, and the inline editor. These large numbers
    are safe **only** because the stage root establishes an isolated stacking
    context (`isolate` / `z-0`), so they never escape to compete with the global
-   scale. This invariant is currently undocumented.
+   scale. Documenting this invariant was part of the original migration.
 
-## Root Causes
+## Original Root Causes
 
 1. **No home for canvas/editing overlays.** Selection-anchored surfaces (context
    toolbar, floating text toolbar, visual popover, stage context menu) have no
@@ -80,10 +93,10 @@ other:
 5. **The stage isolation invariant is implicit.** Nothing documents or guards
    that `STAGE_CHROME_Z_INDEX` only works because the stage is isolated.
 
-## Proposed System (to-be)
+## Landed Semantic Scale
 
-Insert **two** new tiers; keep all existing values (no renumbering). Ordering
-becomes:
+The migration inserted **two** new tiers and kept existing values (no
+renumbering). The resulting scale is:
 
 | Token        | Value  | Intended use                                                                                                               |
 | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +122,7 @@ Rules:
 - **Stage-internal `STAGE_CHROME_Z_INDEX` stays local** and must remain inside
   the isolated stage stacking context; it is never compared to the global scale.
 
-## Migration
+## Completed Migration Scope
 
 | Step | Change                                                                                              | Files                                                |
 | ---: | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -120,7 +133,7 @@ Rules:
 |    5 | Menus opened from within panels/dialogs: `z-tooltip`/`z-dropdown` → `z-menu`.                       | `select-menu.tsx`, panel/dialog-hosted popovers      |
 |    6 | Reserve `tooltip` for `Tooltip`; document the stage isolation invariant.                            | `tooltip.tsx`, `stage-chrome.ts`, `design-system.md` |
 
-## Governance
+## Migration Governance
 
 - Keep the `raw-z-index` guardrail in
   [`check-design-system.mjs`](../../scripts/check-design-system.mjs); extend its
@@ -146,11 +159,12 @@ Rules:
    layer assignments, and the required deterministic browser profile verifies
    the mobile sheet picker is topmost and independently dismissible.
 
-## Risks
+## Historical Risks And Remaining Limits
 
 - **Stacking-context traps.** `isolate`, `transform`, `filter`, and `opacity`
-  create local stacking contexts that clamp descendant `z-index`. Each migrated
-  surface must be a `document.body` portal (as `FloatingSurface`/`Popover` are)
-  or live in the same context as what it must beat.
+  create local stacking contexts that clamp descendant `z-index`. The original
+  migration used body portals or a compatible local context. Body portaling by
+  itself does not establish modal ownership, focus containment, or visibility
+  inside browser fullscreen; the consolidated plan addresses those limits.
 - **Spatial vs. stacking overlap.** The inspector fix depends on the panel owning
   a stacking layer; verify the desktop grid column, not just the mobile sheet.

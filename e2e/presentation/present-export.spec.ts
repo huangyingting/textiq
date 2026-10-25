@@ -148,7 +148,7 @@ async function openPresentationOverlay(
 
 async function openDocumentExportMenu(page: Page): Promise<Locator> {
   const exportButton = page.getByRole("button", { name: "Export document" });
-  const exportMenu = page.getByRole("menu", { name: "Export document" });
+  const exportMenu = page.getByRole("dialog", { name: "Export document" });
   await expect(exportButton).toBeVisible({ timeout: 20_000 });
   await expect(async () => {
     await exportButton.click();
@@ -209,6 +209,35 @@ test.describe("present + export", () => {
     ).toBeVisible({ timeout: 20_000 });
     const presentRegion = page.getByRole("region", { name: "Presentation" });
     await openPresentationOverlay(page, presentBtn, presentRegion);
+    await page.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    });
+    await presentRegion.evaluate((element) => element.requestFullscreen());
+    await expect
+      .poll(() =>
+        presentRegion.evaluate(
+          (element) => document.fullscreenElement === element,
+        ),
+      )
+      .toBe(true);
+    await presentRegion
+      .getByRole("button", { name: "Show keyboard shortcuts" })
+      .click();
+    const help = page.getByRole("dialog", {
+      name: "Keyboard shortcuts",
+      exact: true,
+    });
+    await expect(help).toBeVisible();
+    await expect
+      .poll(() =>
+        help.evaluate((element) =>
+          Boolean(document.fullscreenElement?.contains(element)),
+        ),
+      )
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(help).toHaveCount(0);
+    await expect(presentRegion).toBeVisible();
 
     const progress = presentRegion.getByRole("progressbar", {
       name: "Presentation progress",
@@ -653,7 +682,7 @@ test.describe("present + export", () => {
     // PDF is always available (no plan gating); it produces a real blob
     // download via an anchor click (src/lib/visual/export.ts).
     const downloadPromise = page.waitForEvent("download", { timeout: 30_000 });
-    await menu.getByRole("menuitem", { name: /^PDF\b/ }).click();
+    await menu.getByRole("button", { name: /^PDF\b/ }).click();
 
     const download = await downloadPromise;
     expect(
@@ -691,7 +720,7 @@ test.describe("present + export", () => {
       timeout: 45_000,
     });
     await exportMenu
-      .getByRole("menuitem", { name: /^Infographic PNG\b/ })
+      .getByRole("button", { name: /^Infographic PNG\b/ })
       .click();
     const pngDownload = await pngDownloadPromise;
     expect(pngDownload.suggestedFilename()).toMatch(/\.png$/i);
@@ -718,7 +747,7 @@ test.describe("present + export", () => {
       timeout: 45_000,
     });
     await exportMenu
-      .getByRole("menuitem", { name: /^Infographic PDF\b/ })
+      .getByRole("button", { name: /^Infographic PDF\b/ })
       .click();
     const pdfDownload = await pdfDownloadPromise;
     expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/i);
@@ -756,7 +785,7 @@ test.describe("present + export", () => {
 
     let exportMenu = await openDocumentExportMenu(page);
     await exportMenu
-      .getByRole("menuitem", { name: /^Infographic PNG\b/ })
+      .getByRole("button", { name: /^Infographic PNG\b/ })
       .click();
     await expect(
       page.getByRole("alert").filter({
@@ -784,7 +813,7 @@ test.describe("present + export", () => {
     exportMenu = await openDocumentExportMenu(page);
     const downloadPromise = page.waitForEvent("download", { timeout: 45_000 });
     await exportMenu
-      .getByRole("menuitem", { name: /^Infographic PNG\b/ })
+      .getByRole("button", { name: /^Infographic PNG\b/ })
       .click();
     const download = await downloadPromise;
     const filePath = await download.path();
@@ -813,7 +842,7 @@ test.describe("present + export", () => {
     });
     await expect(exportButton).toBeVisible({ timeout: 20_000 });
     const exportMenu = await openDocumentExportMenu(page);
-    const pptxItem = exportMenu.getByRole("menuitem", {
+    const pptxItem = exportMenu.getByRole("button", {
       name: /^PPTX deck\b/,
     });
     await expect(pptxItem).toBeEnabled({ timeout: 10_000 });

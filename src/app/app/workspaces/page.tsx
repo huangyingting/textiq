@@ -82,13 +82,11 @@ export default async function WorkspacesPage() {
   ];
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="ds-page">
+      <div className="ds-page-content">
+        <header className="ds-page-header">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              Workspaces
-            </h1>
+            <h1 className="ds-page-title">Workspaces</h1>
             <p className="text-sm text-ds-text-secondary">
               Shared spaces for team collaboration
             </p>
@@ -122,7 +120,7 @@ export default async function WorkspacesPage() {
                 <Link
                   href={`/app/workspaces/${workspace.id}`}
                   className={cx(
-                    "group flex flex-col p-6 transition hover:border-ds-border-strong hover:shadow-ds-raised",
+                    "group flex min-w-0 flex-col p-3 transition-colors hover:border-ds-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
                     PANEL_CHROME,
                   )}
                 >

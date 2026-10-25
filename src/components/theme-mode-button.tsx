@@ -76,7 +76,7 @@ export function ThemeModeButton({
   const buttonClassName = cx(
     variant === "mobileDrawer"
       ? "tiq-touch-target h-10 w-full max-w-none justify-start rounded-ds-md px-3 text-sm"
-      : "h-9 max-w-none rounded-ds-pill px-2.5",
+      : "h-8 max-w-none rounded-ds-sm px-2",
     "text-ds-text-secondary hover:bg-ds-surface-sunken hover:text-ds-text-primary",
   );
 

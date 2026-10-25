@@ -5,6 +5,9 @@
 export const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-ds-focus-offset";
 
+export const EDITOR_FOCUS_RING =
+  "outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ds-focus-ring";
+
 /** Radii scale (`--ds-radius-*`). */
 export const RADIUS = {
   sm: "rounded-[var(--ds-radius-sm,6px)]",
@@ -51,9 +54,9 @@ export const SURFACE_BASE =
 
 /** Shared form field chrome for inputs, selects, and textareas. */
 export const FIELD_CONTROL = cx(
-  "border border-ds-border-subtle bg-ds-surface-raised text-sm text-ds-text-primary placeholder:text-ds-text-muted",
-  "focus:border-ds-accent focus:outline-none focus:ring-2 focus:ring-ds-focus-ring/20",
-  RADIUS.md,
+  "ds-control min-h-8 min-w-0 border-0 bg-ds-surface-sunken px-2 text-xs text-ds-text-primary placeholder:text-ds-text-muted disabled:cursor-not-allowed disabled:opacity-50",
+  FOCUS_RING,
+  RADIUS.sm,
 );
 
 /** Shared page card/panel shell. */
@@ -77,7 +80,7 @@ export const MENU_CHROME = cx(
 
 /** Shared menu item row. */
 export const MENU_ITEM =
-  "flex w-full items-center px-3 py-2 text-left text-sm text-ds-text-secondary transition hover:bg-ds-state-hover hover:text-ds-text-primary";
+  "ds-option flex min-h-7 w-full items-center gap-2 px-2 py-1 text-left text-xs text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary";
 
 /** Shared color transition for interactive chrome. */
 export const CONTROL_TRANSITION = "transition-colors";

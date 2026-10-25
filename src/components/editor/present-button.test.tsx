@@ -106,7 +106,14 @@ function withModalDom(
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: {
-      body: { nodeType: 1, style: {} },
+      body: { nodeType: 1, style: {}, appendChild: () => undefined },
+      createElement: () => ({
+        nodeType: 1,
+        children: [],
+        style: {},
+        dataset: {},
+        remove: () => undefined,
+      }),
       get activeElement() {
         return activeElement;
       },
@@ -266,13 +273,14 @@ function resolveDialogSurface(dialog: ElementLike) {
   const surface = (
     dialog.type as (props: Record<string, unknown>) => ReactNode
   )(dialog.props) as ElementLike;
-  const portal = (
-    surface.type as (props: Record<string, unknown>) => ReactNode
-  )(surface.props) as React.ReactPortal;
-  assert.ok(isValidElement(portal.children));
-  const scope = portal.children as ElementLike;
+  const scope = (surface.type as (props: Record<string, unknown>) => ReactNode)(
+    surface.props,
+  ) as ElementLike;
   assert.equal(typeof scope.type, "function");
-  (scope.type as (props: Record<string, unknown>) => ReactNode)(scope.props);
+  const portal = (scope.type as (props: Record<string, unknown>) => ReactNode)(
+    scope.props,
+  ) as React.ReactPortal;
+  assert.ok(isValidElement(portal.children));
   return portal;
 }
 

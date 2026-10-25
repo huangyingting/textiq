@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { SetStateAction } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { buildMinimalDeck } from "@/test/builders/presentation-deck";
 import { createReactRenderHarness } from "@/test/react-render-harness";
 
 import {
   createSlideEditorShellController,
+  SlideEditorCloseConfirmDialog,
   type SlideEditorShellController,
   type SlideEditorToolbarOperation,
   type UseSlideEditorShellControllerArgs,
@@ -67,6 +69,16 @@ function createControllerHarness(
 }
 
 describe("useSlideEditorShellController", () => {
+  test("discard confirmation pairs its danger fill with the danger foreground", () => {
+    const dialog = SlideEditorCloseConfirmDialog({
+      onCancel: () => undefined,
+      onDiscard: () => undefined,
+    });
+    const html = renderToStaticMarkup(dialog.props.children);
+    assert.match(html, /bg-ds-danger.*text-ds-text-on-danger/);
+    assert.doesNotMatch(html, /text-ds-text-on-accent/);
+  });
+
   test("surfaces PPTX export failures in the toolbar error banner", async () => {
     const deck = buildMinimalDeck();
     const renderController = createControllerHarness({

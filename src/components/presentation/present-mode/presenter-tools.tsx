@@ -12,6 +12,7 @@ import { type JSX, type ReactNode } from "react";
 import { FileText, Grid3x3, Maximize2, Minimize2, X } from "lucide-react";
 
 import { FOCUS_RING } from "@/components/ui/tokens";
+import { Dialog, DialogHeader, DialogBody } from "@/components/ui/dialog";
 import type { SlideChildNode, SlideNode } from "@/lib/presentation/schema";
 import type { ResolvedDeckRenderTree } from "@/lib/presentation/render-tree";
 import type { Visual } from "@/lib/visual/schema";
@@ -32,7 +33,7 @@ function ShortcutKeys({ keys }: { keys: string[] }): JSX.Element {
       {keys.map((key, index) => (
         <kbd
           key={`${key}-${index}`}
-          className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-ds-inverse-border-subtle bg-ds-inverse-control px-1.5 text-xs font-medium text-ds-inverse-text"
+          className="inline-flex h-6 min-w-6 items-center justify-center rounded-ds-sm bg-ds-inverse-control px-1.5 text-xs font-medium text-ds-inverse-text"
         >
           {key}
         </kbd>
@@ -47,22 +48,19 @@ export function KeyboardHelpOverlay({
   onClose: () => void;
 }): JSX.Element {
   return (
-    <div
-      className="absolute inset-0 z-header flex items-center justify-center bg-ds-backdrop-strong p-6"
-      onClick={onClose}
+    <Dialog
+      open
+      onClose={onClose}
+      tone="inverse"
+      size="chooser"
+      aria-labelledby="present-mode-shortcuts-title"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="present-mode-shortcuts-title"
-        className="w-full max-w-3xl rounded-2xl border border-ds-inverse-border-subtle bg-ds-inverse-surface p-6 text-ds-inverse-text shadow-ds-overlay backdrop-blur-sm"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4">
+      <DialogHeader>
+        <div className="flex w-full items-start justify-between gap-3">
           <div>
             <h2
               id="present-mode-shortcuts-title"
-              className="text-lg font-semibold"
+              className="text-sm font-semibold"
             >
               Keyboard shortcuts
             </h2>
@@ -71,6 +69,7 @@ export function KeyboardHelpOverlay({
               viewer.
             </p>
           </div>
+
           <button
             type="button"
             aria-label="Close keyboard shortcuts"
@@ -80,12 +79,13 @@ export function KeyboardHelpOverlay({
             <X size={16} aria-hidden="true" />
           </button>
         </div>
-
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+      </DialogHeader>
+      <DialogBody>
+        <ul className="grid gap-x-6 sm:grid-cols-2">
           {PRESENT_MODE_SHORTCUTS.map((shortcut) => (
             <li
               key={shortcut.description}
-              className="flex items-center justify-between gap-4 rounded-xl border border-ds-inverse-border-subtle bg-ds-inverse-control px-4 py-3"
+              className="flex min-h-10 items-center justify-between gap-3 border-b border-ds-inverse-border-subtle py-2"
             >
               <span className="text-sm text-ds-inverse-text">
                 {shortcut.description}
@@ -94,8 +94,8 @@ export function KeyboardHelpOverlay({
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 }
 
@@ -108,7 +108,7 @@ export function PresenterTimer({
   return (
     <span
       aria-label={`Elapsed time ${formatted}`}
-      className="rounded-md border border-ds-inverse-border-subtle bg-ds-inverse-surface-muted px-2 py-1 text-xs font-medium tabular-nums text-ds-inverse-text backdrop-blur-sm"
+      className="rounded-ds-sm bg-ds-inverse-surface-muted px-2 py-1 text-xs font-medium tabular-nums text-ds-inverse-text"
     >
       <span className="mr-1 text-ds-inverse-muted">Timer</span>
       {formatted}
@@ -133,7 +133,7 @@ export function HudButton({
       aria-label={label}
       aria-pressed={active === undefined ? undefined : active}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${FOCUS_RING} ${
+      className={`ds-control flex h-8 w-8 items-center justify-center rounded-ds-sm border transition-colors ${FOCUS_RING} ${
         active
           ? "border-ds-inverse-text bg-ds-inverse-control-hover text-ds-inverse-text"
           : "border-ds-inverse-border-subtle bg-ds-inverse-control text-ds-inverse-muted hover:bg-ds-inverse-control-hover hover:text-ds-inverse-text"
@@ -349,22 +349,19 @@ export function SlideOverviewPanelPresentation({
       : 16 / 9;
 
   return (
-    <div
-      className="absolute inset-0 z-header flex items-center justify-center bg-ds-backdrop-strong p-6"
-      onClick={onClose}
+    <Dialog
+      open
+      onClose={onClose}
+      tone="inverse"
+      size="studio"
+      aria-labelledby="present-mode-overview-title"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="present-mode-overview-title"
-        className="flex max-h-[85vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-ds-inverse-border-subtle bg-ds-inverse-surface p-6 text-ds-inverse-text shadow-ds-overlay backdrop-blur-sm"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4">
+      <DialogHeader>
+        <div className="flex w-full items-start justify-between gap-3">
           <div>
             <h2
               id="present-mode-overview-title"
-              className="text-lg font-semibold"
+              className="text-sm font-semibold"
             >
               Slide overview
             </h2>
@@ -372,6 +369,7 @@ export function SlideOverviewPanelPresentation({
               Click any slide to jump there.
             </p>
           </div>
+
           <button
             type="button"
             aria-label="Close slide overview"
@@ -381,62 +379,61 @@ export function SlideOverviewPanelPresentation({
             <X size={16} aria-hidden="true" />
           </button>
         </div>
-
-        <div className="mt-6 overflow-y-auto pr-1">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {renderTree.slides.map((slideTree, index) => {
-              const isCurrent = index === currentIndex;
-              const slideLabel = resolveSlideLabel(
-                slides[index],
-                index,
-                "Untitled slide",
-              );
-              return (
-                <button
-                  key={slideTree.id}
-                  type="button"
-                  aria-current={isCurrent ? "true" : undefined}
-                  aria-label={`Jump to slide ${index + 1}, ${slideLabel}`}
-                  onClick={() => onJump(index)}
-                  className={`flex flex-col gap-3 rounded-xl border p-3 text-left transition-colors hover:border-ds-inverse-text ${FOCUS_RING} ${
-                    isCurrent
-                      ? "border-ds-inverse-text bg-ds-inverse-control"
-                      : "border-ds-inverse-border-subtle bg-ds-inverse-control"
-                  }`}
+      </DialogHeader>
+      <DialogBody>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {renderTree.slides.map((slideTree, index) => {
+            const isCurrent = index === currentIndex;
+            const slideLabel = resolveSlideLabel(
+              slides[index],
+              index,
+              "Untitled slide",
+            );
+            return (
+              <button
+                key={slideTree.id}
+                type="button"
+                aria-current={isCurrent ? "true" : undefined}
+                aria-label={`Jump to slide ${index + 1}, ${slideLabel}`}
+                onClick={() => onJump(index)}
+                className={`flex flex-col gap-2 rounded-ds-md border p-2 text-left transition-colors hover:border-ds-inverse-text ${FOCUS_RING} ${
+                  isCurrent
+                    ? "border-ds-inverse-text bg-ds-inverse-control"
+                    : "border-ds-inverse-border-subtle bg-ds-inverse-control"
+                }`}
+              >
+                <div
+                  className="overflow-hidden rounded-lg border border-ds-inverse-border-subtle bg-ds-inverse-surface"
+                  style={{ aspectRatio: canvasAspectRatio }}
                 >
-                  <div
-                    className="overflow-hidden rounded-lg border border-ds-inverse-border-subtle bg-ds-inverse-surface"
-                    style={{ aspectRatio: canvasAspectRatio }}
-                  >
-                    <SlideCanvas
-                      slide={slideTree}
-                      canvas={renderTree.canvas}
-                      assetResolver={assetResolver}
-                      visualResolver={visualResolver}
-                      preview
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-ds-inverse-muted">
-                        Slide {index + 1}
+                  <SlideCanvas
+                    slide={slideTree}
+                    canvas={renderTree.canvas}
+                    assetResolver={assetResolver}
+                    visualResolver={visualResolver}
+                    preview
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold uppercase tracking-widest text-ds-inverse-muted">
+                      Slide {index + 1}
+                    </span>
+                    {isCurrent ? (
+                      <span className="text-xs font-medium text-ds-inverse-text">
+                        Current
                       </span>
-                      {isCurrent ? (
-                        <span className="text-xs font-medium text-ds-inverse-text">
-                          Current
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="truncate text-sm font-medium text-ds-inverse-text">
-                      {slideLabel}
-                    </p>
+                    ) : null}
                   </div>
-                </button>
-              );
-            })}
-          </div>
+                  <p className="truncate text-sm font-medium text-ds-inverse-text">
+                    {slideLabel}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 }

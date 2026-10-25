@@ -825,7 +825,13 @@ describe("DocumentCard", () => {
           true,
         );
         assert.equal(buttonByText(renderer, "Cancel").props.disabled, true);
-        act(() => backdropFor(renderer).props.onClick());
+        act(() =>
+          backdropFor(renderer).props.onPointerDown({
+            target: null,
+            currentTarget: null,
+            preventDefault: () => undefined,
+          }),
+        );
         assert.ok(renderer.root.findByProps({ role: "dialog" }));
 
         retry.resolve({ title: "Recovered title" });

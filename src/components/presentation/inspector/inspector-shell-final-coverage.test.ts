@@ -35,10 +35,14 @@ const functionComponentsToResolve = new Set([
   "NotesPanel",
   "DecorationPanel",
   "ActionButton",
+  "AlignmentControls",
   "InspectorPanelSelect",
+  "InspectorSection",
   "MultiArrangePanel",
   "SingleArrangePanel",
   "RangeField",
+  "EditorRangeField",
+  "EditorColorField",
   "NumberField",
   "AdjustPanel",
   "EffectsPanel",
@@ -414,8 +418,7 @@ test("InspectorShell final adjust and effects panels emit image and style patche
   const fit = findAll(
     adjust,
     (element) =>
-      element.type === SelectMenu &&
-      element.props["aria-label"] !== "Inspector panel",
+      element.type === SelectMenu && element.props["aria-label"] === "Fit",
   )[0];
   (fit.props.onChange as (value: string) => void)("fill");
   for (const input of findAll(adjust, (element) => element.type === "input")) {
@@ -431,7 +434,10 @@ test("InspectorShell final adjust and effects panels emit image and style patche
     initialPanel: "effects",
   });
   const selects = findAll(
-    glowEffects,
+    findAll(
+      glowEffects,
+      (element) => element.props["data-inspector-section"] === "effects",
+    )[0],
     (element) =>
       element.type === SelectMenu &&
       element.props["aria-label"] !== "Inspector panel",

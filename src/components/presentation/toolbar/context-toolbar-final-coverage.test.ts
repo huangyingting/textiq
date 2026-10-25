@@ -484,26 +484,29 @@ test("ContextToolbar final geometry, observers, keyboard navigation, and menu co
       element.props.label === "Align left",
   )[0];
   (alignLeft.props.onClick as () => void)();
+  const connectorTree = withFakeReact({}, () =>
+    ContextToolbar(toolbarProps(connectorNode(), recorder)),
+  );
   const connectorRouting = findAll(
-    tree,
+    connectorTree,
     (element) =>
       componentName(element) === "ContextToolbarSelect" &&
       element.props.label === "Connector routing",
   )[0];
   const lineColor = findAll(
-    tree,
+    connectorTree,
     (element) =>
       componentName(element) === "ContextToolbarColorInput" &&
       element.props.label === "Line color",
   )[0];
   const lineWidth = findAll(
-    tree,
+    connectorTree,
     (element) =>
       componentName(element) === "ContextToolbarNumberInput" &&
       element.props.label === "Line width",
   )[0];
   const endArrow = findAll(
-    tree,
+    connectorTree,
     (element) =>
       componentName(element) === "ContextToolbarSelect" &&
       element.props.label === "End arrow",

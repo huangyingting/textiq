@@ -37,7 +37,7 @@ test("editor forced-colors hooks are present on critical affordances", () => {
   assert.match(filmstripSlide, /tiq-filmstrip-thumbnail-frame/);
   assert.match(presentMode, /bg-ds-inverse-subtle/);
   assert.match(presentMode, /bg-ds-danger/);
-  assert.match(presenterTools, /bg-ds-backdrop-strong/);
+  assert.match(presenterTools, /tone="inverse"/);
   assert.doesNotMatch(presentMode, /bg-red-500|bg-white\/60|amber-400/);
   assert.doesNotMatch(presenterTools, /bg-black\/60|bg-red-400/);
 });

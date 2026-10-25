@@ -5,7 +5,13 @@ import { act, type ReactTestRenderer } from "react-test-renderer";
 
 import { mountWithPortalDom, withPortalDom } from "@/test/portal-dom";
 import { FloatingSurface } from "./floating-surface";
-import { ModalSurface, OverlayProvider } from "./overlay-stack";
+import {
+  ModalSurface,
+  DrawerSurface,
+  BottomSheetSurface,
+  OverlayProvider,
+  restoreOverlayFocus,
+} from "./overlay-stack";
 import { Popover } from "./popover";
 
 const originalConsoleError = console.error.bind(console);
@@ -48,10 +54,101 @@ function installDocumentListeners() {
       for (const listener of [...(listeners.get("keydown") ?? [])]) {
         listener(event as unknown as Event);
       }
+
       return event;
     },
   };
 }
+
+for (const Surface of [ModalSurface, DrawerSurface, BottomSheetSurface]) {
+  test(`${Surface.name} scrim prevents the native pointer focus change before closing`, () => {
+    withPortalDom(() => {
+      let prevented = false;
+      let closed = 0;
+      const renderer = mountWithPortalDom(
+        <Surface
+          open
+          onClose={() => {
+            assert.equal(prevented, true);
+            closed++;
+          }}
+          aria-label="Scrim focus regression"
+        >
+          <button>Close</button>
+        </Surface>,
+      );
+      try {
+        const scrim = renderer.root.find(
+          (node) =>
+            typeof node.props.onPointerDown === "function" &&
+            node.props["aria-hidden"] === "true",
+        );
+        const target = document.createElement("div");
+        act(() =>
+          scrim.props.onPointerDown({
+            target,
+            currentTarget: target,
+            preventDefault: () => {
+              prevented = true;
+            },
+          }),
+        );
+        assert.equal(closed, 1);
+      } finally {
+        act(() => renderer.unmount());
+      }
+    });
+  });
+}
+
+test("focus restoration rejects disconnected, disabled and inert openers and uses an available fallback", async () => {
+  await withPortalDom(async () => {
+    for (const reason of ["disconnected", "disabled", "inert"]) {
+      const calls: string[] = [];
+      const opener = document.createElement("button");
+      const fallback = document.createElement("button");
+      Object.defineProperty(opener, "isConnected", {
+        value: reason !== "disconnected",
+      });
+      Object.defineProperty(opener, "matches", {
+        value: () => reason === "disabled",
+      });
+      opener.closest = () => (reason === "inert" ? opener : null);
+      opener.focus = () => calls.push("opener");
+      fallback.focus = () => calls.push("fallback");
+      restoreOverlayFocus(opener, undefined, fallback);
+      await Promise.resolve();
+      assert.deepEqual(calls, ["fallback"], reason);
+    }
+  });
+});
+
+test("a busy child consumes Escape without closing its parent", () => {
+  withPortalDom(() => {
+    const events = installDocumentListeners();
+    let parentClosed = 0;
+    const renderer = mountWithPortalDom(
+      <OverlayProvider>
+        <ModalSurface open onClose={() => parentClosed++} aria-label="Parent">
+          <ModalSurface
+            open
+            onClose={() => undefined}
+            aria-label="Busy task"
+            aria-busy
+          >
+            <button disabled>Saving</button>
+          </ModalSurface>
+        </ModalSurface>
+      </OverlayProvider>,
+    );
+    try {
+      act(() => assert.equal(events.dispatchEscape().defaultPrevented, true));
+      assert.equal(parentClosed, 0);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
 
 test("Escape closes only the nested Popover above a modal", () => {
   withPortalDom(() => {
@@ -68,7 +165,6 @@ test("Escape closes only the nested Popover above a modal", () => {
             open
             onClose={() => closed.push("popover")}
             trigger={<button type="button">Actions</button>}
-            portal
             aria-label="Nested actions"
           >
             <button type="button">Nested action</button>
@@ -145,7 +241,6 @@ for (const surface of ["popover", "floating"] as const) {
                 open={open}
                 onClose={() => closed.push(surface)}
                 trigger={<button type="button">Actions</button>}
-                portal
               >
                 Nested action
               </Popover>

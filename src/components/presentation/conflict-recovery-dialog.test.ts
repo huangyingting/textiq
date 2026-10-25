@@ -110,6 +110,8 @@ describe("ConflictRecoveryDialog", () => {
     assert.match(text, /Keep my version/);
     assert.match(text, /Use server version/);
     assert.match(text, /Dismiss — keep editing \(conflict may recur\)/);
+    const title = collectElements(tree, (element) => element.type === "h2")[0];
+    assert.match(String(title.props.className), /text-ds-text-primary/);
   });
 
   test("surfaces keep-mine failure state", async () => {
@@ -136,6 +138,14 @@ describe("ConflictRecoveryDialog", () => {
     assert.match(
       flattenText(tree),
       /Couldn't save your version\. Check your connection and retry\./,
+    );
+    const alert = collectElements(
+      tree,
+      (element) => element.props.role === "alert",
+    )[0];
+    assert.match(
+      String(alert.props.className),
+      /bg-ds-danger-surface.*text-ds-danger-text/,
     );
     (
       findButtonByLabel(tree, "Dismiss")?.props.onClick as

@@ -66,7 +66,7 @@ test("renders exactly one Link per item, in the given order, with matching href 
     ["/app", "/app/workspaces", "/signup"],
   );
   assert.deepEqual(
-    links.map((link) => link.props.children),
+    links.map((link) => link.props["aria-label"]),
     ["Documents", "Workspaces", "Sign up"],
   );
 });

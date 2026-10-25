@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { Tooltip } from "@/components/ui";
+import { FOCUS_RING } from "@/components/ui/tokens";
 import { resolveIconComponent } from "@/components/visual/icon-registry";
 import { searchIcons, suggestIconsForLabel } from "@/lib/icons/catalog";
 
@@ -23,10 +24,11 @@ function IconThumb({ Icon, size }: { Icon: LucideIcon; size: number }) {
 
 function iconButtonClass(active: boolean): string {
   return [
-    "flex aspect-square items-center justify-center rounded-md border text-ds-text-secondary transition",
+    "ds-control flex aspect-square items-center justify-center rounded-ds-sm text-ds-text-secondary transition-colors",
+    FOCUS_RING,
     active
-      ? "border-ds-control bg-ds-state-selected text-ds-text-primary"
-      : "border-transparent hover:border-ds-border-strong hover:bg-ds-state-hover",
+      ? "bg-ds-state-selected text-ds-text-primary"
+      : "hover:bg-ds-state-hover",
   ].join(" ");
 }
 
@@ -85,7 +87,7 @@ export function IconPicker({
               aria-expanded={open}
               aria-controls={listId}
               onClick={() => setOpen((prev) => !prev)}
-              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-ds-text-muted transition hover:text-ds-text-primary"
+              className={`ds-control rounded-ds-sm px-1.5 py-0.5 text-[11px] font-medium text-ds-text-secondary hover:bg-ds-state-hover ${FOCUS_RING}`}
             >
               {open ? "Close" : value ? "Change" : "Add"}
             </button>
@@ -96,8 +98,8 @@ export function IconPicker({
       {showPicker ? (
         <div
           className={[
-            "space-y-2 rounded-md border border-ds-border-subtle bg-ds-surface-sunken p-2",
-            expanded ? "" : "mt-2",
+            "space-y-2",
+            expanded ? "" : "mt-2 border-t border-ds-border-subtle pt-2",
           ].join(" ")}
         >
           {expanded ? null : (
@@ -108,7 +110,7 @@ export function IconPicker({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               autoFocus
-              className="w-full rounded-md border border-ds-border-subtle bg-ds-surface-raised px-2 py-1 text-xs text-ds-text-primary outline-none placeholder:text-ds-text-muted focus:border-ds-border-strong"
+              className={`ds-control w-full rounded-ds-sm border-0 bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-primary placeholder:text-ds-text-muted ${FOCUS_RING}`}
             />
           )}
           {suggestions.length > 0 ? (
@@ -130,10 +132,11 @@ export function IconPicker({
                       aria-label={`Icon: ${entry.name}`}
                       onClick={() => onSelect(entry.name)}
                       className={[
-                        "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-medium transition",
+                        "ds-control inline-flex items-center gap-1 rounded-ds-sm px-2 py-1 text-[11px] font-medium transition-colors",
+                        FOCUS_RING,
                         active
-                          ? "border-ds-control bg-ds-state-selected text-ds-text-primary"
-                          : "border-ds-border-subtle text-ds-text-secondary hover:border-ds-border-strong hover:text-ds-text-primary",
+                          ? "bg-ds-state-selected text-ds-text-primary"
+                          : "text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary",
                       ].join(" ")}
                     >
                       <IconThumb Icon={Icon} size={14} />
@@ -149,7 +152,7 @@ export function IconPicker({
               id={listId}
               role="listbox"
               aria-label="Icons"
-              className="grid max-h-44 grid-cols-6 gap-1 overflow-y-auto"
+              className="grid max-h-44 grid-cols-6 gap-1 overflow-y-auto [@media(pointer:coarse)]:grid-cols-4"
             >
               {results.map((entry) => {
                 const Icon = resolveIconComponent(entry.name);
@@ -183,7 +186,7 @@ export function IconPicker({
               type="button"
               aria-label="Remove icon"
               onClick={onRemove}
-              className="w-full rounded-md border border-ds-border-subtle px-2 py-1 text-[11px] font-medium text-ds-text-secondary transition hover:border-ds-border-strong hover:text-ds-text-primary"
+              className={`ds-control w-full rounded-ds-sm px-2 py-1 text-[11px] font-medium text-ds-text-secondary hover:bg-ds-state-hover ${FOCUS_RING}`}
             >
               Remove icon
             </button>

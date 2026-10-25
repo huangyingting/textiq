@@ -1,12 +1,16 @@
 import type { ComponentProps, ReactNode } from "react";
 
-const fieldClass =
-  "h-11 rounded-ds-md border border-ds-border-strong bg-ds-surface-base px-3 text-sm text-ds-text-primary outline-none transition placeholder:text-ds-text-muted focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30";
+import { cx, FIELD_CONTROL, FOCUS_RING, RADIUS } from "@/components/ui/tokens";
 
-const labelClass = "text-sm font-medium text-ds-text-primary";
+const fieldClass = FIELD_CONTROL;
 
-const submitClass =
-  "flex h-11 items-center justify-center rounded-ds-pill bg-ds-accent px-6 text-sm font-medium text-ds-text-on-accent transition hover:bg-ds-accent-hover disabled:opacity-60";
+const labelClass = "text-xs font-medium text-ds-text-primary";
+
+const submitClass = cx(
+  "ds-control flex min-h-8 items-center justify-center bg-ds-accent px-3 text-xs font-medium text-ds-text-on-accent transition-colors hover:bg-ds-accent-hover disabled:opacity-60",
+  RADIUS.sm,
+  FOCUS_RING,
+);
 
 export function AuthField({
   label,
@@ -70,7 +74,7 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={isPending}
-      className={`${submitClass} ${className}`.trim()}
+      className={cx(submitClass, className)}
     >
       {isPending ? pendingLabel : children}
     </button>

@@ -172,8 +172,20 @@ async function expectResponsiveInspectorStacking(
   const editor = await openSeededSlideEditor(page, width, height);
   await editor.getByRole("button", { name: "Edit slide" }).click();
 
-  const inspector = page.getByRole("dialog", { name: "Slide inspector" });
+  const inspector = page.getByRole("dialog", {
+    name: /^(Slide|Notes) inspector$/,
+  });
   await expect(inspector).toBeVisible();
+  const panel = inspector.getByRole("region", { name: "Inspector" });
+  expect((await requiredBox(panel)).width).toBeCloseTo(
+    (await requiredBox(inspector)).width,
+    0,
+  );
+  await inspector.getByRole("button", { name: "Inspector panel" }).click();
+  await page.getByRole("option", { name: "Notes", exact: true }).click();
+  await expect(
+    inspector.getByLabel("Speaker Notes", { exact: true }),
+  ).toHaveCSS("resize", "none");
 
   for (const obscuredSurface of [
     editor.locator('[aria-label="Slide filmstrip"]'),
@@ -184,9 +196,9 @@ async function expectResponsiveInspectorStacking(
     expect(rectanglesOverlap(inspectorBox, surfaceBox)).toBe(true);
 
     const hit = await obscuredSurface.evaluate((surface) => {
-      const inspector = document.querySelector(
-        '[role="dialog"][aria-label="Slide inspector"]',
-      );
+      const inspector = document
+        .querySelector('[role="region"][aria-label="Inspector"]')
+        ?.closest('[role="dialog"]');
       const rect = surface.getBoundingClientRect();
       const topmost = document.elementFromPoint(
         rect.left + rect.width / 2,
@@ -236,9 +248,7 @@ async function expectMobileSlideControls(
     name: "Slide inspector",
   });
   await expect(slideInspector).toBeVisible();
-  await slideInspector
-    .getByRole("button", { name: "Close slide inspector" })
-    .click();
+  await slideInspector.getByRole("button", { name: "Close inspector" }).click();
   await expect(slideInspector).toHaveCount(0);
 
   await addSlide.click();
@@ -261,12 +271,9 @@ async function expectMobileSlideControls(
     name: "Text inspector",
   });
   await expect(textInspector).toBeVisible();
-  await textInspector
-    .getByRole("button", { name: "Show Arrange inspector panel" })
-    .click();
-  await expect(
-    textInspector.getByRole("heading", { name: "Geometry" }),
-  ).toBeVisible();
+  await textInspector.getByRole("button", { name: "Inspector panel" }).click();
+  await page.getByRole("option", { name: "Design", exact: true }).click();
+  await expect(textInspector.getByLabel("X", { exact: true })).toBeVisible();
 }
 
 async function openSeededSlideEditor(

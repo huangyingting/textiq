@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -215,40 +216,44 @@ function MembersListForWorkspace({
         restoreFocusRef={removeRestoreFocusRef}
         aria-labelledby="remove-member-title"
         aria-busy={pendingKind === "remove"}
-        className="max-w-md"
+        size="confirm"
       >
-        <h2
-          id="remove-member-title"
-          className="text-base font-semibold text-ds-text-primary"
-        >
-          Remove member?
-        </h2>
-        <p className="mt-2 text-sm text-ds-text-secondary">
-          {removeTarget?.user.name || removeTarget?.user.email} will lose access
-          to this workspace. Documents they authored will move to their personal
-          space.
-        </p>
-        {actionError === "remove" ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
+        <DialogHeader>
+          <h2
+            id="remove-member-title"
+            className="text-sm font-semibold text-ds-text-primary"
           >
-            <p>{REMOVE_ERROR}</p>
-            <Button
-              variant="plain"
-              size="sm"
-              disabled={mutationBusy}
-              onClick={() => setActionError(null)}
-              className="mt-2"
+            Remove member?
+          </h2>
+        </DialogHeader>
+        <DialogBody>
+          <p className="mt-2 text-sm text-ds-text-secondary">
+            {removeTarget?.user.name || removeTarget?.user.email} will lose
+            access to this workspace. Documents they authored will move to their
+            personal space.
+          </p>
+          {actionError === "remove" ? (
+            <div
+              role="alert"
+              className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
             >
-              Dismiss error
-            </Button>
-          </div>
-        ) : null}
-        <div className="mt-5 flex justify-end gap-2">
+              <p>{REMOVE_ERROR}</p>
+              <Button
+                variant="plain"
+                size="sm"
+                disabled={mutationBusy}
+                onClick={() => setActionError(null)}
+                className="mt-2"
+              >
+                Dismiss error
+              </Button>
+            </div>
+          ) : null}
+        </DialogBody>
+        <DialogFooter>
           <Button
             variant="plain"
-            size="lg"
+            size="md"
             onClick={closeRemove}
             disabled={mutationBusy}
           >
@@ -256,7 +261,7 @@ function MembersListForWorkspace({
           </Button>
           <Button
             variant="danger"
-            size="lg"
+            size="md"
             onClick={handleRemove}
             disabled={mutationBusy}
           >
@@ -266,7 +271,7 @@ function MembersListForWorkspace({
                 ? "Try remove again"
                 : "Remove member"}
           </Button>
-        </div>
+        </DialogFooter>
       </Dialog>
 
       <Dialog
@@ -275,40 +280,44 @@ function MembersListForWorkspace({
         restoreFocusRef={transferRestoreFocusRef}
         aria-labelledby="transfer-ownership-title"
         aria-busy={pendingKind === "transfer"}
-        className="max-w-md"
+        size="confirm"
       >
-        <h2
-          id="transfer-ownership-title"
-          className="text-base font-semibold text-ds-text-primary"
-        >
-          Transfer ownership?
-        </h2>
-        <p className="mt-2 text-sm text-ds-text-secondary">
-          {transferTarget?.user.name || transferTarget?.user.email} will become
-          the workspace owner. You will be demoted to an editor and can no
-          longer rename, delete, or manage members.
-        </p>
-        {actionError === "transfer" ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
+        <DialogHeader>
+          <h2
+            id="transfer-ownership-title"
+            className="text-sm font-semibold text-ds-text-primary"
           >
-            <p>{TRANSFER_ERROR}</p>
-            <Button
-              variant="plain"
-              size="sm"
-              disabled={mutationBusy}
-              onClick={() => setActionError(null)}
-              className="mt-2"
+            Transfer ownership?
+          </h2>
+        </DialogHeader>
+        <DialogBody>
+          <p className="mt-2 text-sm text-ds-text-secondary">
+            {transferTarget?.user.name || transferTarget?.user.email} will
+            become the workspace owner. You will be demoted to an editor and can
+            no longer rename, delete, or manage members.
+          </p>
+          {actionError === "transfer" ? (
+            <div
+              role="alert"
+              className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
             >
-              Dismiss error
-            </Button>
-          </div>
-        ) : null}
-        <div className="mt-5 flex justify-end gap-2">
+              <p>{TRANSFER_ERROR}</p>
+              <Button
+                variant="plain"
+                size="sm"
+                disabled={mutationBusy}
+                onClick={() => setActionError(null)}
+                className="mt-2"
+              >
+                Dismiss error
+              </Button>
+            </div>
+          ) : null}
+        </DialogBody>
+        <DialogFooter>
           <Button
             variant="plain"
-            size="lg"
+            size="md"
             onClick={closeTransfer}
             disabled={mutationBusy}
           >
@@ -316,7 +325,7 @@ function MembersListForWorkspace({
           </Button>
           <Button
             variant="solid"
-            size="lg"
+            size="md"
             onClick={handleTransfer}
             disabled={mutationBusy}
           >
@@ -326,7 +335,7 @@ function MembersListForWorkspace({
                 ? "Try transfer again"
                 : "Transfer ownership"}
           </Button>
-        </div>
+        </DialogFooter>
       </Dialog>
     </ul>
   );

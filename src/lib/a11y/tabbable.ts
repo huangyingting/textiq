@@ -9,8 +9,8 @@
  *   tabindex="-1" (even if otherwise tabbable), and candidates/descendants
  *   marked [hidden], [aria-hidden="true"], or [inert].
  *
- * Does not cover: computed-style visibility, radio-group rules,
- * positive-tabindex reordering, or Shadow DOM traversal.
+ * Includes computed visibility, radio groups and positive tabindex ordering.
+ * Does not traverse Shadow DOM.
  */
 
 /** Tags that are intrinsically tabbable when not disabled. */
@@ -32,6 +32,9 @@ function hasHiddenSelfOrAncestor(el: Element): boolean {
     ) {
       return true;
     }
+    const style = node.ownerDocument?.defaultView?.getComputedStyle(node);
+    if (style?.display === "none" || style?.contentVisibility === "hidden")
+      return true;
     node = (node as unknown as { parentElement: Element | null }).parentElement;
   }
   return false;
@@ -41,7 +44,7 @@ function isTabbable(el: Element): boolean {
   const tag = el.tagName;
 
   // Explicit tabindex=-1 always removes from tab order, regardless of tag.
-  if (el.getAttribute("tabindex") === "-1") {
+  if (el.hasAttribute("tabindex") && Number(el.getAttribute("tabindex")) < 0) {
     return false;
   }
 
@@ -49,10 +52,13 @@ function isTabbable(el: Element): boolean {
   if (hasHiddenSelfOrAncestor(el)) {
     return false;
   }
+  const style = el.ownerDocument?.defaultView?.getComputedStyle(el);
+  if (style?.visibility === "hidden" || style?.visibility === "collapse")
+    return false;
 
   // Native form controls — must not be disabled; input[type=hidden] excluded.
   if (NATIVE_FORM_CONTROLS.has(tag)) {
-    if (el.hasAttribute("disabled")) return false;
+    if (el.hasAttribute("disabled") || el.matches?.(":disabled")) return false;
     if (tag === "INPUT" && el.getAttribute("type") === "hidden") return false;
     return true;
   }
@@ -95,7 +101,32 @@ export function getTabbableElements(container: {
     "a, area, button, input, select, textarea, iframe, object, embed, " +
     "[tabindex], [contenteditable]";
   const candidates = Array.from(container.querySelectorAll(CANDIDATE_SELECTOR));
-  return candidates.filter(isTabbable) as HTMLElement[];
+  const tabbable = candidates.filter(isTabbable) as HTMLElement[];
+  return tabbable
+    .filter((el) => {
+      if (
+        el.tagName !== "INPUT" ||
+        el.getAttribute("type") !== "radio" ||
+        !el.getAttribute("name")
+      )
+        return true;
+      const radio = el as HTMLInputElement;
+      const group = tabbable.filter(
+        (candidate) =>
+          candidate.tagName === "INPUT" &&
+          candidate.getAttribute("type") === "radio" &&
+          candidate.getAttribute("name") === radio.getAttribute("name") &&
+          (candidate as HTMLInputElement).form === radio.form,
+      ) as HTMLInputElement[];
+      return el === (group.find((candidate) => candidate.checked) ?? group[0]);
+    })
+    .sort((a, b) => {
+      const first = Math.max(0, Number(a.getAttribute("tabindex") ?? 0));
+      const second = Math.max(0, Number(b.getAttribute("tabindex") ?? 0));
+      return (
+        (first || Number.MAX_SAFE_INTEGER) - (second || Number.MAX_SAFE_INTEGER)
+      );
+    });
 }
 
 /**

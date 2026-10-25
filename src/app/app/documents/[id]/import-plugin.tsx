@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $getRoot } from "lexical";
@@ -30,35 +31,39 @@ function ImportConfirmDialog({
       onClose={onCancel}
       aria-labelledby="import-replace-title"
       containerClassName="items-end sm:items-center"
-      className="tiq-mobile-sheet max-w-sm"
       restoreFocusRef={restoreFocusRef}
+      size="confirm"
     >
-      <h2
-        id="import-replace-title"
-        className="text-base font-semibold text-ds-text-primary"
-      >
-        Replace document content?
-      </h2>
-      <p className="mt-2 text-sm text-ds-text-secondary">
-        Importing will replace everything currently in this document. This can
-        be undone right after.
-      </p>
-      <div className="sticky bottom-0 mt-6 flex justify-end gap-3 bg-ds-surface-base pb-[var(--tiq-safe-area-bottom)]">
+      <DialogHeader>
+        <h2
+          id="import-replace-title"
+          className="text-sm font-semibold text-ds-text-primary"
+        >
+          Replace document content?
+        </h2>
+      </DialogHeader>
+      <DialogBody>
+        <p className="mt-2 text-sm text-ds-text-secondary">
+          Importing will replace everything currently in this document. This can
+          be undone right after.
+        </p>
+      </DialogBody>
+      <DialogFooter>
         <button
           type="button"
           onClick={onCancel}
-          className="tiq-touch-target flex h-9 items-center justify-center rounded-full border border-ds-border-strong px-4 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary"
+          className="ds-control tiq-touch-target flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong px-4 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Cancel
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="tiq-touch-target flex h-9 items-center justify-center rounded-full bg-ds-accent px-4 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60"
+          className="ds-control tiq-touch-target flex h-8 items-center justify-center rounded-ds-sm bg-ds-accent px-4 text-xs font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Replace
         </button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

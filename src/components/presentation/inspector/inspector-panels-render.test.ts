@@ -6,10 +6,16 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
+  type ComponentProps,
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { DiagnosticsPanel } from "./diagnostics-panel";
+import {
+  EditorColorField,
+  EditorRangeField,
+  EDITOR_PROPERTY_ROW_CLASS,
+} from "./editor-primitives";
 import { LayersPanel } from "./layers-panel";
 import { LocalStylePanel } from "./local-style-panel";
 import { NodeGeometryPanel } from "./node-geometry-panel";
@@ -36,6 +42,22 @@ function elements(root: ReactNode): ElementWithProps[] {
     Children.forEach(node, (child) => {
       if (!isValidElement(child)) return;
       const element = child as ElementWithProps;
+      if (element.type === EditorColorField) {
+        visit(
+          EditorColorField(
+            element.props as ComponentProps<typeof EditorColorField>,
+          ),
+        );
+        return;
+      }
+      if (element.type === EditorRangeField) {
+        visit(
+          EditorRangeField(
+            element.props as ComponentProps<typeof EditorRangeField>,
+          ),
+        );
+        return;
+      }
       found.push(element);
       visit(element.props.children as ReactNode);
     });
@@ -57,7 +79,12 @@ function invokeHandlers(root: ReactNode): number {
         preventDefault: () => void;
         stopPropagation: () => void;
       }) => void;
+      onCommit?: (value: string) => void;
     };
+    if (props.onCommit && !props.disabled) {
+      props.onCommit("#123456");
+      count += 1;
+    }
     if (props.onChange) {
       const value =
         props.type === "number" || props.type === "range"
@@ -136,10 +163,9 @@ describe("inspector panels render and wire controls", () => {
     const fontOptions = fontSelect.props.options as readonly SelectMenuOption[];
     assert.ok(fontOptions.some((option) => option.value === ""));
     for (const font of SLIDE_FONT_OPTIONS) {
-      assert.ok(
-        fontOptions.some((option) => option.value === font.id),
-        `expected font option ${font.id}`,
-      );
+      const option = fontOptions.find((option) => option.value === font.id);
+      assert.ok(option, `expected font option ${font.id}`);
+      assert.equal(option.label, font.label);
     }
     const onChange = fontSelect.props.onChange as
       ((value: string) => void) | undefined;
@@ -262,8 +288,8 @@ describe("inspector panels render and wire controls", () => {
     });
 
     const html = render(element);
-    assert.match(html, /value="#dbeafe"/);
-    assert.match(html, /value="#2563eb"/);
+    assert.match(html, /#dbeafe/);
+    assert.match(html, /#2563eb/);
 
     const strokeWidthInput = findElement(
       element,
@@ -475,6 +501,34 @@ describe("inspector panels render and wire controls", () => {
     assert.ok(bindingUpdates.length >= 2);
   });
 
+  test("slide controls and style bindings use equal-width property tracks without fixed select widths", () => {
+    for (const controls of [
+      { tone: "technical", density: "airy", emphasis: "balanced" },
+      { tone: "warm", density: "normal", emphasis: "data" },
+    ] as const) {
+      const html = render(
+        createElement(SlideControlsPanel, {
+          controls,
+          props: { decoration: "expressive", chrome: "none" },
+          onUpdateControls() {},
+          onUpdateProps() {},
+        }),
+      );
+      assert.equal(html.split(EDITOR_PROPERTY_ROW_CLASS).length - 1, 5);
+      assert.doesNotMatch(html, /\bw-(?:32|36)\b/);
+    }
+    const binding = StyleBindingPanel({
+      role: "title",
+      binding: { ref: "text.title", variant: "default" },
+      availableVariants: ["compact"],
+      onChangeStyleBinding() {},
+    });
+    assert.equal(
+      render(binding).split(EDITOR_PROPERTY_ROW_CLASS).length - 1,
+      3,
+    );
+  });
+
   test("SlideSettingsPanel renders background/source variants and handlers", () => {
     const updates: unknown[] = [];
     const baseSlide: SlideNode = {
@@ -617,6 +671,22 @@ describe("inspector panels render and wire controls", () => {
 
     const html = render(element);
     assert.ok(html.indexOf("Fatal") < html.indexOf("Missing asset"));
+    assert.match(html, /border-ds-danger-border bg-ds-danger-surface/);
+    assert.match(html, /border-ds-warning-border bg-ds-warning-surface/);
+    assert.match(html, /text-ds-danger-text/);
+    assert.match(html, /text-ds-warning-text/);
+    for (const badge of elements(element).filter(
+      (candidate) =>
+        candidate.type === "span" &&
+        ["fatal", "error", "warning"].includes(
+          String(candidate.props.children),
+        ),
+    )) {
+      assert.doesNotMatch(
+        String(badge.props.className),
+        /bg-ds-(?:danger|warning)-surface/,
+      );
+    }
     assert.match(render(filtered), /Missing asset/);
     assert.doesNotMatch(render(filtered), /Info/);
     assert.ok(invokeHandlers(element) >= 3);

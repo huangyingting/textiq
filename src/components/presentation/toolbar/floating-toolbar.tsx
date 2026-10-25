@@ -24,7 +24,26 @@ import {
   AlignRight,
   Bold,
   Crop,
-  Ellipsis,
+  PanelRight,
+  Blend,
+  ScanLine,
+  TableProperties,
+  Rows3,
+  Columns3,
+  Plus,
+  Minus,
+  SquareDashedTopSolid,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignCenterHorizontal,
+  AlignEndHorizontal,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
+  MoveHorizontal,
+  MoveVertical,
+  Scaling,
   FileText,
   IndentDecrease,
   IndentIncrease,
@@ -50,6 +69,11 @@ import type {
 } from "@/lib/presentation/style-schema";
 import { FloatingSurface } from "@/components/ui/floating-surface";
 import { Popover } from "@/components/ui/popover";
+import { FOCUS_RING, cx } from "@/components/ui/tokens";
+import {
+  editableFillColor,
+  fillColorPatch,
+} from "../inspector/local-style-panel";
 import {
   dispatchInlineTextCommand,
   type InlineTextCommandName,
@@ -735,13 +759,15 @@ export function routeContextToolbarHideSelection({
 
 export function routeContextToolbarSlideBackground({
   color,
+  background,
   onUpdateSlideLocalStyle,
 }: {
   color: string;
+  background?: StylePatch["fill"];
   onUpdateSlideLocalStyle: ContextToolbarProps["onUpdateSlideLocalStyle"];
 }): void {
   onUpdateSlideLocalStyle?.({
-    slide: { background: { type: "solid", color } },
+    slide: { background: fillColorPatch(background, color) },
   });
 }
 
@@ -797,6 +823,8 @@ export interface ContextToolbarProps {
   onResetImageCrop?: () => void;
   onEnterTableEdit?: () => void;
   slideBackgroundColor?: string;
+  slideBackground?: StylePatch["fill"];
+  targetKey?: string;
   onUpdateSlideLocalStyle?: (patch: StylePatch) => void;
   onInsertSlide?: () => void;
   onInsertText?: () => void;
@@ -848,6 +876,8 @@ export function ContextToolbar({
   onResetImageCrop,
   onEnterTableEdit,
   slideBackgroundColor = "#ffffff",
+  slideBackground,
+  targetKey,
   onUpdateSlideLocalStyle,
   onInsertText,
   onInsertShape,
@@ -870,6 +900,9 @@ export function ContextToolbar({
   const fromDocMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const prevPositionRef = useRef({ top: -1000, left: -1000 });
   const isMultiSelect = selectedIds.length > 1;
+  const colorTargetKey = `${targetKey ?? "slide"}:${selectedIds.join(":")}:${isInlineEditing ? "inline" : "node"}`;
+  const selectedFill =
+    selectedNode?.localStyle?.fill ?? selectedResolvedStyle?.fill;
   const slideToolInsertActions = buildSlideToolInsertActions({
     onInsertText,
     onInsertShape,
@@ -979,7 +1012,8 @@ export function ContextToolbar({
   }, [fromDocOpen]);
 
   const nodeType = selectedNode?.type;
-  const showTextGroup = isInlineEditing || nodeType === "text";
+  const showTextGroup =
+    isInlineEditing || (!isMultiSelect && nodeType === "text");
   const showArrangeGroup = !isInlineEditing && !isDecorationSelected;
   const linkCommandEnabled = isContextToolbarInlineTextCommandEnabled(
     "link",
@@ -1115,13 +1149,13 @@ export function ContextToolbar({
       role="toolbar"
       aria-label="Context toolbar"
       layer="canvas"
-      elevation="overlay"
+      elevation="raised"
       radius="md"
       closeOnClickAway={false}
       closeOnEscape={false}
       keepSelection
       clampToViewport
-      className="flex max-w-[calc(100vw-16px)] items-center gap-1 overflow-x-auto border-ds-border-subtle bg-ds-surface px-1.5 py-1 [&_svg]:h-3.5 [&_svg]:w-3.5"
+      className="flex max-w-[calc(100vw-16px)] items-center gap-1 overflow-x-auto border-0 bg-ds-surface px-1.5 py-1"
     >
       <div
         ref={toolbarRef}
@@ -1132,10 +1166,13 @@ export function ContextToolbar({
           <>
             <ContextToolbarColorInput
               label="Slide background"
-              value={slideBackgroundColor}
+              targetKey={colorTargetKey}
+              value={editableFillColor(slideBackground) ?? slideBackgroundColor}
+              disabled={slideBackground?.type === "image"}
               onChange={(color) =>
                 routeContextToolbarSlideBackground({
                   color,
+                  background: slideBackground,
                   onUpdateSlideLocalStyle,
                 })
               }
@@ -1158,7 +1195,6 @@ export function ContextToolbar({
               <Popover
                 open={fromDocOpen}
                 onClose={() => setFromDocOpen(false)}
-                portal
                 align="center"
                 trigger={
                   <ContextToolbarButton
@@ -1172,7 +1208,7 @@ export function ContextToolbar({
                     <FileText size={13} aria-hidden />
                   </ContextToolbarButton>
                 }
-                className="max-h-[60vh] min-w-56 overflow-y-auto py-1"
+                className="max-h-[60vh] min-w-56 overflow-y-auto border-0 py-1"
                 aria-label="Insert from document"
                 role="menu"
               >
@@ -1291,11 +1327,13 @@ export function ContextToolbar({
             </ContextToolbarButton>
             <ContextToolbarColorInput
               label="Text color"
-              value={textColor}
+              targetKey={colorTargetKey}
+              value={selectedNode?.localStyle?.text?.color ?? textColor}
+              resolvedValue={textColor}
               onChange={updateTextColor}
             />
             <ContextToolbarNumberInput
-              key={`font-size-${selectedNode?.id ?? "none"}-${isInlineEditing ? "inline" : "node"}`}
+              key={`font-size-${colorTargetKey}`}
               label="Font size"
               value={fontSize}
               min={4}
@@ -1307,7 +1345,6 @@ export function ContextToolbar({
               <Popover
                 open={linkCommandEnabled && linkOpen}
                 onClose={() => setLinkOpen(false)}
-                portal
                 align="center"
                 trigger={
                   <ContextToolbarButton
@@ -1318,7 +1355,7 @@ export function ContextToolbar({
                     <Link size={13} aria-hidden />
                   </ContextToolbarButton>
                 }
-                className="w-64 p-2"
+                className="w-64 border-0 p-2"
                 aria-label="Add link"
                 restoreFocusOnClose
               >
@@ -1345,13 +1382,19 @@ export function ContextToolbar({
                         onChange={(event) =>
                           setLinkDraft(event.currentTarget.value)
                         }
-                        className="rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none focus:border-ds-accent focus:ring-2 focus:ring-ds-focus-ring/20"
+                        className={cx(
+                          "rounded-ds-sm border-0 bg-ds-surface-sunken px-2 py-1 text-xs text-ds-text-primary",
+                          FOCUS_RING,
+                        )}
                       />
                     </label>
                     <button
                       type="submit"
                       disabled={!linkCommandEnabled}
-                      className="self-end rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover"
+                      className={cx(
+                        "self-end rounded-ds-sm border-0 px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover",
+                        FOCUS_RING,
+                      )}
                     >
                       Apply link
                     </button>
@@ -1363,7 +1406,10 @@ export function ContextToolbar({
                         dispatchInlineTextCommand({ command: "unlink" });
                         setLinkOpen(false);
                       }}
-                      className="self-end rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover"
+                      className={cx(
+                        "self-end rounded-ds-sm border-0 px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover",
+                        FOCUS_RING,
+                      )}
                     >
                       Remove link
                     </button>
@@ -1374,21 +1420,30 @@ export function ContextToolbar({
           </>
         ) : null}
 
-        {!isInlineEditing && selectedNode?.type === "shape" ? (
+        {!isInlineEditing &&
+        !isMultiSelect &&
+        selectedNode?.type === "shape" ? (
           <>
             {showTextGroup ? <ContextToolbarDivider /> : null}
             <ContextToolbarColorInput
               label="Fill color"
-              value={fillColor}
+              targetKey={`${colorTargetKey}:${selectedFill?.type ?? "solid"}`}
+              value={editableFillColor(selectedFill) ?? fillColor}
+              disabled={selectedFill?.type === "image"}
+              resolvedValue={fillColor}
               onChange={(color) =>
                 onUpdateSelectedLocalStyle?.({
-                  fill: { type: "solid", color },
+                  fill: fillColorPatch(selectedFill, color),
                 })
               }
             />
             <ContextToolbarColorInput
               label="Stroke color"
-              value={shapeStrokeColor}
+              targetKey={colorTargetKey}
+              value={
+                selectedNode?.localStyle?.stroke?.color ?? shapeStrokeColor
+              }
+              resolvedValue={shapeStrokeColor}
               onChange={(color) =>
                 onUpdateSelectedLocalStyle?.({
                   stroke: {
@@ -1399,6 +1454,7 @@ export function ContextToolbar({
               }
             />
             <ContextToolbarNumberInput
+              key={`stroke-width-${colorTargetKey}`}
               label="Stroke width"
               value={shapeStrokeWidth}
               min={0}
@@ -1414,6 +1470,7 @@ export function ContextToolbar({
               }
             />
             <ContextToolbarNumberInput
+              key={`opacity-${colorTargetKey}`}
               label="Opacity"
               value={Math.round(opacity * 100)}
               min={0}
@@ -1428,7 +1485,9 @@ export function ContextToolbar({
           </>
         ) : null}
 
-        {!isInlineEditing && selectedNode?.type === "image" ? (
+        {!isInlineEditing &&
+        !isMultiSelect &&
+        selectedNode?.type === "image" ? (
           <>
             <ContextToolbarButton
               label="Crop image"
@@ -1450,7 +1509,7 @@ export function ContextToolbar({
                 selectedNode.content.crop ? onResetImageCrop?.() : undefined
               }
             >
-              <RotateCcw size={13} aria-hidden />
+              <ScanLine size={16} aria-hidden />
             </ContextToolbarButton>
             <ContextToolbarSelect
               label="Image fit"
@@ -1468,6 +1527,7 @@ export function ContextToolbar({
               <option value="none">None</option>
             </ContextToolbarSelect>
             <ContextToolbarNumberInput
+              key={`opacity-${colorTargetKey}`}
               label="Opacity"
               value={Math.round(opacity * 100)}
               min={0}
@@ -1482,7 +1542,9 @@ export function ContextToolbar({
           </>
         ) : null}
 
-        {!isInlineEditing && selectedNode?.type === "visual" ? (
+        {!isInlineEditing &&
+        !isMultiSelect &&
+        selectedNode?.type === "visual" ? (
           <>
             <ContextToolbarButton
               label="Transparent background"
@@ -1494,12 +1556,14 @@ export function ContextToolbar({
                 })
               }
             >
-              BG
+              <Blend size={16} aria-hidden />
             </ContextToolbarButton>
           </>
         ) : null}
 
-        {!isInlineEditing && selectedNode?.type === "connector" ? (
+        {!isInlineEditing &&
+        !isMultiSelect &&
+        selectedNode?.type === "connector" ? (
           <>
             <ContextToolbarSelect
               label="Connector routing"
@@ -1517,7 +1581,12 @@ export function ContextToolbar({
             </ContextToolbarSelect>
             <ContextToolbarColorInput
               label="Line color"
-              value={connectorStrokeColor}
+              targetKey={colorTargetKey}
+              value={
+                selectedNode?.localStyle?.connector?.stroke?.color ??
+                connectorStrokeColor
+              }
+              resolvedValue={connectorStrokeColor}
               onChange={(color) =>
                 routeContextToolbarConnectorStrokeColor({
                   color,
@@ -1527,6 +1596,7 @@ export function ContextToolbar({
               }
             />
             <ContextToolbarNumberInput
+              key={`line-width-${colorTargetKey}`}
               label="Line width"
               value={connectorStrokeWidth}
               min={0.5}
@@ -1577,14 +1647,16 @@ export function ContextToolbar({
           </>
         ) : null}
 
-        {!isInlineEditing && selectedNode?.type === "table" ? (
+        {!isInlineEditing &&
+        !isMultiSelect &&
+        selectedNode?.type === "table" ? (
           <>
             <ContextToolbarButton
               label="Edit table cells"
               onClick={() => onEnterTableEdit?.()}
               disabled={onEnterTableEdit === undefined}
             >
-              Edit
+              <TableProperties size={16} aria-hidden />
             </ContextToolbarButton>
             <ContextToolbarButton
               label="Insert row"
@@ -1592,7 +1664,14 @@ export function ContextToolbar({
                 onUpdateSelectedContent?.(tableWithAddedRow(selectedNode))
               }
             >
-              +R
+              <span className="relative">
+                <Rows3 size={16} aria-hidden />
+                <Plus
+                  size={9}
+                  aria-hidden
+                  className="absolute -bottom-1 -right-1 bg-ds-surface-overlay"
+                />
+              </span>
             </ContextToolbarButton>
             <ContextToolbarButton
               label="Insert column"
@@ -1600,7 +1679,14 @@ export function ContextToolbar({
                 onUpdateSelectedContent?.(tableWithAddedColumn(selectedNode))
               }
             >
-              +C
+              <span className="relative">
+                <Columns3 size={16} aria-hidden />
+                <Plus
+                  size={9}
+                  aria-hidden
+                  className="absolute -bottom-1 -right-1 bg-ds-surface-overlay"
+                />
+              </span>
             </ContextToolbarButton>
             <ContextToolbarButton
               label="Delete row"
@@ -1609,7 +1695,14 @@ export function ContextToolbar({
                 onUpdateSelectedContent?.(tableWithDeletedLastRow(selectedNode))
               }
             >
-              -R
+              <span className="relative">
+                <Rows3 size={16} aria-hidden />
+                <Minus
+                  size={9}
+                  aria-hidden
+                  className="absolute -bottom-1 -right-1 bg-ds-surface-overlay"
+                />
+              </span>
             </ContextToolbarButton>
             <ContextToolbarButton
               label="Delete column"
@@ -1620,7 +1713,14 @@ export function ContextToolbar({
                 )
               }
             >
-              -C
+              <span className="relative">
+                <Columns3 size={16} aria-hidden />
+                <Minus
+                  size={9}
+                  aria-hidden
+                  className="absolute -bottom-1 -right-1 bg-ds-surface-overlay"
+                />
+              </span>
             </ContextToolbarButton>
             <ContextToolbarButton
               label="Toggle header row"
@@ -1632,7 +1732,7 @@ export function ContextToolbar({
                 })
               }
             >
-              H
+              <SquareDashedTopSolid size={16} aria-hidden />
             </ContextToolbarButton>
           </>
         ) : null}
@@ -1699,7 +1799,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  <AlignLeft size={13} aria-hidden />
+                  <AlignStartVertical size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label={currentObjectAlignCommandDescriptor("center").label}
@@ -1710,7 +1810,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  <AlignCenter size={13} aria-hidden />
+                  <AlignCenterVertical size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label={currentObjectAlignCommandDescriptor("right").label}
@@ -1721,7 +1821,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  <AlignRight size={13} aria-hidden />
+                  <AlignEndVertical size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label={currentObjectAlignCommandDescriptor("top").label}
@@ -1732,7 +1832,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  AT
+                  <AlignStartHorizontal size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label={currentObjectAlignCommandDescriptor("middle").label}
@@ -1743,7 +1843,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  AM
+                  <AlignCenterHorizontal size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label={currentObjectAlignCommandDescriptor("bottom").label}
@@ -1754,7 +1854,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  AB
+                  <AlignEndHorizontal size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label="Distribute horizontally"
@@ -1766,7 +1866,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  DH
+                  <AlignHorizontalDistributeCenter size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label="Distribute vertically"
@@ -1778,7 +1878,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  DV
+                  <AlignVerticalDistributeCenter size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label="Match width"
@@ -1789,7 +1889,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  MW
+                  <MoveHorizontal size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label="Match height"
@@ -1800,7 +1900,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  MH
+                  <MoveVertical size={16} aria-hidden />
                 </ContextToolbarButton>
                 <ContextToolbarButton
                   label="Match size"
@@ -1811,7 +1911,7 @@ export function ContextToolbar({
                     })
                   }
                 >
-                  MB
+                  <Scaling size={16} aria-hidden />
                 </ContextToolbarButton>
               </>
             ) : null}
@@ -1834,7 +1934,7 @@ export function ContextToolbar({
               label={`Open ${moreMenuLabel.replace(" menu", "")} inspector`}
               onClick={() => onOpenInspectorPanel?.(inspectorPanel)}
             >
-              <Ellipsis size={13} aria-hidden />
+              <PanelRight size={16} aria-hidden />
             </ContextToolbarButton>
           </>
         ) : null}

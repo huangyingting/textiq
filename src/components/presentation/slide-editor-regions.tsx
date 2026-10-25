@@ -1,5 +1,4 @@
 export {
-  FocusTrapped,
   SlideEditorAddSlideDialog,
   SlideEditorDiagnosticsReviewDialog,
   SlideEditorInspectorRegion,

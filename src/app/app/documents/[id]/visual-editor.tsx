@@ -699,7 +699,7 @@ export function VisualEditor({
           onKeyDown={onInputKeyDown}
           onBlur={() => setEditingId(null)}
           onPointerDown={(event) => event.stopPropagation()}
-          className="h-full w-full border-0 bg-transparent p-0 leading-none caret-current outline-none"
+          className="ds-control h-full w-full border-0 bg-transparent p-0 leading-none caret-current outline-none"
           style={{
             color: node.textColor ?? visual.style.nodeText,
             fontSize: visual.style.fontSize,
@@ -806,7 +806,7 @@ export function VisualEditor({
               onChange(setEdgeLabel(visual, edge.id, event.target.value))
             }
             onKeyDown={onEdgeInputKeyDown}
-            className="h-6 min-w-0 flex-1 rounded-md border border-ds-border-strong bg-ds-surface-raised px-2 text-xs text-ds-text-primary outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1"
+            className="ds-control h-6 min-w-0 flex-1 rounded-md border-0 bg-ds-surface-sunken px-2 text-xs text-ds-text-primary outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1"
           />
           <Tooltip label="Flip direction" side="bottom">
             <button
@@ -818,7 +818,7 @@ export function VisualEditor({
                   ? onCommand({ op: "visual.flip_edge", edgeId: edge.id })
                   : onChange(flipEdge(visual, edge.id))
               }
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-ds-border-subtle text-ds-text-secondary transition hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1"
+              className="ds-control flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-ds-border-subtle text-ds-text-secondary transition hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-1"
             >
               <FlipHorizontal2 aria-hidden="true" className="h-3.5 w-3.5" />
             </button>

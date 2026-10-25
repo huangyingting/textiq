@@ -291,19 +291,22 @@ function ColorField({
   color,
   onChange,
   layer,
+  targetKey,
 }: {
   label: string;
   color: string;
   onChange: (value: string) => void;
   layer: UILayer;
+  targetKey: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ds-text-primary,#18181b)]">
       <span className="text-[var(--ds-text-muted,#6f7d83)]">{label}</span>
       <ColorPicker
+        targetKey={targetKey}
         color={color}
         aria-label={label}
-        onChange={onChange}
+        onCommit={onChange}
         layer={layer}
       />
     </div>
@@ -315,18 +318,21 @@ function CompactColorField({
   color,
   onChange,
   layer,
+  targetKey,
 }: {
   label: string;
   color: string;
   onChange: (value: string) => void;
   layer: UILayer;
+  targetKey: string;
 }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-1">
       <ColorPicker
+        targetKey={targetKey}
         color={color}
         aria-label={label}
-        onChange={onChange}
+        onCommit={onChange}
         size="sm"
         layer={layer}
       />
@@ -960,6 +966,7 @@ export function VisualContextPopover({
           <div className="space-y-1.5 rounded-[var(--ds-radius-md,10px)] bg-[var(--ds-surface-raised,#f4f4f5)] px-2 py-1.5">
             <div className="grid grid-cols-3 gap-2">
               <CompactColorField
+                targetKey={nextSelectionContextKey}
                 label="Fill"
                 color={selectedNode.color ?? style.nodeFill}
                 layer={nestedPickerLayer}
@@ -976,6 +983,7 @@ export function VisualContextPopover({
                 }
               />
               <CompactColorField
+                targetKey={nextSelectionContextKey}
                 label="Stroke"
                 color={selectedNode.stroke ?? style.nodeStroke}
                 layer={nestedPickerLayer}
@@ -992,6 +1000,7 @@ export function VisualContextPopover({
                 }
               />
               <CompactColorField
+                targetKey={nextSelectionContextKey}
                 label="Text"
                 color={selectedNode.textColor ?? style.nodeText}
                 layer={nestedPickerLayer}
@@ -1189,6 +1198,7 @@ export function VisualContextPopover({
           {customizeOpen ? (
             <div className="mt-2 space-y-2">
               <ColorField
+                targetKey={nextSelectionContextKey}
                 label="Background"
                 color={style.background}
                 layer={nestedPickerLayer}
@@ -1200,6 +1210,7 @@ export function VisualContextPopover({
                 }
               />
               <ColorField
+                targetKey={nextSelectionContextKey}
                 label="Node fill"
                 color={style.nodeFill}
                 layer={nestedPickerLayer}
@@ -1211,6 +1222,7 @@ export function VisualContextPopover({
                 }
               />
               <ColorField
+                targetKey={nextSelectionContextKey}
                 label="Node stroke"
                 color={style.nodeStroke}
                 layer={nestedPickerLayer}
@@ -1222,6 +1234,7 @@ export function VisualContextPopover({
                 }
               />
               <ColorField
+                targetKey={nextSelectionContextKey}
                 label="Text"
                 color={style.nodeText}
                 layer={nestedPickerLayer}
@@ -1233,6 +1246,7 @@ export function VisualContextPopover({
                 }
               />
               <ColorField
+                targetKey={nextSelectionContextKey}
                 label="Edge"
                 color={style.edgeColor}
                 layer={nestedPickerLayer}

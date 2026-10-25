@@ -28,6 +28,8 @@ import {
   solidFillColor,
   strokeColor,
   tableFillColor,
+  editableFillColor,
+  fillColorPatch,
 } from "./local-style-panel";
 import {
   parseFiniteNumberInput,
@@ -46,6 +48,7 @@ import {
 } from "./slide-settings-panel";
 import { sourceStatus, sourceWithPatch } from "./node-source-panel";
 import { flattenLayers, layerLabel } from "./layers-panel";
+import { buildSlide } from "@/test/builders/presentation-deck";
 
 const table: TableContent = {
   columns: [
@@ -57,6 +60,89 @@ const table: TableContent = {
     { id: "r2", cells: [{ text: "NRR" }, { text: "118%" }] },
   ],
 };
+
+test("slide gradient color slots preserve authoritative stops, binding identity and middle geometry", () => {
+  const background = {
+    type: "linearGradient",
+    angle: 37,
+    from: "#000000",
+    to: "#ffffff",
+    stops: [
+      { offsetPct: 8, color: { token: "color.accent" } },
+      { offsetPct: 42, color: "#8899aa" },
+      { offsetPct: 91, color: "#112233" },
+    ],
+  } as const;
+  const slide = buildSlide("content", [], {
+    localStyle: {
+      slide: { background: { ...background, stops: [...background.stops] } },
+    },
+  });
+  assert.deepEqual(slideBackgroundColor(slide), { token: "color.accent" });
+  assert.equal(slideBackgroundSecondaryColor(slide), "#112233");
+  assert.deepEqual(
+    slideBackgroundColorPatch(slide, "#abcdef").slide?.background,
+    {
+      ...background,
+      from: "#abcdef",
+      stops: [
+        { offsetPct: 8, color: "#abcdef" },
+        background.stops[1],
+        background.stops[2],
+      ],
+    },
+  );
+  assert.deepEqual(
+    slideBackgroundSecondaryColorPatch(slide, "#123456").slide?.background,
+    {
+      ...background,
+      to: "#123456",
+      stops: [
+        background.stops[0],
+        background.stops[1],
+        { offsetPct: 91, color: "#123456" },
+      ],
+    },
+  );
+});
+
+test("color edits preserve gradient geometry, other stops, pattern settings and bindings", () => {
+  const fill: StylePatch["fill"] = {
+    type: "linearGradient",
+    angle: 32,
+    from: { token: "color.accent" },
+    to: "#ffffff",
+    stops: [
+      { offsetPct: 8, color: { token: "color.accent" } },
+      { offsetPct: 90, color: "#ffffff" },
+    ],
+  };
+  assert.deepEqual(editableFillColor(fill), { token: "color.accent" });
+  assert.deepEqual(fillColorPatch(fill, "#abcdef"), {
+    ...fill,
+    from: "#abcdef",
+    stops: [{ offsetPct: 8, color: "#abcdef" }, fill.stops?.[1]],
+  });
+  const pattern = {
+    type: "pattern",
+    kind: "dots",
+    spacingPct: 8,
+    color: "#123456",
+    background: "#ffffff",
+  } as const;
+  assert.deepEqual(fillColorPatch(pattern, "#abcdef"), {
+    ...pattern,
+    color: "#abcdef",
+  });
+  assert.equal(
+    fillColorPatch({ type: "image", assetId: "image" }, "#abcdef"),
+    undefined,
+  );
+  assert.equal(
+    editableFillColor({ type: "image", assetId: "image" }),
+    undefined,
+  );
+});
 
 describe("inspector panel pure helpers", () => {
   test("converts text content to and from textarea values", () => {

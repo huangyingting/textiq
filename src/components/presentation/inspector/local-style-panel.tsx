@@ -1,10 +1,28 @@
 "use client";
 
+import {
+  EDITOR_PROPERTY_ROW_CLASS,
+  EDITOR_FIELD_GRID_CLASS,
+  EDITOR_FIELD_STACK_CLASS,
+  EditorColorField,
+  EditorNumberInput,
+  EditorRangeField,
+  editorActionClass,
+  editorControlClass,
+} from "./editor-primitives";
+
 import type { JSX } from "react";
+import {
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Italic,
+  Underline,
+} from "lucide-react";
 
 import type { SlideChildNode } from "@/lib/presentation/schema";
 import type { StyleObject, StylePatch } from "@/lib/presentation/style-schema";
-import { FOCUS_RING } from "@/components/ui/tokens";
+
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import {
   matchSlideFont,
@@ -19,11 +37,11 @@ const TEXT_WEIGHT_OPTIONS: readonly SelectMenuOption[] = [
   { value: "700", label: "Bold" },
 ];
 
-const TEXT_ALIGN_OPTIONS: readonly SelectMenuOption[] = [
-  { value: "left", label: "Left" },
-  { value: "center", label: "Center" },
-  { value: "right", label: "Right" },
-];
+const TEXT_ALIGN_OPTIONS = [
+  { value: "left", label: "Align left", icon: AlignLeft },
+  { value: "center", label: "Align center", icon: AlignCenter },
+  { value: "right", label: "Align right", icon: AlignRight },
+] as const;
 
 const CONNECTOR_DASH_OPTIONS: readonly SelectMenuOption[] = [
   { value: "solid", label: "Solid" },
@@ -48,7 +66,8 @@ const FONT_FAMILY_OPTIONS: readonly SelectMenuOption[] = [
   { value: "", label: "Theme default", disabled: true },
   ...SLIDE_FONT_OPTIONS.map((font) => ({
     value: font.id,
-    label: <span style={{ fontFamily: font.value }}>{font.label}</span>,
+    textValue: font.label,
+    label: font.label,
   })),
 ];
 import {
@@ -180,6 +199,65 @@ export function tableFillColor(
     : fallback;
 }
 
+export function editableFillColor(fill: StylePatch["fill"]) {
+  switch (fill?.type) {
+    case "solid":
+    case "pattern":
+      return fill.color;
+    case "linearGradient":
+      return fill.stops?.[0]?.color ?? fill.from;
+    case "radialGradient":
+      return fill.stops?.[0]?.color ?? fill.inner;
+    case "conicGradient":
+    case "repeatingLinearGradient":
+      return fill.stops?.[0]?.color;
+    default:
+      return undefined;
+  }
+}
+
+export function fillColorPatch(
+  fill: StylePatch["fill"],
+  color: string,
+): StylePatch["fill"] {
+  const stops =
+    fill && "stops" in fill && fill.stops?.length
+      ? {
+          stops: fill.stops.map((stop, index) =>
+            index === 0 ? { ...stop, color } : stop,
+          ),
+        }
+      : {};
+  switch (fill?.type) {
+    case "image":
+      return undefined;
+    case "pattern":
+      return { ...fill, color };
+    case "linearGradient":
+      return { ...fill, from: color, ...stops };
+    case "radialGradient":
+      return { ...fill, inner: color, ...stops };
+    case "conicGradient":
+    case "repeatingLinearGradient":
+      return fill.stops?.length ? { ...fill, ...stops } : undefined;
+    default:
+      return { ...fill, type: "solid", color };
+  }
+}
+
+function fillColorReadOnly(fill: StylePatch["fill"]) {
+  return (
+    fill?.type === "image" ||
+    ((fill?.type === "conicGradient" ||
+      fill?.type === "repeatingLinearGradient") &&
+      !fill.stops?.length)
+  );
+}
+
+function fillColorTarget(owner: string, fill: StylePatch["fill"]) {
+  return `${owner}:${fill?.type ?? "solid"}:${fill && "stops" in fill ? (fill.stops?.[0]?.offsetPct ?? "") : ""}`;
+}
+
 export function LocalStylePanel({
   node,
   resolvedStyle,
@@ -217,6 +295,10 @@ export function LocalStylePanel({
   const canEditConnector = node.type === "connector";
   const canEditVisual = node.type === "visual";
   const canEditTable = node.type === "table";
+  const fill = node.localStyle?.fill ?? resolvedStyle?.fill;
+  const fillValue = editableFillColor(fill);
+  const resolvedFillValue = editableFillColor(resolvedStyle?.fill);
+  const fillReadOnly = fillColorReadOnly(fill);
   const connectorDash =
     resolvedStyle?.connector?.stroke?.dash ??
     node.localStyle?.connector?.stroke?.dash;
@@ -229,6 +311,13 @@ export function LocalStylePanel({
     resolvedStyle?.table?.headerFill,
     tableFillColor(node.localStyle?.table?.headerFill, "#f8fafc"),
   );
+  const headerFill =
+    node.localStyle?.table?.headerFill ?? resolvedStyle?.table?.headerFill;
+  const rowFill =
+    node.localStyle?.table?.rowFill ?? resolvedStyle?.table?.rowFill;
+  const alternateFill =
+    node.localStyle?.table?.alternateRowFill ??
+    resolvedStyle?.table?.alternateRowFill;
   const tableRowFillColor = tableFillColor(
     resolvedStyle?.table?.rowFill,
     tableFillColor(node.localStyle?.table?.rowFill, "#ffffff"),
@@ -239,74 +328,53 @@ export function LocalStylePanel({
   );
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
-      <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-        Local Style
-      </h4>
+    <section
+      aria-label="Local Style"
+      className="flex flex-col gap-2 px-2.5 pb-1.5"
+    >
       {canEditText ? (
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-              Text color
-              <input
-                type="color"
-                value={textColor}
-                onChange={(event) =>
-                  onUpdateLocalStyle({
-                    text: { color: event.currentTarget.value },
-                  })
-                }
-                className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div
+          role="group"
+          aria-label="Typography"
+          className="flex flex-col gap-1.5 border-b border-ds-border-subtle pb-1.5"
+        >
+          <div className={EDITOR_PROPERTY_ROW_CLASS}>
+            <span>Font family</span>
+            <SelectMenu
+              aria-label="Font family"
+              variant="flat"
+              value={selectedFontId}
+              options={FONT_FAMILY_OPTIONS}
+              buttonClassName={selectedFont ? undefined : "text-ds-text-muted"}
+              onChange={(next) => {
+                const cssStack = slideFontCssStack(next);
+                if (!cssStack) return;
+                onUpdateLocalStyle({ text: { fontFamily: cssStack } });
+              }}
+            />
+          </div>
+          <div className={EDITOR_FIELD_GRID_CLASS}>
+            <label className={EDITOR_FIELD_STACK_CLASS}>
               Font size
-              <input
-                type="number"
+              <EditorNumberInput
+                key={node.id}
                 value={fontSize}
                 min={4}
                 max={160}
                 step={1}
-                onChange={(event) => {
-                  const parsed = parseFiniteNumberInput(
-                    event.currentTarget.value,
-                  );
-                  const fontSize =
-                    parsed === undefined
-                      ? undefined
-                      : sanitizeBoundedNumber(parsed, 4, 160);
-                  if (fontSize === undefined) return;
+                onValueChange={(fontSize) => {
                   onUpdateLocalStyle({
                     text: { fontSizePt: fontSize },
                   });
                 }}
-                className={`h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+                className="h-7"
               />
             </label>
-            <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-              Font family
-              <SelectMenu
-                aria-label="Font family"
-                variant="field"
-                value={selectedFontId}
-                options={FONT_FAMILY_OPTIONS}
-                buttonClassName={
-                  selectedFont ? undefined : "text-ds-text-muted"
-                }
-                onChange={(next) => {
-                  const cssStack = slideFontCssStack(next);
-                  if (!cssStack) return;
-                  onUpdateLocalStyle({
-                    text: { fontFamily: cssStack },
-                  });
-                }}
-              />
-            </div>
-            <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+            <div className={EDITOR_FIELD_STACK_CLASS}>
               Weight
               <SelectMenu
                 aria-label="Weight"
-                variant="field"
+                variant="flat"
                 value={String(textWeight ?? 400)}
                 options={TEXT_WEIGHT_OPTIONS}
                 onChange={(next) => {
@@ -320,108 +388,136 @@ export function LocalStylePanel({
                 }}
               />
             </div>
-            <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-              Align
-              <SelectMenu
-                aria-label="Align"
-                variant="field"
-                value={textAlign ?? "left"}
-                options={TEXT_ALIGN_OPTIONS}
-                onChange={(next) =>
-                  onUpdateLocalStyle({
-                    text: {
-                      align: next as "left" | "center" | "right",
-                    },
-                  })
-                }
-              />
+          </div>
+          <div className="flex min-h-7 items-center gap-1">
+            <div
+              role="group"
+              aria-label="Text alignment"
+              className="grid flex-1 grid-cols-3 gap-1"
+            >
+              {TEXT_ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={(textAlign ?? "left") === value}
+                  onClick={() => onUpdateLocalStyle({ text: { align: value } })}
+                  className={editorActionClass(
+                    `flex h-7 items-center justify-center ${(textAlign ?? "left") === value ? "bg-ds-state-active text-ds-text-primary" : ""}`,
+                  )}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                </button>
+              ))}
             </div>
-          </div>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Line height
-            <input
-              type="range"
-              value={lineHeight}
-              min={0.8}
-              max={2}
-              step={0.05}
-              onChange={(event) => {
-                const parsed = parseFiniteNumberInput(
-                  event.currentTarget.value,
-                );
-                const lineHeight =
-                  parsed === undefined
-                    ? undefined
-                    : sanitizeBoundedNumber(parsed, 0.8, 2);
-                if (lineHeight === undefined) return;
-                onUpdateLocalStyle({
-                  text: { lineHeight },
-                });
-              }}
+            <span
+              aria-hidden="true"
+              className="mx-1 h-4 w-px bg-ds-border-subtle"
             />
-          </label>
-          <div className="flex gap-4 text-xs text-ds-text-secondary">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={textItalic === true}
-                onChange={(event) =>
-                  onUpdateLocalStyle({
-                    text: { italic: event.currentTarget.checked },
-                  })
-                }
-              />
-              Italic
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={textUnderline === true}
-                onChange={(event) =>
-                  onUpdateLocalStyle({
-                    text: { underline: event.currentTarget.checked },
-                  })
-                }
-              />
-              Underline
-            </label>
+            <button
+              type="button"
+              aria-label="Italic"
+              title="Italic"
+              aria-pressed={textItalic === true}
+              onClick={() =>
+                onUpdateLocalStyle({ text: { italic: !textItalic } })
+              }
+              className={editorActionClass(
+                `flex h-7 w-8 items-center justify-center ${textItalic ? "bg-ds-state-active" : ""}`,
+              )}
+            >
+              <Italic size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Underline"
+              title="Underline"
+              aria-pressed={textUnderline === true}
+              onClick={() =>
+                onUpdateLocalStyle({ text: { underline: !textUnderline } })
+              }
+              className={editorActionClass(
+                `flex h-7 w-8 items-center justify-center ${textUnderline ? "bg-ds-state-active" : ""}`,
+              )}
+            >
+              <Underline size={14} aria-hidden="true" />
+            </button>
           </div>
+          <EditorRangeField
+            label="Line height"
+            value={lineHeight}
+            min={0.8}
+            max={2}
+            step={0.05}
+            display={(value) => value.toFixed(2)}
+            onChange={(value) => {
+              const next = sanitizeBoundedNumber(value, 0.8, 2);
+              if (next === undefined) return;
+              onUpdateLocalStyle({ text: { lineHeight: next } });
+            }}
+          />
+          <EditorColorField
+            targetKey={node.id}
+            label="Text color"
+            value={node.localStyle?.text?.color ?? textColor}
+            resolvedValue={
+              typeof resolvedStyle?.text?.color === "string"
+                ? resolvedStyle.text.color
+                : undefined
+            }
+            onChange={(color) => onUpdateLocalStyle({ text: { color } })}
+          />
         </div>
       ) : null}
       {canEditFill ? (
-        <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-          Fill color
-          <input
-            type="color"
-            value={solidFillColor(node.localStyle, resolvedStyle)}
-            onChange={(event) =>
-              onUpdateLocalStyle({
-                fill: { type: "solid", color: event.currentTarget.value },
-              })
-            }
-            className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-          />
-        </label>
+        <EditorColorField
+          targetKey={fillColorTarget(node.id, fill)}
+          label="Fill color"
+          value={
+            fillValue ??
+            (fillReadOnly ? "" : solidFillColor(node.localStyle, resolvedStyle))
+          }
+          resolvedValue={
+            typeof resolvedFillValue === "string"
+              ? resolvedFillValue
+              : undefined
+          }
+          valueLabel={
+            fillReadOnly
+              ? fill?.type === "image"
+                ? "Image fill"
+                : "No color stop"
+              : undefined
+          }
+          disabled={fillReadOnly}
+          onChange={(color) =>
+            onUpdateLocalStyle({ fill: fillColorPatch(fill, color) })
+          }
+        />
       ) : null}
       {canEditStroke ? (
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Stroke color
-            <input
-              type="color"
-              value={currentStrokeColor}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  stroke: {
-                    color: event.currentTarget.value,
-                    widthPt: shapeStrokeWidth,
-                  },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className="flex flex-col gap-1.5">
+          <EditorColorField
+            targetKey={node.id}
+            label="Stroke color"
+            value={node.localStyle?.stroke?.color ?? currentStrokeColor}
+            resolvedValue={
+              typeof resolvedStyle?.stroke?.color === "string"
+                ? resolvedStyle.stroke.color
+                : undefined
+            }
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                stroke: {
+                  ...node.localStyle?.stroke,
+                  color,
+                  widthPt: shapeStrokeWidth,
+                },
+              })
+            }
+          />
+          <label className={EDITOR_PROPERTY_ROW_CLASS}>
             Stroke width
             <input
               type="number"
@@ -440,38 +536,45 @@ export function LocalStylePanel({
                 if (widthPt === undefined) return;
                 onUpdateLocalStyle({
                   stroke: {
-                    color: currentStrokeColor,
+                    color: node.localStyle?.stroke?.color ?? currentStrokeColor,
                     widthPt,
                   },
                 });
               }}
-              className={`h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("h-7")}
             />
           </label>
         </div>
       ) : null}
       {canEditConnector ? (
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Line color
-            <input
-              type="color"
-              value={currentConnectorStrokeColor}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  connector: {
-                    ...node.localStyle?.connector,
-                    stroke: {
-                      color: event.currentTarget.value,
-                      widthPt: connectorWidth,
-                    },
+        <div className={EDITOR_FIELD_GRID_CLASS}>
+          <EditorColorField
+            targetKey={node.id}
+            label="Line color"
+            className="col-span-2"
+            value={
+              node.localStyle?.connector?.stroke?.color ??
+              currentConnectorStrokeColor
+            }
+            resolvedValue={
+              typeof resolvedStyle?.connector?.stroke?.color === "string"
+                ? resolvedStyle.connector.stroke.color
+                : undefined
+            }
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                connector: {
+                  ...node.localStyle?.connector,
+                  stroke: {
+                    ...node.localStyle?.connector?.stroke,
+                    color,
+                    widthPt: connectorWidth,
                   },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+                },
+              })
+            }
+          />
+          <label className={EDITOR_FIELD_STACK_CLASS}>
             Line width
             <input
               type="number"
@@ -492,20 +595,23 @@ export function LocalStylePanel({
                   connector: {
                     ...node.localStyle?.connector,
                     stroke: {
-                      color: currentConnectorStrokeColor,
+                      ...node.localStyle?.connector?.stroke,
+                      color:
+                        node.localStyle?.connector?.stroke?.color ??
+                        currentConnectorStrokeColor,
                       widthPt,
                     },
                   },
                 });
               }}
-              className={`h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("h-7")}
             />
           </label>
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             Dash
             <SelectMenu
               aria-label="Dash"
-              variant="field"
+              variant="flat"
               value={connectorDash ?? "solid"}
               options={CONNECTOR_DASH_OPTIONS}
               onChange={(next) =>
@@ -522,11 +628,11 @@ export function LocalStylePanel({
               }
             />
           </div>
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             Start arrow
             <SelectMenu
               aria-label="Start arrow"
-              variant="field"
+              variant="flat"
               value={connectorStartArrow ?? "none"}
               options={CONNECTOR_ARROW_OPTIONS}
               onChange={(next) =>
@@ -539,11 +645,11 @@ export function LocalStylePanel({
               }
             />
           </div>
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             End arrow
             <SelectMenu
               aria-label="End arrow"
-              variant="field"
+              variant="flat"
               value={connectorEndArrow ?? "arrow"}
               options={CONNECTOR_ARROW_OPTIONS}
               onChange={(next) =>
@@ -559,12 +665,12 @@ export function LocalStylePanel({
         </div>
       ) : null}
       {canEditVisual ? (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+        <div className={EDITOR_FIELD_GRID_CLASS}>
+          <div className={EDITOR_FIELD_STACK_CLASS}>
             Visual theme
             <SelectMenu
               aria-label="Visual theme"
-              variant="field"
+              variant="flat"
               value={node.localStyle?.visual?.styleThemeId ?? "default"}
               options={VISUAL_THEME_OPTIONS}
               onChange={(next) =>
@@ -591,128 +697,132 @@ export function LocalStylePanel({
           </label>
           {(["primary", "secondary", "accent", "muted"] as const).map(
             (channel) => (
-              <label
+              <EditorColorField
+                targetKey={node.id}
                 key={channel}
-                className="flex flex-col gap-1 text-xs text-ds-text-secondary"
-              >
-                {channel} color
-                <input
-                  type="color"
-                  value={
-                    typeof node.localStyle?.visual?.channelColors?.[channel] ===
-                    "string"
-                      ? (node.localStyle.visual.channelColors[
-                          channel
-                        ] as string)
-                      : channel === "primary"
-                        ? "#2563eb"
-                        : channel === "secondary"
-                          ? "#64748b"
-                          : channel === "accent"
-                            ? "#f59e0b"
-                            : "#94a3b8"
-                  }
-                  onChange={(event) =>
-                    onUpdateLocalStyle({
-                      visual: {
-                        ...node.localStyle?.visual,
-                        channelColors: {
-                          ...node.localStyle?.visual?.channelColors,
-                          [channel]: event.currentTarget.value,
-                        },
+                label={`${channel} color`}
+                className="col-span-2"
+                value={
+                  node.localStyle?.visual?.channelColors?.[channel] ??
+                  (channel === "primary"
+                    ? "#2563eb"
+                    : channel === "secondary"
+                      ? "#64748b"
+                      : channel === "accent"
+                        ? "#f59e0b"
+                        : "#94a3b8")
+                }
+                onChange={(color) =>
+                  onUpdateLocalStyle({
+                    visual: {
+                      ...node.localStyle?.visual,
+                      channelColors: {
+                        ...node.localStyle?.visual?.channelColors,
+                        [channel]: color,
                       },
-                    })
-                  }
-                  className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-                />
-              </label>
+                    },
+                  })
+                }
+              />
             ),
           )}
         </div>
       ) : null}
       {canEditTable ? (
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Header fill
-            <input
-              type="color"
-              value={tableHeaderFillColor}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  table: {
-                    ...node.localStyle?.table,
-                    headerFill: {
-                      type: "solid",
-                      color: event.currentTarget.value,
-                    },
+        <div className={EDITOR_FIELD_GRID_CLASS}>
+          <EditorColorField
+            targetKey={fillColorTarget(node.id, headerFill)}
+            label="Header fill"
+            className="col-span-2"
+            value={
+              editableFillColor(headerFill) ??
+              (fillColorReadOnly(headerFill) ? "" : tableHeaderFillColor)
+            }
+            valueLabel={
+              fillColorReadOnly(headerFill)
+                ? headerFill?.type === "image"
+                  ? "Image fill"
+                  : "No color stop"
+                : undefined
+            }
+            disabled={fillColorReadOnly(headerFill)}
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                table: {
+                  ...node.localStyle?.table,
+                  headerFill: fillColorPatch(headerFill, color),
+                },
+              })
+            }
+          />
+          <EditorColorField
+            targetKey={fillColorTarget(node.id, rowFill)}
+            label="Row fill"
+            className="col-span-2"
+            value={
+              editableFillColor(rowFill) ??
+              (fillColorReadOnly(rowFill) ? "" : tableRowFillColor)
+            }
+            valueLabel={
+              fillColorReadOnly(rowFill)
+                ? rowFill?.type === "image"
+                  ? "Image fill"
+                  : "No color stop"
+                : undefined
+            }
+            disabled={fillColorReadOnly(rowFill)}
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                table: {
+                  ...node.localStyle?.table,
+                  rowFill: fillColorPatch(rowFill, color),
+                },
+              })
+            }
+          />
+          <EditorColorField
+            targetKey={fillColorTarget(node.id, alternateFill)}
+            label="Alternate fill"
+            className="col-span-2"
+            value={
+              editableFillColor(alternateFill) ??
+              (fillColorReadOnly(alternateFill) ? "" : tableAlternateFillColor)
+            }
+            valueLabel={
+              fillColorReadOnly(alternateFill)
+                ? alternateFill?.type === "image"
+                  ? "Image fill"
+                  : "No color stop"
+                : undefined
+            }
+            disabled={fillColorReadOnly(alternateFill)}
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                table: {
+                  ...node.localStyle?.table,
+                  alternateRowFill: fillColorPatch(alternateFill, color),
+                },
+              })
+            }
+          />
+          <EditorColorField
+            targetKey={node.id}
+            label="Border color"
+            className="col-span-2"
+            value={node.localStyle?.table?.border?.color ?? "#cbd5e1"}
+            onChange={(color) =>
+              onUpdateLocalStyle({
+                table: {
+                  ...node.localStyle?.table,
+                  border: {
+                    color,
+                    widthPt: node.localStyle?.table?.border?.widthPt ?? 1,
                   },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Row fill
-            <input
-              type="color"
-              value={tableRowFillColor}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  table: {
-                    ...node.localStyle?.table,
-                    rowFill: {
-                      type: "solid",
-                      color: event.currentTarget.value,
-                    },
-                  },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Alternate fill
-            <input
-              type="color"
-              value={tableAlternateFillColor}
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  table: {
-                    ...node.localStyle?.table,
-                    alternateRowFill: {
-                      type: "solid",
-                      color: event.currentTarget.value,
-                    },
-                  },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Border color
-            <input
-              type="color"
-              value={
-                typeof node.localStyle?.table?.border?.color === "string"
-                  ? node.localStyle.table.border.color
-                  : "#cbd5e1"
-              }
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  table: {
-                    ...node.localStyle?.table,
-                    border: {
-                      color: event.currentTarget.value,
-                      widthPt: node.localStyle?.table?.border?.widthPt ?? 1,
-                    },
-                  },
-                })
-              }
-              className={`h-8 w-full rounded-ds-md border border-ds-border-subtle bg-ds-surface ${FOCUS_RING}`}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+                },
+              })
+            }
+          />
+          <label className={EDITOR_FIELD_STACK_CLASS}>
             Border width
             <input
               type="number"
@@ -743,10 +853,10 @@ export function LocalStylePanel({
                   },
                 });
               }}
-              className={`h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("h-7")}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+          <label className={EDITOR_FIELD_STACK_CLASS}>
             Cell padding
             <input
               type="number"
@@ -775,35 +885,24 @@ export function LocalStylePanel({
                   },
                 });
               }}
-              className={`h-8 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+              className={editorControlClass("h-7")}
             />
           </label>
         </div>
       ) : null}
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-        <span className="flex items-center justify-between gap-2">
-          <span>Opacity</span>
-          <span className="text-ds-text-muted">
-            {Math.round(opacity * 100)}%
-          </span>
-        </span>
-        <input
-          type="range"
-          value={opacity}
-          min={0}
-          max={1}
-          step={0.05}
-          onChange={(event) => {
-            const parsed = parseFiniteNumberInput(event.currentTarget.value);
-            const nextOpacity =
-              parsed === undefined
-                ? undefined
-                : sanitizeBoundedNumber(parsed, 0, 1);
-            if (nextOpacity === undefined) return;
-            onUpdateLocalStyle({ opacity: nextOpacity });
-          }}
-        />
-      </label>
+      <EditorRangeField
+        label="Opacity"
+        value={opacity}
+        min={0}
+        max={1}
+        step={0.05}
+        display={(value) => `${Math.round(value * 100)}%`}
+        onChange={(value) => {
+          const nextOpacity = sanitizeBoundedNumber(value, 0, 1);
+          if (nextOpacity === undefined) return;
+          onUpdateLocalStyle({ opacity: nextOpacity });
+        }}
+      />
     </section>
   );
 }

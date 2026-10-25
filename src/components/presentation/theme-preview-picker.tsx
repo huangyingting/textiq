@@ -226,7 +226,6 @@ export function ThemePreviewPicker({
       open={open}
       onClose={closePicker}
       aria-label="Theme picker"
-      portal
       align="start"
       className="w-[min(460px,calc(100vw-1rem))] overflow-hidden p-0"
       initialFocusRef={searchInputRef}

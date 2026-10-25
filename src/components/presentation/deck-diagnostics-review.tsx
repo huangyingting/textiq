@@ -1,10 +1,7 @@
 "use client";
 
-import type {
-  JSX,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-} from "react";
+import type { JSX } from "react";
+import { Dialog, DialogBody, DialogHeader } from "@/components/ui/dialog";
 
 import type {
   DiagnosticAction,
@@ -20,10 +17,10 @@ import { diagnosticActionDescriptor } from "@/lib/presentation/review-action-des
 import { FOCUS_RING, cx } from "@/components/ui/tokens";
 
 const SEVERITY_STYLES: Record<string, string> = {
-  fatal: "bg-ds-status-error-fill text-ds-status-error-text",
-  error: "bg-ds-status-error-fill text-ds-status-error-text",
-  warning: "bg-ds-status-warning-fill text-ds-status-warning-text",
-  info: "bg-ds-surface-2 text-ds-text-secondary",
+  fatal: "bg-ds-danger-surface text-ds-danger-text",
+  error: "bg-ds-danger-surface text-ds-danger-text",
+  warning: "bg-ds-warning-surface text-ds-warning-text",
+  info: "bg-ds-surface-sunken text-ds-text-secondary",
 };
 
 export interface DeckDiagnosticsReviewProps {
@@ -63,34 +60,18 @@ export function DeckDiagnosticsReview({
 }: DeckDiagnosticsReviewProps): JSX.Element {
   const groups = groupDiagnostics(diagnostics);
   const count = diagnostics.length;
-  const handleBackdropClick = (
-    event: ReactMouseEvent<HTMLDivElement>,
-  ): void => {
-    if (event.target !== event.currentTarget) return;
-    onClose();
-  };
-  const handleDialogKeyDown = (
-    event: ReactKeyboardEvent<HTMLElement>,
-  ): void => {
-    if (event.key !== "Escape") return;
-    event.stopPropagation();
-    onClose();
-  };
-
   return (
-    <div
-      className="absolute inset-0 z-modal flex items-center justify-center bg-black/30 p-4"
-      onClick={handleBackdropClick}
+    <Dialog
+      open
+      onClose={onClose}
+      aria-label="Deck diagnostics review"
+      size="review"
     >
       <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Deck diagnostics review"
         data-deck-diagnostics-review="true"
-        onKeyDown={handleDialogKeyDown}
-        className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-ds-lg border border-ds-border-subtle bg-ds-surface shadow-ds-overlay"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-ds-border-subtle px-4 py-3">
+        <DialogHeader>
           <div>
             <h2 className="text-sm font-semibold text-ds-text-primary">
               Diagnostics review
@@ -111,9 +92,9 @@ export function DeckDiagnosticsReview({
           >
             Close
           </button>
-        </header>
+        </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <DialogBody>
           {groups.length === 0 ? (
             <p className="rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-3 py-4 text-sm text-ds-text-secondary">
               This deck has no validation, render, asset, theme, source, or
@@ -225,8 +206,8 @@ export function DeckDiagnosticsReview({
               ))}
             </div>
           )}
-        </div>
+        </DialogBody>
       </section>
-    </div>
+    </Dialog>
   );
 }

@@ -284,7 +284,7 @@ export function Filmstrip({
                 tabIndex={collapsed ? -1 : 0}
                 onClick={onInsertSlide}
                 className={cx(
-                  "flex h-full w-full items-center justify-center gap-1 rounded-ds-sm border border-dashed border-ds-border-subtle text-ds-text-muted transition-colors hover:border-ds-border hover:text-ds-text-primary disabled:pointer-events-none",
+                  "flex h-full w-full items-center justify-center gap-1 rounded-ds-sm border border-dashed border-ds-border-subtle text-ds-text-muted transition-colors hover:border-ds-border-strong hover:text-ds-text-primary disabled:pointer-events-none",
                   FOCUS_RING,
                 )}
               >

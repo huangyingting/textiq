@@ -80,7 +80,6 @@ export function PrecisionGuideToolbarControls({
         open={customGuidesOpen}
         onClose={closeCustomGuides}
         aria-label="Custom guides"
-        portal
         align="start"
         className="w-72 space-y-3 p-3"
         trigger={
@@ -181,7 +180,7 @@ export function PrecisionGuideToolbarControls({
               return (
                 <li
                   key={`${guide.axis}:${guide.positionPct}`}
-                  className="flex items-center justify-between gap-2 rounded-ds-sm bg-ds-surface-muted px-2 py-1.5 text-xs text-ds-text-secondary"
+                  className="flex items-center justify-between gap-2 rounded-ds-sm bg-ds-surface-sunken px-2 py-1.5 text-xs text-ds-text-secondary"
                 >
                   <span>{label}</span>
                   <button

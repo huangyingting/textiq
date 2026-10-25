@@ -32,7 +32,7 @@ function renderPicker(
   return createElement(ColorPicker, {
     color: "#336699",
     "aria-label": "Accent color",
-    onChange: () => undefined,
+    onCommit: () => {},
     ...overrides,
   });
 }
@@ -62,6 +62,33 @@ function textOf(instance: ReactTestInstance): string {
     .map((child) => (typeof child === "string" ? child : textOf(child)))
     .join("");
 }
+
+test("selection-preserving color triggers remain inline command surfaces after focus restoration", () => {
+  withPortalDom(() => {
+    for (const triggerChrome of ["swatch", "toolbar"] as const) {
+      const renderer = mountWithPortalDom(
+        renderPicker({
+          triggerChrome,
+          icon: createElement("span", null, "Color"),
+          preserveSelection: true,
+        }),
+      );
+      try {
+        assert.equal(
+          trigger(renderer).props["data-inline-text-command-surface"],
+          "true",
+        );
+        act(() => renderer.update(renderPicker({ triggerChrome })));
+        assert.equal(
+          trigger(renderer).props["data-inline-text-command-surface"],
+          undefined,
+        );
+      } finally {
+        act(() => renderer.unmount());
+      }
+    }
+  });
+});
 
 test("disabling an open ColorPicker closes it without reopening when re-enabled", () => {
   withPortalDom(() => {
@@ -97,13 +124,27 @@ test("ColorPicker reserves tooltip layering and honors semantic nested-menu over
       act(() => trigger(renderer).props.onClick());
       const dialog = pickerDialogs(renderer)[0];
       assert.ok(dialog);
-      assert.match(String(dialog.props.className), /\bz-dropdown\b/);
-      assert.doesNotMatch(String(dialog.props.className), /\bz-tooltip\b/);
+      const scope = renderer.root.find(
+        (element) =>
+          element.type === "div" &&
+          Boolean(element.props["data-ds-overlay-root"]),
+      );
+      assert.match(String(scope.props.className), /\bz-dropdown\b/);
+      assert.doesNotMatch(String(scope.props.className), /\bz-tooltip\b/);
 
       act(() => renderer.update(renderPicker({ layer: "menu" })));
       const nestedDialog = pickerDialogs(renderer)[0];
       assert.ok(nestedDialog);
-      assert.match(String(nestedDialog.props.className), /\bz-menu\b/);
+      assert.match(
+        String(
+          renderer.root.find(
+            (element) =>
+              element.type === "div" &&
+              Boolean(element.props["data-ds-overlay-root"]),
+          ).props.className,
+        ),
+        /\bz-menu\b/,
+      );
     } finally {
       act(() => renderer.unmount());
     }
@@ -160,7 +201,11 @@ test("custom hex validation exposes invalid state and recovery to assistive tech
   withPortalDom(() => {
     const changes: string[] = [];
     const renderer = mountWithPortalDom(
-      renderPicker({ onChange: (value) => changes.push(value) }),
+      renderPicker({
+        onCommit: (value) => {
+          changes.push(value);
+        },
+      }),
     );
     try {
       act(() => trigger(renderer).props.onClick());
@@ -187,13 +232,266 @@ test("custom hex validation exposes invalid state and recovery to assistive tech
       );
       assert.deepEqual(changes, []);
 
-      act(() => invalidInput.props.onBlur());
+      assert.equal(
+        invalidInput.props.onBlur,
+        undefined,
+        "blur must not silently repair invalid input",
+      );
       const recoveredInput = renderer.root.findByProps({
         "aria-label": "Accent color hex value",
       });
-      assert.equal(recoveredInput.props.value, "#336699");
-      assert.equal(recoveredInput.props["aria-invalid"], undefined);
-      assert.equal(recoveredInput.props["aria-describedby"], undefined);
+      assert.equal(recoveredInput.props.value, "not-a-color");
+      act(() =>
+        recoveredInput.props.onChange({ target: { value: "#ABCDEF" } }),
+      );
+      const validInput = renderer.root.findByProps({
+        "aria-label": "Accent color hex value",
+      });
+      assert.equal(validInput.props["aria-invalid"], undefined);
+      assert.equal(validInput.props["aria-describedby"], undefined);
+      assert.deepEqual(changes, []);
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.deepEqual(changes, ["#abcdef"]);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
+
+function action(renderer: ReactTestRenderer, label: string) {
+  const button = renderer.root
+    .findAllByType("button")
+    .find((node) => textOf(node) === label);
+  assert.ok(button, `expected ${label} action`);
+  return button;
+}
+
+test("preset and channel drafts produce exactly one explicit commit", () => {
+  withPortalDom(() => {
+    const changes: string[] = [];
+    const renderer = mountWithPortalDom(
+      renderPicker({
+        onCommit: (value) => {
+          changes.push(value);
+        },
+      }),
+    );
+    try {
+      act(() => trigger(renderer).props.onClick());
+      act(() => trigger(renderer, "#ef4444").props.onClick());
+      act(() => trigger(renderer, "#22c55e").props.onClick());
+      assert.deepEqual(changes, []);
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.deepEqual(changes, ["#22c55e"]);
+      assert.equal(pickerDialogs(renderer).length, 0);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
+
+for (const dismissal of [
+  "Cancel",
+  "Close Accent color picker",
+  "trigger",
+  "unmount",
+  "disabled",
+] as const) {
+  test(`${dismissal} discards an uncommitted preset`, () => {
+    withPortalDom(() => {
+      const changes: string[] = [];
+      const props = {
+        onCommit: (value: string) => {
+          changes.push(value);
+        },
+      };
+      const renderer = mountWithPortalDom(renderPicker(props));
+      act(() => trigger(renderer).props.onClick());
+      act(() => trigger(renderer, "#ef4444").props.onClick());
+      if (dismissal === "unmount") act(() => renderer.unmount());
+      else {
+        act(() => {
+          if (dismissal === "disabled")
+            renderer.update(renderPicker({ ...props, disabled: true }));
+          else if (dismissal === "trigger") trigger(renderer).props.onClick();
+          else if (dismissal === "Cancel")
+            action(renderer, dismissal).props.onClick();
+          else trigger(renderer, dismissal).props.onClick();
+        });
+        assert.equal(pickerDialogs(renderer).length, 0);
+        act(() => renderer.unmount());
+      }
+      assert.deepEqual(changes, []);
+    });
+  });
+}
+
+for (const color of [
+  "#abc",
+  "#12345678",
+  "rgba(1, 2, 3, 0.4)",
+  "hsl(120 50% 50%)",
+  "transparent",
+  "rebeccapurple",
+  "token:color.accent",
+  "",
+]) {
+  test(`opening ${JSON.stringify(color)} preserves the original without a fallback write`, () => {
+    withPortalDom(() => {
+      const changes: string[] = [];
+      const renderer = mountWithPortalDom(
+        renderPicker({
+          color,
+          onCommit: (value) => {
+            changes.push(value);
+          },
+          customOnly: true,
+        }),
+      );
+      try {
+        act(() => trigger(renderer).props.onClick());
+        const input = renderer.root.findByProps({
+          "aria-label": "Accent color hex value",
+        });
+        assert.equal(input.props.value, color);
+        assert.equal(action(renderer, "Apply").props.disabled, true);
+        act(() => action(renderer, "Cancel").props.onClick());
+        assert.deepEqual(changes, []);
+      } finally {
+        act(() => renderer.unmount());
+      }
+    });
+  });
+}
+
+test("reset is a cancellable draft and Apply calls the owner reset once", () => {
+  withPortalDom(() => {
+    let resets = 0;
+    const renderer = mountWithPortalDom(
+      renderPicker({
+        onReset: () => {
+          resets++;
+        },
+      }),
+    );
+    try {
+      act(() => trigger(renderer).props.onClick());
+      act(() => action(renderer, "Default").props.onClick());
+      assert.equal(resets, 0);
+      act(() => action(renderer, "Cancel").props.onClick());
+      assert.equal(resets, 0);
+      act(() => trigger(renderer).props.onClick());
+      act(() => action(renderer, "Default").props.onClick());
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.equal(resets, 1);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
+
+test("selection or collaboration changes abandon drafts with visible feedback", () => {
+  withPortalDom(() => {
+    const changes: string[] = [];
+    const props = {
+      targetKey: "node-1",
+      onCommit: (value: string) => {
+        changes.push(value);
+      },
+    };
+    const renderer = mountWithPortalDom(renderPicker(props));
+    try {
+      act(() => trigger(renderer).props.onClick());
+      act(() => trigger(renderer, "#ef4444").props.onClick());
+      act(() =>
+        renderer.update(renderPicker({ ...props, targetKey: "node-2" })),
+      );
+      assert.equal(pickerDialogs(renderer).length, 0);
+      assert.match(
+        textOf(renderer.root.findByProps({ role: "status" })),
+        /discarded/i,
+      );
+      act(() => trigger(renderer).props.onClick());
+      act(() => trigger(renderer, "#ef4444").props.onClick());
+      act(() =>
+        renderer.update(
+          renderPicker({ ...props, targetKey: "node-2", color: "#ffffff" }),
+        ),
+      );
+      assert.equal(pickerDialogs(renderer).length, 0);
+      assert.deepEqual(changes, []);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
+
+test("HSV channels have independent numeric alternatives and keyboard changes stay local", () => {
+  withPortalDom(() => {
+    const changes: string[] = [];
+    const renderer = mountWithPortalDom(
+      renderPicker({
+        customOnly: true,
+        onCommit: (value) => {
+          changes.push(value);
+        },
+      }),
+    );
+    try {
+      act(() => trigger(renderer).props.onClick());
+      for (const label of ["saturation", "brightness"]) {
+        const input = renderer.root.findByProps({
+          "aria-label": `Accent color ${label}`,
+        });
+        assert.equal(input.props.type, "number");
+        act(() =>
+          input.props.onChange({
+            currentTarget: { value: "50", valueAsNumber: 50 },
+          }),
+        );
+      }
+      const slider = renderer.root.findByProps({
+        "aria-label": "Accent color hue",
+      });
+      for (const key of ["Home", "ArrowRight", "End", "ArrowLeft"])
+        act(() =>
+          slider.props.onKeyDown({
+            key,
+            shiftKey: true,
+            preventDefault() {},
+            stopPropagation() {},
+          }),
+        );
+      assert.deepEqual(changes, []);
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.equal(changes.length, 1);
+      assert.match(changes[0], /^#[0-9a-f]{6}$/);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+});
+
+test("unchanged resolved bindings are not converted, while choosing a literal is explicit", () => {
+  withPortalDom(() => {
+    const changes: string[] = [];
+    const renderer = mountWithPortalDom(
+      renderPicker({
+        color: "#ef4444",
+        valueLabel: "Theme: accent",
+        onCommit: (value) => {
+          changes.push(value);
+        },
+      }),
+    );
+    try {
+      act(() => trigger(renderer).props.onClick());
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.deepEqual(changes, []);
+      act(() => trigger(renderer).props.onClick());
+      act(() => trigger(renderer, "#ef4444").props.onClick());
+      act(() => action(renderer, "Apply").props.onClick());
+      assert.deepEqual(changes, ["#ef4444"]);
     } finally {
       act(() => renderer.unmount());
     }

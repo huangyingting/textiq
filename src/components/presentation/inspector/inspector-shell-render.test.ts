@@ -2,10 +2,12 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Window } from "happy-dom";
 
 import { DiagnosticsPanel } from "./diagnostics-panel";
 import { InspectorShell } from "./inspector-shell";
 import { makeDiagnostic } from "@/lib/presentation/diagnostics";
+import { defaultPanelForNode } from "@/lib/presentation/inspector-panel-ui";
 import type { PresentationDiagnostic } from "@/lib/presentation/diagnostics";
 import type { SlideChildNode, SlideNode } from "@/lib/presentation/schema";
 import type { StyleObject } from "@/lib/presentation/style-schema";
@@ -279,6 +281,147 @@ function renderInspector({
 }
 
 describe("InspectorShell render affordances", () => {
+  test("Design presents geometry, content, appearance, and effects together for every editable object type", () => {
+    const window = new Window();
+    try {
+      for (const node of [
+        textNode,
+        shapeNode,
+        imageNode,
+        visualNode,
+        tableNode,
+        connectorNode,
+      ]) {
+        window.document.body.innerHTML = renderInspector({
+          selectedNode: node,
+        });
+        const inspector = window.document.querySelector(
+          'aside[aria-label="Inspector"]',
+        )!;
+        const sections = Array.from(
+          inspector.querySelectorAll("details[data-inspector-section]"),
+        );
+        assert.deepEqual(
+          sections.map((section) =>
+            section.getAttribute("data-inspector-section"),
+          ),
+          [
+            "arrange",
+            defaultPanelForNode(node, false),
+            "style",
+            ...(node.type === "image" ? ["adjust"] : []),
+            ...(node.type === "visual" ? [] : ["effects"]),
+          ],
+        );
+        assert.ok(
+          sections.slice(0, 3).every((section) => section.hasAttribute("open")),
+        );
+        assert.ok(
+          sections.slice(3).every((section) => !section.hasAttribute("open")),
+        );
+        assert.equal(
+          inspector.querySelectorAll("#presentation-node-x").length,
+          1,
+        );
+        assert.equal(
+          inspector.querySelectorAll('input[type="range"]').length > 0,
+          true,
+        );
+        assert.equal(
+          inspector.querySelectorAll('button[aria-label="Inspector panel"]')[0]
+            ?.textContent,
+          "Design",
+        );
+        assert.ok(inspector.querySelector('button[aria-label="Left"]'));
+      }
+    } finally {
+      window.close();
+    }
+  });
+
+  test("grouped image controls do not duplicate crop, opacity, or fit fields", () => {
+    const window = new Window();
+    try {
+      window.document.body.innerHTML = renderInspector({
+        selectedNode: imageNode,
+      });
+      const labels = Array.from(window.document.querySelectorAll("label"));
+      for (const name of [
+        "Crop top",
+        "Crop right",
+        "Crop bottom",
+        "Crop left",
+        "Opacity",
+      ]) {
+        assert.equal(
+          labels.filter((label) => label.textContent?.trim().startsWith(name))
+            .length,
+          1,
+          name,
+        );
+      }
+      assert.equal(
+        window.document.querySelectorAll('button[aria-label="Fit"]').length,
+        1,
+      );
+      assert.equal(window.document.querySelectorAll("input[id]").length, 5);
+    } finally {
+      window.close();
+    }
+  });
+
+  test("direct property commands open their Design sections and theme binding", () => {
+    const window = new Window();
+    try {
+      for (const panel of ["effects", "adjust"] as const) {
+        window.document.body.innerHTML = renderInspector({
+          selectedNode: imageNode,
+          initialPanel: panel,
+        });
+        assert.ok(
+          window.document.querySelector(
+            `details[data-inspector-section="${panel}"][open]`,
+          ),
+        );
+      }
+      window.document.body.innerHTML = renderInspector({
+        selectedNode: textNode,
+        initialPanel: "style",
+      });
+      const binding = Array.from(
+        window.document.querySelectorAll("details"),
+      ).find(
+        (section) =>
+          section.querySelector(":scope > summary")?.textContent ===
+          "Theme binding",
+      );
+      assert.ok(binding?.hasAttribute("open"));
+    } finally {
+      window.close();
+    }
+  });
+
+  test("slide Design splits template, controls, chrome, and background into collapsible sections", () => {
+    const window = new Window();
+    try {
+      window.document.body.innerHTML = renderInspector();
+      assert.deepEqual(
+        Array.from(
+          window.document.querySelectorAll("details[data-inspector-section]"),
+        ).map((section) => section.getAttribute("data-inspector-section")),
+        ["template", "slide-controls", "deck-chrome", "slide-settings"],
+      );
+      assert.equal(
+        window.document
+          .querySelector('[data-inspector-section="deck-chrome"]')
+          ?.hasAttribute("open"),
+        false,
+      );
+    } finally {
+      window.close();
+    }
+  });
+
   test("initialPanel can open the notes panel", () => {
     const html = renderInspector({ initialPanel: "notes" });
 
@@ -447,8 +590,8 @@ describe("InspectorShell render affordances", () => {
       selectedResolvedStyle: resolvedStyle,
     });
 
-    assert.match(shapeHtml, /value="#dbeafe"/);
-    assert.match(shapeHtml, /value="#2563eb"/);
+    assert.match(shapeHtml, /#dbeafe/);
+    assert.match(shapeHtml, /#2563eb/);
     assert.match(shapeHtml, /value="3"/);
   });
 
@@ -494,7 +637,7 @@ describe("InspectorShell render affordances", () => {
       selectedNode: connectorNode,
     });
 
-    assert.match(adjustHtml, /Image Adjust/);
+    assert.match(adjustHtml, /Image adjustments/);
     assert.match(adjustHtml, /Reset crop/);
     assert.match(blurEffectsHtml, /Blur radius/);
     assert.match(glowEffectsHtml, /Glow color/);

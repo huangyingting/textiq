@@ -55,7 +55,9 @@ test("shared UI primitives render labeled controls and selected states", () => {
         active: true,
         icon: "A",
         presets: ["#0ea5e9", "#10b981"],
-        onChange: (value) => changes.push(value),
+        onCommit: (value) => {
+          changes.push(value);
+        },
       }),
       createElement(SelectMenu, {
         value: "second",

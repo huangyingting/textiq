@@ -8,8 +8,14 @@ import type {
 } from "@/lib/presentation/schema";
 import type { SourceBlockIndexEntry } from "@/lib/presentation/block-index";
 import type { SourceLinkClassification } from "@/lib/presentation/source-links";
-import { FOCUS_RING } from "@/components/ui/tokens";
+
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
+import {
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
+  editorActionClass,
+  editorControlClass,
+} from "./editor-primitives";
 
 export interface NodeSourcePanelProps {
   node: SlideChildNode;
@@ -110,19 +116,19 @@ export function NodeSourcePanel({
   }
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
         Source
       </h4>
-      <div className="rounded-ds-sm border border-ds-border-subtle bg-ds-surface-raised px-2 py-1.5 text-xs text-ds-text-secondary">
+      <div className="rounded-ds-sm bg-ds-surface-sunken px-2 py-1.5 text-xs text-ds-text-secondary">
         <div className="font-medium text-ds-text-primary">{status}</div>
         {source?.linkedAt ? (
-          <div className="mt-0.5 font-mono text-[11px] text-ds-text-muted">
+          <div className="mt-0.5 text-[11px] text-ds-text-muted">
             Linked {source.linkedAt}
           </div>
         ) : null}
         {source?.contentHash ? (
-          <div className="mt-0.5 truncate font-mono text-[11px] text-ds-text-muted">
+          <div className="mt-0.5 truncate text-[11px] text-ds-text-muted">
             Hash {source.contentHash}
           </div>
         ) : null}
@@ -134,7 +140,7 @@ export function NodeSourcePanel({
         {classification?.block ? (
           <div className="mt-1 text-[11px] text-ds-text-muted">
             Current block: {classification.block.displayLabel} ·{" "}
-            <span className="font-mono">{classification.block.hash}</span>
+            <span>{classification.block.hash}</span>
           </div>
         ) : source?.display?.blockLabel ? (
           <div className="mt-1 text-[11px] text-ds-text-muted">
@@ -142,31 +148,31 @@ export function NodeSourcePanel({
           </div>
         ) : null}
       </div>
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Document id
         <input
           value={source?.documentId ?? ""}
           onChange={(event) =>
             updateSource({ documentId: event.currentTarget.value })
           }
-          className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 font-mono text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("py-1.5")}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <label className={EDITOR_FIELD_STACK_CLASS}>
         Block id
         <input
           value={source?.blockId ?? ""}
           onChange={(event) =>
             updateSource({ blockId: event.currentTarget.value })
           }
-          className={`rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 py-1.5 font-mono text-xs text-ds-text-primary outline-none ${FOCUS_RING}`}
+          className={editorControlClass("py-1.5")}
         />
       </label>
-      <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className={EDITOR_PROPERTY_ROW_CLASS}>
         Kind
         <SelectMenu
           aria-label="Kind"
-          variant="field"
+          variant="flat"
           value={source?.blockKind ?? ""}
           options={BLOCK_KIND_MENU_OPTIONS}
           onChange={(next) =>
@@ -196,7 +202,7 @@ export function NodeSourcePanel({
               unlinked: false,
             })
           }
-          className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+          className={editorActionClass()}
         >
           Mark updated
         </button>
@@ -207,7 +213,7 @@ export function NodeSourcePanel({
           }
           aria-busy={sourceRefreshPending}
           onClick={onRefreshSource}
-          className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+          className={editorActionClass()}
         >
           {sourceRefreshPending ? "Updating…" : "Update from document"}
         </button>
@@ -221,7 +227,7 @@ export function NodeSourcePanel({
             }
             updateSource({ unlinked: true });
           }}
-          className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+          className={editorActionClass()}
         >
           Unlink
         </button>
@@ -235,13 +241,13 @@ export function NodeSourcePanel({
               onRelinkSource(relinkBlocks[0]);
             }
           }}
-          className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+          className={editorActionClass()}
         >
           Relink to first local block
         </button>
       </div>
       {onRelinkSource && relinkBlocks.length > 0 ? (
-        <div className="rounded-ds-sm border border-ds-border-subtle bg-ds-surface px-2 py-1.5">
+        <div className="rounded-ds-sm bg-ds-surface-sunken px-2 py-1.5">
           <div className="text-[11px] font-medium text-ds-text-secondary">
             Explicit relink choices
           </div>
@@ -251,10 +257,12 @@ export function NodeSourcePanel({
                 key={`${block.kind}-${block.id}`}
                 type="button"
                 onClick={() => onRelinkSource(block)}
-                className="rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-left text-[11px] text-ds-text-secondary hover:bg-ds-state-hover hover:text-ds-text-primary"
+                className={editorActionClass(
+                  "text-left text-[11px] hover:text-ds-text-primary",
+                )}
               >
                 <span className="font-medium">{block.displayLabel}</span>
-                <span className="ml-1 font-mono text-ds-text-muted">
+                <span className="ml-1 text-ds-text-muted">
                   {block.kind}:{block.id}
                 </span>
               </button>
@@ -266,7 +274,7 @@ export function NodeSourcePanel({
         <button
           type="button"
           onClick={() => onUpdateSource(undefined)}
-          className="self-start rounded-ds-sm border border-ds-border-subtle px-2 py-1 text-xs text-ds-text-secondary hover:bg-ds-state-hover"
+          className={editorActionClass("self-start")}
         >
           Clear source
         </button>

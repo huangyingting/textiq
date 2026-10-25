@@ -107,7 +107,7 @@ export function OnboardingChecklist({ steps }: OnboardingChecklistProps) {
           onClick={handleDismiss}
           disabled={isPending}
           aria-label="Dismiss onboarding checklist"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ds-text-muted transition hover:bg-ds-state-hover hover:text-ds-text-primary disabled:opacity-50"
+          className="ds-control flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ds-text-muted transition hover:bg-ds-state-hover hover:text-ds-text-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           {/* × close icon */}
           <svg

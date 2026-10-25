@@ -113,6 +113,32 @@ test.describe("template document creation", () => {
     const close = dialog.getByRole("button", { name: "Close" });
     await expect(dialog).toBeVisible();
     await expect(close).toBeFocused();
+    await expect(dialog).toHaveCSS("padding", "0px");
+    await expect(dialog.locator("header")).toHaveCSS("padding-left", "16px");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCSS(
+      "height",
+      "32px",
+    );
+    await expect(
+      dialog.getByRole("button", { name: / template$/ }).first(),
+    ).toHaveCSS("border-top-width", "0px");
+    await page.screenshot({
+      path: test.info().outputPath("compact-template-picker-desktop.png"),
+    });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await expect(close).toBeInViewport();
+    await expect(
+      dialog.getByRole("button", { name: "Cancel" }),
+    ).toBeInViewport();
+    expect(
+      await dialog.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: test.info().outputPath("compact-template-picker-mobile.png"),
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect
       .poll(() => page.evaluate(() => document.body.style.overflow))
       .toBe("hidden");

@@ -361,7 +361,14 @@ test.describe("slides edit and save persistence", () => {
       inlineEditor.locator('a[href="https://example.com/docs"]'),
     ).toHaveCSS("font-weight", "700");
 
-    await toolbar.getByRole("spinbutton", { name: "Font size" }).fill("24");
+    const fontSize = toolbar.getByRole("spinbutton", { name: "Font size" });
+    await fontSize.click();
+    await expect(fontSize).toBeFocused();
+    await fontSize.press("ControlOrMeta+A");
+    await fontSize.press("Backspace");
+    await expect(fontSize).toHaveValue("");
+    await fontSize.pressSequentially("24");
+    await fontSize.press("Enter");
     await expect(inlineEditor).toBeVisible();
     await expect
       .poll(() =>

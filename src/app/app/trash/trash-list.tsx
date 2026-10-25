@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -84,37 +85,41 @@ function TrashConfirmDialog({
       restoreFocusRef={restoreFocusRef}
       aria-labelledby={titleId}
       aria-busy={isPending}
-      className="max-w-sm"
+      size="confirm"
     >
-      <h2 id={titleId} className="text-base font-semibold text-ds-text-primary">
-        {copy.title}
-      </h2>
-      <p className="mt-2 text-sm text-ds-text-secondary">
-        <span className="font-medium text-ds-text-primary">
-          &ldquo;{title}&rdquo;
-        </span>{" "}
-        {copy.description}
-      </p>
-      {error ? (
-        <div
-          role="alert"
-          className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
-        >
-          <p>{error}</p>
-          <Button
-            variant="plain"
-            size="sm"
-            onClick={onDismissError}
-            className="mt-2"
+      <DialogHeader>
+        <h2 id={titleId} className="text-sm font-semibold text-ds-text-primary">
+          {copy.title}
+        </h2>
+      </DialogHeader>
+      <DialogBody>
+        <p className="mt-2 text-sm text-ds-text-secondary">
+          <span className="font-medium text-ds-text-primary">
+            &ldquo;{title}&rdquo;
+          </span>{" "}
+          {copy.description}
+        </p>
+        {error ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
           >
-            Dismiss error
-          </Button>
-        </div>
-      ) : null}
-      <div className="mt-6 flex justify-end gap-3">
+            <p>{error}</p>
+            <Button
+              variant="plain"
+              size="sm"
+              onClick={onDismissError}
+              className="mt-2"
+            >
+              Dismiss error
+            </Button>
+          </div>
+        ) : null}
+      </DialogBody>
+      <DialogFooter>
         <Button
           variant="subtle"
-          size="lg"
+          size="md"
           onClick={onCancel}
           disabled={isPending}
         >
@@ -122,13 +127,13 @@ function TrashConfirmDialog({
         </Button>
         <Button
           variant={copy.variant}
-          size="lg"
+          size="md"
           onClick={onConfirm}
           disabled={isPending}
         >
           {isPending ? copy.pending : error ? copy.retry : copy.confirm}
         </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }
@@ -237,7 +242,7 @@ function TrashRow({
             setRestoreOpen(true);
           }}
           disabled={isPending}
-          className="flex h-8 items-center justify-center rounded-full border border-ds-border-strong px-3 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary disabled:opacity-60"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-border-strong px-3 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Restore
         </button>
@@ -250,7 +255,7 @@ function TrashRow({
             setDeleteOpen(true);
           }}
           disabled={isPending}
-          className="flex h-8 items-center justify-center rounded-full border border-ds-danger/30 px-3 text-xs font-medium text-ds-danger transition hover:bg-ds-danger/10 disabled:opacity-60"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm border border-ds-danger/30 px-3 text-xs font-medium text-ds-danger transition hover:bg-ds-danger/10 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           Delete permanently
         </button>

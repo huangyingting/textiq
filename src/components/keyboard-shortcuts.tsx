@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody } from "@/components/ui/dialog";
 
 import { useState } from "react";
 
@@ -33,12 +34,12 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       aria-labelledby="shortcuts-title"
-      className="flex max-h-[85vh] max-w-md flex-col overflow-hidden border-ds-border-subtle bg-ds-surface-overlay shadow-ds-popover"
+      size="chooser"
     >
-      <div className="flex items-start justify-between gap-4">
+      <DialogHeader>
         <h2
           id="shortcuts-title"
-          className="text-base font-semibold text-ds-text-primary"
+          className="text-sm font-semibold text-ds-text-primary"
         >
           Keyboard shortcuts
         </h2>
@@ -46,7 +47,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ds-text-muted transition hover:bg-ds-state-hover hover:text-ds-text-primary"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-ds-sm text-ds-text-muted transition hover:bg-ds-state-hover hover:text-ds-text-primary"
         >
           <svg
             aria-hidden="true"
@@ -62,36 +63,37 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             <path d="m6 6 12 12" />
           </svg>
         </button>
-      </div>
-
-      <div className="mt-4 flex flex-col gap-5 overflow-y-auto">
-        {SHORTCUT_SCOPES.map((scope) => {
-          const entries: ShortcutEntry[] = shortcutsForScope(scope);
-          if (entries.length === 0) {
-            return null;
-          }
-          return (
-            <div key={scope} className="flex flex-col gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-ds-text-muted">
-                {scope}
-              </h3>
-              <ul className="flex flex-col gap-1.5">
-                {entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-center justify-between gap-4"
-                  >
-                    <span className="text-sm text-ds-text-secondary">
-                      {entry.description}
-                    </span>
-                    <KeyCombo keys={shortcutDisplayTokens(entry)} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+      </DialogHeader>
+      <DialogBody>
+        <div className="mt-4 flex flex-col gap-5 ">
+          {SHORTCUT_SCOPES.map((scope) => {
+            const entries: ShortcutEntry[] = shortcutsForScope(scope);
+            if (entries.length === 0) {
+              return null;
+            }
+            return (
+              <div key={scope} className="flex flex-col gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ds-text-muted">
+                  {scope}
+                </h3>
+                <ul className="flex flex-col gap-1.5">
+                  {entries.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex items-center justify-between gap-4"
+                    >
+                      <span className="text-sm text-ds-text-secondary">
+                        {entry.description}
+                      </span>
+                      <KeyCombo keys={shortcutDisplayTokens(entry)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </DialogBody>
     </Dialog>
   );
 }

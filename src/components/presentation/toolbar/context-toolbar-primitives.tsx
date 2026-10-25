@@ -2,7 +2,12 @@
 
 import {
   BringToFront,
-  FileText,
+  ArrowUpFromLine,
+  ArrowDownFromLine,
+  ChartNoAxesCombined,
+  Baseline,
+  PaintBucket,
+  SquarePen,
   Image as ImageIcon,
   SendToBack,
   Spline,
@@ -20,11 +25,13 @@ import {
 import { ColorPicker } from "@/components/ui/color-picker";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { cx, FOCUS_RING } from "@/components/ui/tokens";
+import { cx, EDITOR_FOCUS_RING as FOCUS_RING } from "@/components/ui/tokens";
 import type {
   CurrentObjectInsertNodeKind,
   CurrentObjectReorderMode,
 } from "@/lib/presentation/current-object-command-descriptors";
+import type { TokenRef } from "@/lib/presentation/style-schema";
+import { EditorNumberInput } from "../inspector/editor-primitives";
 
 export function renderContextToolbarInsertIcon(
   key: CurrentObjectInsertNodeKind,
@@ -37,7 +44,7 @@ export function renderContextToolbarInsertIcon(
     case "image":
       return <ImageIcon size={13} aria-hidden />;
     case "visual":
-      return <FileText size={13} aria-hidden />;
+      return <ChartNoAxesCombined size={16} aria-hidden />;
     case "connector":
       return <Spline size={13} aria-hidden />;
     case "table":
@@ -48,13 +55,13 @@ export function renderContextToolbarInsertIcon(
 export function renderContextToolbarLayerIcon(key: CurrentObjectReorderMode) {
   switch (key) {
     case "forward":
-      return <BringToFront size={13} aria-hidden />;
+      return <ArrowUpFromLine size={16} aria-hidden />;
     case "backward":
-      return <SendToBack size={13} aria-hidden />;
+      return <ArrowDownFromLine size={16} aria-hidden />;
     case "front":
-      return "TF";
+      return <BringToFront size={16} aria-hidden />;
     case "back":
-      return "TB";
+      return <SendToBack size={16} aria-hidden />;
   }
 }
 
@@ -95,7 +102,7 @@ export function ContextToolbarButton({
         disabled={disabled}
         onClick={onClick}
         className={cx(
-          "flex h-7 w-7 items-center justify-center rounded-ds-md text-ds-text-muted transition-colors",
+          "ds-control flex h-7 w-7 shrink-0 items-center justify-center rounded-ds-sm text-ds-text-secondary transition-colors [&>svg]:size-4",
           "hover:bg-ds-state-hover hover:text-ds-text-primary",
           "disabled:pointer-events-none disabled:opacity-40",
           active ? "bg-ds-accent-surface text-ds-accent-text" : undefined,
@@ -109,25 +116,49 @@ export function ContextToolbarButton({
 }
 
 export function ContextToolbarDivider() {
-  return <div aria-hidden className="mx-1 h-5 w-px bg-ds-border-subtle" />;
+  return (
+    <div aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-ds-border-subtle" />
+  );
 }
 
 export function ContextToolbarColorInput({
   label,
   value,
   onChange,
+  targetKey,
+  resolvedValue,
+  disabled,
 }: {
   label: string;
-  value: string;
+  value: string | Partial<TokenRef>;
   onChange: (value: string) => void;
+  targetKey?: string;
+  resolvedValue?: string;
+  disabled?: boolean;
 }) {
   return (
     <ColorPicker
-      color={value}
-      onChange={onChange}
+      color={typeof value === "string" ? value : (resolvedValue ?? "")}
+      valueLabel={
+        typeof value === "string"
+          ? undefined
+          : `Theme: ${value.token ?? "unavailable binding"}`
+      }
+      targetKey={`${targetKey ?? "field"}:${typeof value === "string" ? "literal" : `token:${value.token ?? ""}`}`}
+      disabled={disabled}
+      onCommit={onChange}
       aria-label={label}
       size="sm"
-      triggerChrome="swatch"
+      triggerChrome="toolbar"
+      icon={
+        label === "Text color" ? (
+          <Baseline size={16} aria-hidden />
+        ) : label.includes("Fill") ? (
+          <PaintBucket size={16} aria-hidden />
+        ) : (
+          <SquarePen size={16} aria-hidden />
+        )
+      }
       layer="dropdown"
       preserveSelection
     />
@@ -171,15 +202,12 @@ export function ContextToolbarSelect({
       <span className="sr-only">{label}</span>
       <SelectMenu
         aria-label={label}
-        variant="field"
+        variant="flat"
+        disabled={disabled}
         value={value}
         options={options}
         onChange={onChange}
-        buttonClassName={cx(
-          "h-7",
-          width,
-          disabled ? "pointer-events-none opacity-40" : undefined,
-        )}
+        buttonClassName={cx("h-7", width)}
       />
     </div>
   );
@@ -202,33 +230,20 @@ export function ContextToolbarNumberInput({
   onChange: (value: number) => void;
   inlineCommandSurface?: boolean;
 }) {
-  const normalizedValue = Number.isFinite(value) ? value : 0;
   return (
-    <input
-      type="number"
+    <EditorNumberInput
       aria-label={label}
       title={label}
-      value={inlineCommandSurface ? undefined : normalizedValue}
-      defaultValue={inlineCommandSurface ? normalizedValue : undefined}
+      value={value}
       min={min}
       max={max}
       step={step}
       data-inline-text-command-surface={
         inlineCommandSurface ? "true" : undefined
       }
-      onMouseDown={
-        inlineCommandSurface
-          ? (event) => {
-              event.stopPropagation();
-            }
-          : undefined
-      }
-      onChange={(event) => {
-        const nextValue = event.currentTarget.value;
-        onChange(Number(nextValue));
-      }}
+      onValueChange={onChange}
       className={cx(
-        "h-7 w-14 rounded-ds-md border border-ds-border-subtle bg-ds-surface px-2 text-xs text-ds-text-primary outline-none",
+        "ds-control presentation-number h-7 w-14 rounded-ds-sm border-0 bg-ds-surface-sunken px-1.5 text-xs tabular-nums text-ds-text-primary outline-none hover:bg-ds-state-hover",
         FOCUS_RING,
       )}
     />

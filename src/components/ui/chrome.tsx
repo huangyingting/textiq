@@ -182,7 +182,7 @@ export function ToolbarButton({
       ? TOOLBAR_BUTTON_CHROME.active
       : TOOLBAR_BUTTON_CHROME[tone];
   const buttonClassName = cx(
-    "inline-flex items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50",
+    "ds-control inline-flex items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50",
     TOOLBAR_SIZE[size],
     widthClass,
     TOOLBAR_SHAPE[shape],
@@ -258,7 +258,7 @@ export function PopoverSection({
     <div className={cx("py-0.5", className)} {...rest}>
       <div
         className={cx(
-          "px-2 pb-1 pt-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-ds-text-muted",
+          "px-2 pb-1 pt-1.5 text-[11px] font-medium text-ds-text-muted",
           headingClassName,
         )}
       >

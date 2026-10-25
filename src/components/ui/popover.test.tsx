@@ -63,7 +63,6 @@ function renderPopover(
         current: initialFocusTarget as unknown as HTMLElement,
       }}
       restoreFocusOnClose
-      portal
       aria-label="Test actions"
     >
       <button type="button">Inside</button>
@@ -133,13 +132,9 @@ test("Popover keeps a portaled child menu interactive without accepting unrelate
     document.removeEventListener = (() =>
       undefined) as typeof document.removeEventListener;
     const trigger = createPortalNodeMock();
-    document.getElementById = ((id: string) =>
-      id === "child-trigger"
-        ? trigger
-        : null) as typeof document.getElementById;
+    let owner = "";
     const menu = {
-      getAttribute: () => "child-trigger",
-      ownerDocument: document,
+      getAttribute: () => `${owner} child`,
     };
     const target = { nodeType: 1, closest: () => menu };
     const closed: string[] = [];
@@ -163,6 +158,21 @@ test("Popover keeps a portaled child menu interactive without accepting unrelate
       );
     });
     try {
+      owner = renderer.root.find(
+        (element) =>
+          element.type === "div" &&
+          Boolean(element.props["data-ds-overlay-root"]),
+      ).props["data-ds-overlay-root"];
+      // Ref mocks represent the explicit registered parent, not an ARIA label.
+      const panel = renderer.root.find(
+        (element) => element.type === "div" && element.props.role === "dialog",
+      );
+      const ref = panel.props.ref as { current: HTMLElement | null };
+      ref.current = {
+        ...createPortalNodeMock(),
+        getAttribute: () => "true",
+        closest: () => ({ getAttribute: () => owner }),
+      } as unknown as HTMLElement;
       act(() => listeners.get("pointerdown")!({ target } as unknown as Event));
       assert.deepEqual(
         closed,
@@ -170,7 +180,7 @@ test("Popover keeps a portaled child menu interactive without accepting unrelate
         "selecting a child menu must not dismiss its parent",
       );
 
-      menu.getAttribute = () => "unrelated-trigger";
+      menu.getAttribute = () => "unrelated child";
       act(() => listeners.get("pointerdown")!({ target } as unknown as Event));
       assert.deepEqual(closed, ["closed"]);
     } finally {

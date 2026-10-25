@@ -1,11 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { usePopMotion } from "@/components/motion/reveal";
-import { IconButton, PanelSurface } from "@/components/ui";
+import { IconButton } from "@/components/ui";
+import { Dialog, DialogHeader } from "@/components/ui/dialog";
 import type { BackgroundMode } from "@/lib/visual/export-options";
 
 export function VisualExportDialogShell({
@@ -19,50 +18,28 @@ export function VisualExportDialogShell({
   busy?: boolean;
   children: ReactNode;
 }) {
-  const popMotion = usePopMotion();
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-overlay bg-ds-backdrop"
-        aria-hidden="true"
-        onClick={onClose}
-      />
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        aria-busy={busy}
-        {...popMotion}
-        className="tiq-full-viewport fixed inset-0 z-modal flex items-center justify-center p-4"
-      >
-        <PanelSurface
-          elevation="popover"
-          radius="xl"
-          className="relative flex max-h-[calc(var(--tiq-viewport-height)-var(--ds-space-6))] w-full max-w-2xl flex-col overflow-hidden"
-          onClick={(event) => event.stopPropagation()}
+    <Dialog
+      open
+      onClose={onClose}
+      aria-label={title}
+      aria-busy={busy}
+      size="review"
+    >
+      <DialogHeader>
+        <h2 className="text-sm font-semibold text-ds-text-primary">{title}</h2>
+        <IconButton
+          aria-label="Close export dialog"
+          variant="plain"
+          size="sm"
+          disabled={busy}
+          onClick={onClose}
         >
-          <div className="flex items-center justify-between border-b border-ds-border-subtle px-5 py-4">
-            <h2 className="text-sm font-semibold text-ds-text-primary">
-              {title}
-            </h2>
-            <IconButton
-              aria-label="Close export dialog"
-              variant="plain"
-              size="sm"
-              disabled={busy}
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-          </div>
-          {children}
-        </PanelSurface>
-      </motion.div>
-    </>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
+      </DialogHeader>
+      {children}
+    </Dialog>
   );
 }
 
@@ -70,10 +47,14 @@ export function ExportPreviewThumbnail({
   dataUrl,
   background,
   customBackground,
+  status,
+  message,
 }: {
   dataUrl: string | undefined;
   background: BackgroundMode;
   customBackground?: string;
+  status?: "loading" | "ready" | "unavailable" | "error";
+  message?: string;
 }) {
   const isTransparent = background === "transparent";
   const customFill =
@@ -81,7 +62,7 @@ export function ExportPreviewThumbnail({
 
   return (
     <div
-      className="relative flex max-h-[220px] max-w-[320px] items-center justify-center overflow-hidden rounded-ds-md border border-ds-border-subtle"
+      className="relative flex min-w-0 max-h-[220px] w-full max-w-[320px] items-center justify-center overflow-hidden rounded-ds-md border border-ds-border-subtle"
       style={
         isTransparent
           ? {
@@ -100,9 +81,16 @@ export function ExportPreviewThumbnail({
         <img
           src={dataUrl}
           alt="Export preview"
-          className="max-h-[220px] max-w-[320px] object-contain"
+          className="max-h-[220px] max-w-full object-contain"
           draggable={false}
         />
+      ) : status === "unavailable" || status === "error" ? (
+        <p
+          role={status === "error" ? "alert" : "status"}
+          className="p-4 text-center text-xs text-ds-text-secondary"
+        >
+          {message ?? "Preview unavailable"}
+        </p>
       ) : (
         <div className="flex h-32 w-48 items-center justify-center">
           <span

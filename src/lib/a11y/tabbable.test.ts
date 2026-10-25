@@ -1,9 +1,66 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-// NOTE: The module under test does not exist yet — these tests are written
-// first and expected to fail until `tabbable.ts` is implemented.
 import { getTabbableElements, nextFocusIndex } from "./tabbable";
+
+test("getTabbableElements excludes computed-hidden controls and disabled fieldset descendants", () => {
+  const hidden = Object.assign(makeElement("button"), {
+    ownerDocument: {
+      defaultView: {
+        getComputedStyle: () => ({ display: "none", visibility: "visible" }),
+      },
+    },
+  });
+  const disabled = Object.assign(makeElement("input"), {
+    matches: (selector: string) => selector === ":disabled",
+  });
+  const visible = makeElement("button");
+  assert.deepEqual(
+    getTabbableElements(
+      makeContainer([hidden, disabled, visible]) as unknown as HTMLElement,
+    ),
+    [visible],
+  );
+});
+
+test("getTabbableElements: positive indexes precede ordinary controls and all negative indexes are excluded", () => {
+  const normal = makeElement("button");
+  const second = makeElement("button", { tabindex: "2" });
+  const first = makeElement("input", { tabindex: "1" });
+  const negative = makeElement("button", { tabindex: "-2" });
+  assert.deepEqual(
+    getTabbableElements(
+      makeContainer([
+        normal,
+        second,
+        first,
+        negative,
+      ]) as unknown as HTMLElement,
+    ),
+    [first, second, normal],
+  );
+});
+
+test("getTabbableElements: a named radio group has one tab stop", () => {
+  const first = makeElement("input", { type: "radio", name: "alignment" });
+  const second = Object.assign(
+    makeElement("input", { type: "radio", name: "alignment" }),
+    { checked: true },
+  );
+  assert.deepEqual(
+    getTabbableElements(
+      makeContainer([first, second]) as unknown as HTMLElement,
+    ),
+    [second],
+  );
+  second.checked = false;
+  assert.deepEqual(
+    getTabbableElements(
+      makeContainer([first, second]) as unknown as HTMLElement,
+    ),
+    [first],
+  );
+});
 
 // ---------------------------------------------------------------------------
 // Minimal DOM stub that exercises real selector/filter logic.

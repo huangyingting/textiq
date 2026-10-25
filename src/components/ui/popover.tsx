@@ -4,18 +4,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 
 import { usePopMotion } from "@/components/motion/reveal";
+import { computeAnchoredPosition } from "@/lib/anchored-position";
+import { floatingViewport, useFloatingPosition } from "./use-floating-position";
 
 import { containsFloatingTarget } from "./floating-target";
-import { OverlayScope } from "./overlay-stack";
-import { cx, MENU_CHROME, UI_LAYER, type UILayer } from "./tokens";
+import { OverlayScope, restoreOverlayFocus } from "./overlay-stack";
+import { cx, MENU_CHROME, type UILayer } from "./tokens";
 
 // Gap (px) between the trigger's edge and the panel.
 const PANEL_GAP = 8;
@@ -48,8 +48,6 @@ export type PopoverProps = {
   align?: "start" | "center" | "end";
   /** Element used for panel placement. Defaults to the trigger wrapper. */
   anchor?: "trigger" | "toolbar";
-  /** Render the panel in `document.body` so overflow ancestors cannot clip it. */
-  portal?: boolean;
   /** Semantic z-index layer for the floating panel. */
   layer?: UILayer;
   /** ARIA role for the panel. Defaults to `"dialog"`. */
@@ -60,25 +58,15 @@ export type PopoverProps = {
   restoreFocusRef?: FocusRef;
   /** Restores focus to the opener (or restoreFocusRef) after an interactive popover closes. */
   restoreFocusOnClose?: boolean;
-  /** Limit panel height to the measured viewport space beside its trigger. */
-  constrainHeight?: boolean;
   "aria-label"?: string;
 };
 
 /**
  * An accessible anchored-popover primitive.
  *
- * - Wraps both the trigger and panel in a `position: relative` container so
- *   click-outside detection uses ref containment (no `stopPropagation`).
- * - The panel is **`position: fixed`**, positioned from the trigger's bounding
- *   box. Fixed positioning lets the panel escape any `overflow` ancestor (e.g.
- *   a horizontally-scrollable toolbar) that would otherwise clip it —
- *   `overflow-x: auto` forces `overflow-y` to compute as `auto`, which used to
- *   clip dropdowns rendered below the row. Use `portal` when an ancestor's
- *   filter/backdrop-filter/transform creates a fixed-position containing block
- *   anyway; the panel is then rendered in `document.body` and click-away checks
- *   both the trigger wrapper and the portaled panel.
- * - Repositions on scroll / resize so it stays pinned to the trigger.
+ * - Portals into its owner's untransformed branch, escaping clipping ancestors.
+ * - Explicit ownership keeps child menus interactive during outside detection.
+ * - Flips, constrains and repositions on content, scroll and viewport changes.
  * - Closes on Escape key and pointer-down outside the container.
  * - Reduced-motion-aware enter / exit animation via {@link usePopMotion}.
  * - Default placement: bottom-end (right edge aligned to the trigger's right
@@ -95,13 +83,11 @@ export function Popover({
   placement = "bottom",
   align = "end",
   anchor = "trigger",
-  portal = false,
   layer = "dropdown",
   role = "dialog",
   initialFocusRef,
   restoreFocusRef,
   restoreFocusOnClose = false,
-  constrainHeight = false,
   "aria-label": ariaLabel,
 }: PopoverProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -117,9 +103,9 @@ export function Popover({
   // the measured panel box inside the viewport.
   const [coords, setCoords] = useState<{
     top?: number;
-    bottom?: number;
     left: number;
     maxHeight?: number;
+    maxWidth?: number;
   }>({
     top: -1000,
     left: -1000,
@@ -142,84 +128,55 @@ export function Popover({
           ) as HTMLElement | null) ?? el)
         : el;
     const rect = anchorEl.getBoundingClientRect();
-    const panelWidth = panelRef.current?.offsetWidth ?? 0;
-    const measuredWidth = panelWidth || rect.width;
-    const startLeft = rect.left;
-    const endLeft = rect.right - measuredWidth;
-    const viewportRight = window.innerWidth - VIEWPORT_INSET;
-    let preferredLeft =
-      align === "center"
-        ? rect.left + rect.width / 2 - measuredWidth / 2
-        : align === "end"
-          ? endLeft
-          : startLeft;
-    if (
-      align === "start" &&
-      startLeft + measuredWidth > viewportRight &&
-      endLeft >= VIEWPORT_INSET
-    ) {
-      preferredLeft = endLeft;
-    } else if (
-      align === "end" &&
-      endLeft < VIEWPORT_INSET &&
-      startLeft + measuredWidth <= viewportRight
-    ) {
-      preferredLeft = startLeft;
-    }
-    const maxLeft = Math.max(
-      VIEWPORT_INSET,
-      window.innerWidth - measuredWidth - VIEWPORT_INSET,
+    const viewport = floatingViewport();
+    const maxWidth = Math.max(0, viewport.width - VIEWPORT_INSET * 2);
+    const size = {
+      width: Math.min(panelRef.current?.offsetWidth || rect.width, maxWidth),
+      height: panelRef.current?.offsetHeight ?? 0,
+    };
+    const position = computeAnchoredPosition({
+      anchor: rect,
+      float: size,
+      viewport,
+      align,
+      placement,
+      gap: PANEL_GAP,
+      padding: VIEWPORT_INSET,
+    });
+    const maxHeight = Math.max(
+      0,
+      position.placement === "top"
+        ? rect.top - viewport.offsetTop - PANEL_GAP - VIEWPORT_INSET
+        : viewport.offsetTop +
+            viewport.height -
+            rect.bottom -
+            PANEL_GAP -
+            VIEWPORT_INSET,
     );
-    const left = Math.min(Math.max(preferredLeft, VIEWPORT_INSET), maxLeft);
-    const availableHeight =
-      placement === "top"
-        ? rect.top - PANEL_GAP - VIEWPORT_INSET
-        : window.innerHeight - rect.bottom - PANEL_GAP - VIEWPORT_INSET;
-    const maxHeight =
-      constrainHeight && Number.isFinite(availableHeight)
-        ? Math.max(0, availableHeight)
-        : undefined;
-    const nextCoords =
-      placement === "top"
-        ? {
-            bottom: Math.max(0, window.innerHeight - rect.top + PANEL_GAP),
-            left,
-            maxHeight,
-          }
-        : { top: rect.bottom + PANEL_GAP, left, maxHeight };
+    const nextCoords = {
+      top: Math.max(
+        viewport.offsetTop + VIEWPORT_INSET,
+        position.placement === "top"
+          ? rect.top - PANEL_GAP - Math.min(size.height, maxHeight)
+          : position.top,
+      ),
+      left: position.left,
+      maxHeight,
+      maxWidth,
+    };
     setCoords((prev) =>
       prev.top === nextCoords.top &&
-      prev.bottom === nextCoords.bottom &&
       prev.left === nextCoords.left &&
-      prev.maxHeight === nextCoords.maxHeight
+      prev.maxHeight === nextCoords.maxHeight &&
+      prev.maxWidth === nextCoords.maxWidth
         ? prev
         : nextCoords,
     );
-  }, [align, anchor, constrainHeight, placement]);
+  }, [align, anchor, placement]);
 
   // Measure the trigger on open and keep the panel pinned while the user
   // scrolls or resizes.
-  useLayoutEffect(() => {
-    if (!open) return;
-    let animationFrame = 0;
-    const trackPosition = () => {
-      reposition();
-      animationFrame = window.requestAnimationFrame(trackPosition);
-    };
-    reposition();
-    animationFrame = window.requestAnimationFrame(trackPosition);
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
-    window.visualViewport?.addEventListener("resize", reposition);
-    window.visualViewport?.addEventListener("scroll", reposition);
-    return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
-      window.visualViewport?.removeEventListener("resize", reposition);
-      window.visualViewport?.removeEventListener("scroll", reposition);
-    };
-  }, [open, reposition]);
+  useFloatingPosition(open, reposition, containerRef, panelRef);
 
   const restorePreviouslyFocusedElement = useCallback(() => {
     const restoreOptions = focusRestoreOptionsRef.current;
@@ -227,7 +184,7 @@ export function Popover({
       const restoreTarget =
         restoreOptions.restoreFocusRef?.current ??
         previouslyFocusedElementRef.current;
-      restoreTarget?.focus({ preventScroll: true });
+      restoreOverlayFocus(restoreTarget);
     }
     previouslyFocusedElementRef.current = null;
   }, []);
@@ -279,7 +236,7 @@ export function Popover({
   }, [open, onClose]);
 
   const panel = (
-    <OverlayScope open={open} onEscape={onClose}>
+    <OverlayScope open={open} onEscape={onClose} layer={layer}>
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -297,13 +254,12 @@ export function Popover({
             onMouseMove={(event) => event.stopPropagation()}
             style={{
               top: coords.top,
-              bottom: coords.bottom,
               left: coords.left,
               maxHeight: coords.maxHeight,
+              maxWidth: coords.maxWidth,
             }}
             className={cx(
-              "fixed max-w-[calc(100vw-1rem)]",
-              UI_LAYER[layer],
+              "pointer-events-auto fixed max-w-[calc(100vw-1rem)] overflow-y-auto",
               // Default sizing only when the caller doesn't supply its own.
               // `cx` concatenates without Tailwind-merge, so a hardcoded
               // default width/padding would otherwise override the caller's.
@@ -322,9 +278,7 @@ export function Popover({
   return (
     <div ref={containerRef} className="relative">
       {trigger}
-      {portal && typeof document !== "undefined"
-        ? createPortal(panel, document.body)
-        : panel}
+      {panel}
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
 export default function BillingLoading() {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-2xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content max-w-3xl">
         {/* Header */}
         <LoadingRegion label="Loading billing…" className="flex flex-col gap-2">
           <Skeleton className="h-8 w-40" />
@@ -11,10 +11,7 @@ export default function BillingLoading() {
         </LoadingRegion>
 
         {/* Current plan */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <Skeleton className="h-5 w-32" />
           <div className="flex items-center gap-3">
             <Skeleton className="h-8 w-20 rounded-full" />
@@ -23,20 +20,14 @@ export default function BillingLoading() {
         </section>
 
         {/* Credits */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <Skeleton className="h-5 w-28" />
           <Skeleton className="h-3 w-full rounded-full" />
           <Skeleton className="h-4 w-44" />
         </section>
 
         {/* Plan features */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <Skeleton className="h-5 w-36" />
           <div className="flex flex-col gap-2">
             {Array.from({ length: 7 }).map((_, i) => (
@@ -49,10 +40,7 @@ export default function BillingLoading() {
         </section>
 
         {/* Change plan */}
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-ds-border-strong bg-ds-surface-base p-6"
-          aria-hidden="true"
-        >
+        <section className="ds-settings-section" aria-hidden="true">
           <Skeleton className="h-5 w-28" />
           <div className="flex flex-wrap gap-3">
             <Skeleton className="h-10 w-32 rounded-full" />

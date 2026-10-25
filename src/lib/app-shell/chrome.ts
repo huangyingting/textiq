@@ -23,20 +23,20 @@ export const SHELL_NAV_ITEM_CHROME: Record<
 > = {
   desktop: {
     default:
-      "flex h-9 items-center justify-center rounded-ds-pill px-4 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary",
+      "ds-control flex min-h-8 items-center justify-center gap-2 rounded-ds-sm px-3 text-xs font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary aria-[current=page]:bg-ds-state-selected aria-[current=page]:text-ds-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
     primary:
-      "flex h-9 items-center justify-center rounded-ds-pill bg-ds-accent px-4 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90",
+      "ds-control flex min-h-8 items-center justify-center gap-2 rounded-ds-sm bg-ds-accent px-3 text-xs font-medium text-ds-text-on-accent transition-colors hover:bg-ds-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
   },
   mobileDrawer: {
     default:
-      "flex h-10 items-center rounded-ds-md px-3 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary",
+      "ds-control flex min-h-11 items-center gap-2 rounded-ds-sm px-3 text-sm font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary aria-[current=page]:bg-ds-state-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
     primary:
-      "flex h-10 items-center rounded-ds-md px-3 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary",
+      "ds-control flex min-h-11 items-center gap-2 rounded-ds-sm px-3 text-sm font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
   },
   mobileInline: {
     default:
-      "flex h-9 items-center justify-center rounded-ds-pill px-3 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary",
+      "ds-control flex min-h-8 items-center justify-center gap-1.5 rounded-ds-sm px-2.5 text-xs font-medium text-ds-text-secondary transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
     primary:
-      "flex h-9 items-center justify-center rounded-ds-pill bg-ds-accent px-3 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90",
+      "ds-control flex min-h-8 items-center justify-center gap-1.5 rounded-ds-sm bg-ds-accent px-2.5 text-xs font-medium text-ds-text-on-accent transition-colors hover:bg-ds-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring",
   },
 };

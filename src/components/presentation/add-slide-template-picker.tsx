@@ -145,7 +145,7 @@ export function AddSlideTemplatePicker({
                         {template.intent}
                       </p>
                     </div>
-                    <span className="rounded-full bg-ds-surface-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ds-text-muted">
+                    <span className="rounded-full bg-ds-surface-sunken px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ds-text-muted">
                       {template.selection.bestFor}
                     </span>
                   </div>

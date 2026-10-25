@@ -93,7 +93,30 @@ test.describe("UI matrix: app shell", () => {
     page,
   }) => {
     const assertNoPageErrors = await expectNoPageErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
     await loginAsProfileOwner(page, "/app/settings");
+    await expect(page.locator(".ds-workspace-navigation")).toHaveCSS(
+      "width",
+      "192px",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Settings", exact: true }),
+    ).toHaveCSS("font-size", "20px");
+    await expect(
+      page.locator(".ds-shell-links .ds-nav-icon").first(),
+    ).toBeVisible();
+    await expect(page.locator(".ds-shell-links a").first()).toHaveCSS(
+      "justify-content",
+      "flex-start",
+    );
+    await expectNoHorizontalOverflow(page);
+    await test.info().attach("compact-settings-light", {
+      body: await page.screenshot({
+        fullPage: true,
+        path: test.info().outputPath("compact-settings-light.png"),
+      }),
+      contentType: "image/png",
+    });
 
     for (const mode of APP_THEME_MODES) {
       await selectTheme(page, mode);
@@ -103,6 +126,16 @@ test.describe("UI matrix: app shell", () => {
           name: new RegExp(`^Theme: ${THEME_LABEL[mode]}`),
         }),
       ).toBeVisible();
+      if (mode === "dark") {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await test.info().attach("compact-settings-dark", {
+          body: await page.screenshot({
+            fullPage: true,
+            path: test.info().outputPath("compact-settings-dark.png"),
+          }),
+          contentType: "image/png",
+        });
+      }
     }
 
     await page.reload();
@@ -110,6 +143,28 @@ test.describe("UI matrix: app shell", () => {
     await expect(
       page.getByRole("button", { name: "Theme: Amber" }),
     ).toBeVisible();
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.locator('.ds-shell-links a[href="/app"]').click();
+    const activeDestination = page.locator('.ds-shell-links a[href="/app"]');
+    await expect(activeDestination).toHaveAttribute("aria-current", "page");
+    const selectedColors = await activeDestination.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { foreground: style.color, background: style.backgroundColor };
+    });
+    expect(selectedColors.foreground).not.toBe(selectedColors.background);
+    await page.emulateMedia({ forcedColors: "none" });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(page.locator(".ds-workspace-navigation")).toHaveCSS(
+      "width",
+      "48px",
+    );
+    await expect(
+      page.locator(".ds-shell-links .ds-nav-icon").first(),
+    ).toBeVisible();
+    await expect(
+      page.locator(".ds-shell-links .ds-nav-label").first(),
+    ).toBeHidden();
+    await expectNoHorizontalOverflow(page);
     await assertNoPageErrors();
   });
 
@@ -192,6 +247,13 @@ test.describe("UI matrix: app shell", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loginAsProfileOwner(page, "/app/settings");
     await expectNoHorizontalOverflow(page);
+    await test.info().attach("compact-settings-mobile", {
+      body: await page.screenshot({
+        fullPage: true,
+        path: test.info().outputPath("compact-settings-mobile.png"),
+      }),
+      contentType: "image/png",
+    });
 
     const drawerTrigger = page.getByRole("button", {
       name: "Open navigation menu",

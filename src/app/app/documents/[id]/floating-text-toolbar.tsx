@@ -13,13 +13,13 @@ import {
 } from "react";
 
 import {
-  ColorPicker,
   Divider,
   FloatingSurface,
   IconButton,
   Kbd,
   Tooltip,
 } from "@/components/ui";
+import { TextColorControl } from "@/components/editor/text-color-control";
 import { actionAriaKeyShortcuts } from "@/lib/actions/action-descriptor";
 import { computeAnchoredPosition } from "@/lib/anchored-position";
 import { useEditorContext } from "@/lib/lexical/editor-context";
@@ -60,16 +60,21 @@ export function FloatingTextToolbar() {
     left: -1000,
   });
 
-  const tools = useMemo(() => toolsFor("text-format", ctx), [ctx]);
-  const selectionRect = ctx.rects.selection;
+  const liveTools = useMemo(() => toolsFor("text-format", ctx), [ctx]);
+  const [colorDraft, setColorDraft] = useState<{
+    rect: NonNullable<typeof ctx.rects.selection>;
+    tools: typeof liveTools;
+  } | null>(null);
+  const tools = colorDraft?.tools ?? liveTools;
+  const selectionRect = colorDraft?.rect ?? ctx.rects.selection;
   // Visibility is derived from the single unified decision source
   // (resolveEditingSurface via useEditingSurface): desktop text selections use
   // the right toolbox, while smaller fine-pointer viewports keep this anchored
   // float. The positioning gates (editable + a measured selection rect) remain
   // as additional render guards.
   const visible =
-    surface.mode === "float" &&
-    surface.group === "text-format" &&
+    ((surface.mode === "float" && surface.group === "text-format") ||
+      colorDraft !== null) &&
     ctx.editable &&
     selectionRect !== null;
 
@@ -244,8 +249,13 @@ export function FloatingTextToolbar() {
                 active={isToolActive(tool, ctx)}
                 value={tool.value ? tool.value(ctx) : ""}
                 showDivider={showDivider}
-                onPick={(next) => tool.apply?.(editor, next)}
-                onReset={() => tool.apply?.(editor, null)}
+                onOpenChange={(open) =>
+                  setColorDraft(
+                    open && selectionRect
+                      ? { rect: selectionRect, tools }
+                      : null,
+                  )
+                }
               />
             );
           }
@@ -323,41 +333,23 @@ function ColorToolButton({
   active,
   value,
   showDivider,
-  onPick,
-  onReset,
+  onOpenChange,
 }: {
   tool: EditorTool;
   active: boolean;
   value: string;
   showDivider: boolean;
-  onPick: (next: string) => void;
-  onReset: () => void;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const Icon = tool.icon;
   return (
     <>
       {showDivider ? <Divider /> : null}
-      <Tooltip label={tool.label}>
-        <span
-          className="inline-flex"
-          // preventDefault keeps the editor text selection intact on click.
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <ColorPicker
-            color={value}
-            active={active}
-            aria-label={tool.label}
-            size="sm"
-            icon={
-              Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : undefined
-            }
-            preserveSelection
-            onChange={onPick}
-            onReset={onReset}
-            resetLabel="Default (none)"
-          />
-        </span>
-      </Tooltip>
+      <TextColorControl
+        tool={tool}
+        value={value}
+        active={active}
+        onOpenChange={onOpenChange}
+      />
     </>
   );
 }

@@ -1,7 +1,7 @@
 ---
 type: "architecture"
 status: "current"
-last_updated: "2026-07-01"
+last_updated: "2026-10-25"
 description: "These documents describe cross-subsystem architecture contracts. If a design changes during development, update the relevant contract so it continues to describe the current system."
 ---
 
@@ -13,15 +13,17 @@ describe the current system.
 
 ## Overview
 
-| Document                                                         | Scope                                                                                                      |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [architecture.md](architecture.md)                               | End-to-end system architecture and source-of-truth map.                                                    |
-| [documentation-map.md](documentation-map.md)                     | Code subsystem to documentation coverage map.                                                              |
-| [design-system.md](design-system.md)                             | App chrome token ownership, shared UI primitives, and guardrails for z-index/color usage.                  |
-| [z-order-plan.md](z-order-plan.md)                               | Semantic z-order system: layer scale, canvas/menu tiers, and overlay-stacking migration plan.              |
-| [identity-and-payload-naming.md](identity-and-payload-naming.md) | Durable identity taxonomy, asset URL vocabulary, and payload/result suffix playbook.                       |
-| [architecture-decisions.md](architecture-decisions.md)           | Architecture Decision Records (ADRs), accepted-decision index, supersession fields, and source-drift rule. |
-| [production-readiness-plan.md](production-readiness-plan.md)     | Evidence-led review, scoped refactoring batches, validation results, and external release gates.           |
+| Document                                                         | Scope                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [architecture.md](architecture.md)                               | End-to-end system architecture and source-of-truth map.                                                                        |
+| [documentation-map.md](documentation-map.md)                     | Code subsystem to documentation coverage map.                                                                                  |
+| [design-system.md](design-system.md)                             | App chrome token ownership, shared UI primitives, and guardrails for z-index/color usage.                                      |
+| [ui-system-plan.md](ui-system-plan.md)                           | Canonical compact UI design: owner-aware overlays, dialog/panel anatomy, custom color editing, controls and staged acceptance. |
+| [ui-design-audit.md](ui-design-audit.md)                         | Historical source findings, current per-surface acceptance, resolved native colors/ownership and remaining evidence limits.    |
+| [z-order-plan.md](z-order-plan.md)                               | Historical completed canvas/menu tier migration; further overlay consolidation belongs to the UI system plan.                  |
+| [identity-and-payload-naming.md](identity-and-payload-naming.md) | Durable identity taxonomy, asset URL vocabulary, and payload/result suffix playbook.                                           |
+| [architecture-decisions.md](architecture-decisions.md)           | Architecture Decision Records (ADRs), accepted-decision index, supersession fields, and source-drift rule.                     |
+| [production-readiness-plan.md](production-readiness-plan.md)     | Evidence-led review, scoped refactoring batches, validation results, and external release gates.                               |
 
 ## Contract Groups
 

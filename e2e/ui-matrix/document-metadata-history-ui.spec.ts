@@ -111,6 +111,31 @@ test.describe("UI matrix: document metadata and history", () => {
     let history = await openVersionHistory(page);
     const baseline = versionRow(history, fixture.versionLabel);
     await expect(baseline).toContainText("E2E Owner");
+    await expect(baseline).toHaveCSS("border-top-width", "0px");
+    await expect(history).toHaveCSS("max-width", "384px");
+    await page.screenshot({
+      path: test.info().outputPath("compact-version-history-desktop.png"),
+    });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await baseline
+      .getByRole("button", { name: "Restore this version" })
+      .click();
+    await expect(
+      baseline.getByRole("button", { name: "Confirm restore" }),
+    ).toBeInViewport();
+    await expect(
+      baseline.getByRole("button", { name: "Cancel restore" }),
+    ).toBeInViewport();
+    expect(
+      await history.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: test.info().outputPath("compact-version-history-mobile.png"),
+    });
+    await baseline.getByRole("button", { name: "Cancel restore" }).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
     await baseline
       .getByRole("button", { name: "Restore this version" })
       .click();

@@ -273,6 +273,65 @@ export const PRESENTATION_TEST_FIXTURES = {
     "e2e-isolated-table-editing",
     "table",
   ),
+  popupCanvas: presentationFixture(
+    "e2eisolatedpopupcanvas01",
+    "e2epopupshr01",
+    "e2e-popup-canvas",
+  ),
+  popupText: presentationFixture(
+    "e2eisolatedpopuptext0001",
+    "e2epopupshr02",
+    "e2e-popup-text",
+  ),
+  popupInlineText: presentationFixture(
+    "e2eisolatedpopupinline01",
+    "e2epopupshr03",
+    "e2e-popup-inline-text",
+  ),
+  popupShape: presentationFixture(
+    "e2eisolatedpopupshape001",
+    "e2epopupshr04",
+    "e2e-popup-shape",
+  ),
+  popupImage: presentationFixture(
+    "e2eisolatedpopupimage001",
+    "e2epopupshr05",
+    "e2e-popup-image",
+  ),
+  popupVisual: presentationFixture(
+    "e2eisolatedpopupvisual01",
+    "e2epopupshr06",
+    "e2e-popup-visual",
+  ),
+  popupConnector: presentationFixture(
+    "e2eisolatedpopupconn0001",
+    "e2epopupshr07",
+    "e2e-popup-connector",
+  ),
+  popupTable: presentationFixture(
+    "e2eisolatedpopuptable001",
+    "e2epopupshr08",
+    "e2e-popup-table",
+    "table",
+  ),
+  popupArrange: presentationFixture(
+    "e2eisolatedpopuparrange1",
+    "e2epopupshr09",
+    "e2e-popup-arrange",
+    "arrange",
+  ),
+  popupGroup: presentationFixture(
+    "e2eisolatedpopupgroup001",
+    "e2epopupshr10",
+    "e2e-popup-group",
+    "group",
+  ),
+  popupGenerated: presentationFixture(
+    "e2eisolatedpopupgen0001",
+    "e2epopupshr11",
+    "e2e-popup-generated",
+    "themeVersions",
+  ),
 } as const;
 
 export type PresentationTestFixtureName =

@@ -29,12 +29,10 @@ export default async function SignupPage({
   const hasAuthError = typeof error === "string" && error.length > 0;
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-ds-surface-sunken px-6 py-16">
-      <div className="flex w-full max-w-sm flex-col gap-8 rounded-ds-xl border border-ds-border-subtle bg-ds-surface-raised p-8 shadow-ds-overlay">
+    <main className="ds-auth-page">
+      <div className="ds-auth-panel">
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-            Create your account
-          </h1>
+          <h1 className="ds-page-title">Create your account</h1>
           <p className="text-sm text-ds-text-secondary">
             Start turning text into visuals — it&apos;s free.
           </p>

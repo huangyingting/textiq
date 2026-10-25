@@ -1,6 +1,8 @@
 import {
   availablePanels,
   defaultPanelForNode,
+  inspectorViewPanels,
+  isDesignInspectorPanel,
   resolveInspectorPanelContinuity,
   type InspectorPanelId,
   type InspectorPanelOption,
@@ -117,13 +119,17 @@ export function buildMobileInspectorContext({
     nodeForRouting,
     isDecorationSelected,
   );
-  const activePanel = resolveInspectorPanelContinuity({
+  const resolvedPanel = resolveInspectorPanelContinuity({
     activePanel: requestedPanel,
     panels,
     defaultPanel,
   });
+  const views = inspectorViewPanels(panels);
+  const activePanel = isDesignInspectorPanel(resolvedPanel)
+    ? (views[0]?.id ?? resolvedPanel)
+    : resolvedPanel;
   const activePanelLabel =
-    panels.find((panel) => panel.id === activePanel)?.label ??
+    views.find((panel) => panel.id === activePanel)?.label ??
     fallbackPanelLabel(activePanel);
   const targetLabel = activeSlide
     ? targetLabelForSelection({
@@ -141,6 +147,6 @@ export function buildMobileInspectorContext({
     dialogLabel: dialogLabelForTarget(targetLabel),
     activePanel,
     activePanelLabel,
-    panels,
+    panels: views,
   };
 }

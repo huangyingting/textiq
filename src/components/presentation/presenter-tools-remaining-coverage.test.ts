@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import type { SlideChildNode } from "@/lib/presentation/schema";
 import { resolveDeckRenderTree } from "@/lib/presentation/render-resolver";
@@ -71,7 +71,7 @@ test("presenter tools presentation labels fall back through text, group, notes, 
     buildMinimalThemePackage("presenter-remaining-package"),
   );
 
-  const panelWithoutNext = renderToStaticMarkup(
+  const panelWithoutNext = renderClientMarkup(
     createElement(PresenterPanelPresentation, {
       currentSlide: shapeSlide,
       currentIndex: 0,
@@ -83,7 +83,7 @@ test("presenter tools presentation labels fall back through text, group, notes, 
   assert.match(panelWithoutNext, /No speaker notes for this slide/);
   assert.doesNotMatch(panelWithoutNext, /Up next/);
 
-  const panelWithNext = renderToStaticMarkup(
+  const panelWithNext = renderClientMarkup(
     createElement(PresenterPanelPresentation, {
       currentSlide: notesSlide,
       currentIndex: 2,
@@ -105,24 +105,16 @@ test("presenter tools presentation labels fall back through text, group, notes, 
     onJump: (index) => jumped.push(index),
     onClose: () => closed.push("close"),
   });
-  const html = renderToStaticMarkup(overview);
+  const html = renderClientMarkup(overview);
   assert.match(html, /Jump to slide 1, Shape label/);
   assert.match(html, /Jump to slide 2, Nested group label/);
   assert.match(html, /Jump to slide 3, Speaker-note label/);
   assert.match(html, /Jump to slide 4, Untitled slide 4/);
 
   const elements = collect(overview);
-  const backdrop = elements.find(
-    (element) =>
-      element.type === "div" && typeof element.props.onClick === "function",
-  );
-  assert.ok(backdrop);
-  (backdrop.props.onClick as () => void)();
-  const dialog = elements.find((element) => element.props.role === "dialog");
-  assert.ok(dialog);
-  (dialog.props.onClick as (event: { stopPropagation: () => void }) => void)({
-    stopPropagation: () => closed.push("stop"),
-  });
+  assert.equal(overview.props.size, "studio");
+  assert.equal(overview.props.tone, "inverse");
+  overview.props.onClose();
   const buttons = elements.filter((element) => element.type === "button");
   const closeButton = buttons.find(
     (button) => button.props["aria-label"] === "Close slide overview",
@@ -136,5 +128,5 @@ test("presenter tools presentation labels fall back through text, group, notes, 
   }
 
   assert.deepEqual(jumped, [0, 1, 2, 3]);
-  assert.deepEqual(closed, ["close", "stop", "close"]);
+  assert.deepEqual(closed, ["close", "close"]);
 });

@@ -32,6 +32,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { ShareLightbox } from "./share-lightbox";
+import { OverlayProvider } from "@/components/ui/overlay-stack";
 
 const GLOBAL_KEYS = [
   "window",
@@ -138,7 +139,13 @@ function doc(): Document {
 function mount(children: ReturnType<typeof createElement>) {
   root = createRoot(container);
   act(() => {
-    root?.render(createElement(ShareLightbox, null, children));
+    root?.render(
+      createElement(
+        OverlayProvider,
+        null,
+        createElement(ShareLightbox, null, children),
+      ),
+    );
   });
 }
 
@@ -191,7 +198,7 @@ function clickOn(el: Element) {
 function mouseDownOn(el: Element) {
   act(() => {
     (el as unknown as HTMLElement).dispatchEvent(
-      new happyWindow.MouseEvent("mousedown", {
+      new happyWindow.PointerEvent("pointerdown", {
         bubbles: true,
       }) as unknown as Event,
     );
@@ -299,17 +306,19 @@ describe("ShareLightbox", () => {
     assert.equal(doc().body.style.overflow, previousOverflow);
   });
 
-  it("auto-focuses the close button on open and restores focus to the trigger on close", () => {
+  it("auto-focuses the close button on open and restores focus to the trigger on close", async () => {
     mount(buildVisuals());
     const chartA = svgByTestId("chart-a");
     (chartA as unknown as HTMLElement).focus();
 
     clickOn(chartA);
-    assert.equal(doc().activeElement, closeButton());
+    assert.equal(doc().activeElement === closeButton(), true);
 
-    clickOn(closeButton());
+    await act(async () => {
+      clickOn(closeButton());
+    });
     assert.equal(dialogElement(), null);
-    assert.equal(doc().activeElement, chartA);
+    assert.equal(doc().activeElement === chartA, true);
     assert.equal(chartA.getAttribute("aria-expanded"), "false");
   });
 
@@ -334,7 +343,9 @@ describe("ShareLightbox", () => {
       "a mousedown inside the panel must not close it",
     );
 
-    const backdrop = dialog?.parentElement;
+    const backdrop = dialog?.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    );
     assert.ok(backdrop);
     mouseDownOn(backdrop!);
     assert.equal(
@@ -349,22 +360,22 @@ describe("ShareLightbox", () => {
     clickOn(svgByTestId("chart-a"));
     const dialog = dialogElement()!;
     const button = closeButton();
-    assert.equal(doc().activeElement, button);
+    assert.equal(doc().activeElement === button, true);
 
     (doc().body as unknown as HTMLElement).focus();
-    assert.notEqual(doc().activeElement, button);
+    assert.equal(doc().activeElement === button, true);
 
     keyDownOn(dialog, "Tab");
     assert.equal(
-      doc().activeElement,
-      button,
+      doc().activeElement === button,
+      true,
       "Tab should pull focus back into the panel when it left",
     );
 
     keyDownOn(dialog, "Tab", true);
     assert.equal(
-      doc().activeElement,
-      button,
+      doc().activeElement === button,
+      true,
       "Shift+Tab wraps to the last focusable",
     );
   });

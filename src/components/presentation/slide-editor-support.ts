@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 import {
   diagnosticTargetKey,
@@ -49,23 +49,40 @@ export function readImageFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function useDesktopInspectorViewport(): boolean {
+export function useDesktopInspectorViewport(
+  workbenchRef?: RefObject<HTMLElement | null>,
+): boolean {
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mediaQuery = window.matchMedia(DESKTOP_INSPECTOR_MEDIA_QUERY);
     const syncViewport = () => {
-      setIsDesktopViewport(mediaQuery.matches);
+      setIsDesktopViewport(
+        workbenchRef?.current
+          ? workbenchRef.current.clientWidth >= 640 + 288
+          : mediaQuery.matches,
+      );
     };
     syncViewport();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(syncViewport);
+    if (workbenchRef?.current) observer?.observe(workbenchRef.current);
     if (typeof mediaQuery.addEventListener === "function") {
       mediaQuery.addEventListener("change", syncViewport);
-      return () => mediaQuery.removeEventListener("change", syncViewport);
+      return () => {
+        observer?.disconnect();
+        mediaQuery.removeEventListener("change", syncViewport);
+      };
     }
     mediaQuery.addListener(syncViewport);
-    return () => mediaQuery.removeListener(syncViewport);
-  }, []);
+    return () => {
+      observer?.disconnect();
+      mediaQuery.removeListener(syncViewport);
+    };
+  }, [workbenchRef]);
 
   return isDesktopViewport;
 }

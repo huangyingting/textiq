@@ -18,6 +18,7 @@ import {
   flattenNodesInRenderOrder,
   orderSiblingsByVisualOrder,
 } from "@/lib/presentation/render-order";
+import { editorControlClass } from "./editor-primitives";
 
 export interface LayersPanelProps {
   nodes: readonly SlideChildNode[];
@@ -344,12 +345,12 @@ export function LayersPanel({
             event.stopPropagation();
             startRename(item);
           }}
-          className={`flex items-center gap-1 rounded-ds-sm border px-1.5 py-1 text-xs ${
+          className={`flex items-center gap-1 rounded-ds-sm px-1.5 py-1 text-xs ${
             selected
-              ? "border-ds-accent-border bg-ds-accent-surface text-ds-accent-text"
+              ? "bg-ds-accent-surface text-ds-accent-text"
               : dropTargetId === item.id
-                ? "border-ds-accent-border bg-ds-accent-surface/50 text-ds-text-secondary"
-                : "border-ds-border-subtle text-ds-text-secondary"
+                ? "bg-ds-accent-surface/50 text-ds-text-secondary"
+                : "text-ds-text-secondary hover:bg-ds-state-hover"
           }`}
           style={{ paddingLeft: `${6 + item.depth * 12}px` }}
         >
@@ -362,7 +363,7 @@ export function LayersPanel({
           ) : (
             <span
               aria-hidden="true"
-              className="h-3 w-3 shrink-0 rounded-full bg-ds-surface-2"
+              className="h-3 w-3 shrink-0 rounded-full bg-ds-surface-sunken"
             />
           )}
           {renaming ? (
@@ -374,7 +375,7 @@ export function LayersPanel({
               onBlur={() => commitRename(item)}
               onKeyDown={(event) => handleRenameKeyDown(event, item)}
               onClick={(event) => event.stopPropagation()}
-              className="min-w-0 flex-1 rounded-ds-sm border border-ds-accent-border bg-ds-surface px-1 py-0.5 text-left text-xs text-ds-text-primary outline-none"
+              className={editorControlClass("flex-1 px-1 py-0.5 text-left")}
               aria-label="Rename layer"
             />
           ) : (
@@ -392,7 +393,7 @@ export function LayersPanel({
               {item.label}
             </button>
           )}
-          <span className="rounded-ds-sm bg-ds-surface-2 px-1.5 py-0.5 text-[10px] text-ds-text-muted">
+          <span className="rounded-ds-sm bg-ds-surface-sunken px-1.5 py-0.5 text-[10px] text-ds-text-muted">
             {sourceBadge(item.source)}
           </span>
           {reorderable ? (
@@ -467,7 +468,7 @@ export function LayersPanel({
   }
 
   return (
-    <section className="flex flex-col gap-2 px-3 py-2.5">
+    <section className="flex flex-col gap-2 px-2.5 py-1.5">
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {statusMessage}
       </div>

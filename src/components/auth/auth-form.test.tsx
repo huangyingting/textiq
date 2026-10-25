@@ -14,6 +14,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { AuthField, AuthMessage, AuthSubmitButton } from "./auth-form";
+import { FIELD_CONTROL, FOCUS_RING, RADIUS } from "@/components/ui/tokens";
 
 type ElementLike = ReactElement<Record<string, unknown>>;
 
@@ -103,7 +104,7 @@ describe("AuthField", () => {
     });
     const input = firstElement(tree, (element) => element.type === "input");
     assert.match(input.props.className as string, /border-ds-danger/);
-    assert.match(input.props.className as string, /rounded-ds-md/);
+    assert.ok((input.props.className as string).includes(FIELD_CONTROL));
   });
 
   test("spreads through arbitrary input props such as required and minLength", () => {
@@ -187,6 +188,8 @@ describe("AuthSubmitButton", () => {
       className: "w-full",
     });
     assert.match(tree.props.className as string, /w-full/);
-    assert.match(tree.props.className as string, /rounded-ds-pill/);
+    assert.ok((tree.props.className as string).includes(RADIUS.sm));
+    assert.ok((tree.props.className as string).includes(FOCUS_RING));
+    assert.match(tree.props.className as string, /min-h-8/);
   });
 });

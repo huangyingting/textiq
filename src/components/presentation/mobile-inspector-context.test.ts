@@ -34,6 +34,26 @@ function context({
 }
 
 describe("buildMobileInspectorContext", () => {
+  test("mobile navigation groups properties into Design and retains supporting views", () => {
+    const image = buildImageNode("img-1", { id: "image-1" });
+    const selection = context({
+      selectedNode: image,
+      requestedPanel: "effects",
+    });
+    assert.equal(selection.activePanelLabel, "Design");
+    assert.equal(selection.activePanel, "image");
+    assert.deepEqual(selection.panels, [
+      { id: "image", label: "Design" },
+      { id: "source", label: "Source" },
+      { id: "layers", label: "Layers" },
+    ]);
+    assert.deepEqual(context().panels, [
+      { id: "slide", label: "Design" },
+      { id: "notes", label: "Notes" },
+      { id: "layers", label: "Layers" },
+    ]);
+  });
+
   test("labels default mobile inspector targets by current selection", () => {
     const text = buildTextNode({ id: "text-1" });
     const image = buildImageNode("img-1", { id: "image-1" });
@@ -116,7 +136,7 @@ describe("buildMobileInspectorContext", () => {
     );
     assert.equal(
       context({ selectedNode: image, requestedPanel: "adjust" }).activePanel,
-      "adjust",
+      "image",
     );
     assert.equal(
       context({ selectedNode: shape, requestedPanel: "adjust" }).activePanel,

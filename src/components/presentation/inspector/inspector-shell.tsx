@@ -1,17 +1,20 @@
 "use client";
 
 /**
- * InspectorShell — panel selector + panel router for the presentation inspector.
- *
- * Reads the available panels for the current selection type via
- * `availablePanels` from `inspector-panel-ui.ts` and renders the selected panel.
- *
- * When the selection changes, the shell preserves compatible panels and
- * replaces incompatible panels with the default panel for the new context.
+ * Selection-aware design inspector with separate supporting tool views.
  */
 
 import { useId, useState, type JSX, type ReactNode } from "react";
-import { X } from "lucide-react";
+import {
+  AlignCenterVertical,
+  AlignStartVertical,
+  AlignEndVertical,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
+  ChevronDown,
+  X,
+} from "lucide-react";
 
 import type {
   SlideChildNode,
@@ -41,6 +44,8 @@ import type { SourceLinkClassification } from "@/lib/presentation/source-links";
 import {
   availablePanels,
   defaultPanelForNode,
+  inspectorViewPanels,
+  isDesignInspectorPanel,
   resolveInspectorPanelContinuity,
   type InspectorPanelId,
 } from "@/lib/presentation/inspector-panel-ui";
@@ -50,13 +55,14 @@ import {
   type CurrentObjectReorderMode,
 } from "@/lib/presentation/current-object-command-descriptors";
 
-import { cx } from "@/components/ui/tokens";
+import { cx, EDITOR_FOCUS_RING as FOCUS_RING } from "@/components/ui/tokens";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import type {
   SelectionAlignMode,
   SelectionDistributeMode,
   SelectionMatchSizeMode,
 } from "../toolbar/context-toolbar";
+import { renderContextToolbarLayerIcon } from "../toolbar/context-toolbar-primitives";
 
 import { DiagnosticsPanel } from "./diagnostics-panel";
 import { DeckChromePanel } from "./deck-chrome-panel";
@@ -70,7 +76,15 @@ import { NodeSourcePanel } from "./node-source-panel";
 import { SlideControlsPanel } from "./slide-controls-panel";
 import { SlideSettingsPanel } from "./slide-settings-panel";
 import { StyleBindingPanel } from "./style-binding-panel";
-import { updateImageCropSide } from "./numeric-sanitization";
+import {
+  EDITOR_FIELD_GRID_CLASS,
+  EDITOR_FIELD_STACK_CLASS,
+  EDITOR_PROPERTY_ROW_CLASS,
+  EditorRangeField,
+  editorControlClass,
+  editorActionClass,
+  EditorColorField,
+} from "./editor-primitives";
 
 const DEFAULT_GLOW_COLOR = "#4f46e5";
 const DEFAULT_SHADOW_COLOR = "#000000";
@@ -82,13 +96,6 @@ const DEFAULT_SHADOW: ShadowStyle = {
   color: DEFAULT_SHADOW_COLOR,
   opacity: DEFAULT_SHADOW_OPACITY,
 };
-
-const IMAGE_FIT_OPTIONS: readonly SelectMenuOption[] = [
-  { value: "contain", label: "contain" },
-  { value: "cover", label: "cover" },
-  { value: "fill", label: "fill" },
-  { value: "none", label: "none" },
-];
 
 const EFFECT_OPTIONS: readonly SelectMenuOption[] = [
   { value: "none", label: "None" },
@@ -117,10 +124,43 @@ function PanelSection({
   children: ReactNode;
   className?: string;
 }) {
+  return <div className={cx("min-w-0", className)}>{children}</div>;
+}
+
+function InspectorSection({
+  title,
+  panel,
+  expanded,
+  children,
+}: {
+  title: string;
+  panel: string;
+  expanded: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(expanded);
   return (
-    <div className={cx("min-h-0 flex-1 overflow-y-auto", className)}>
-      {children}
-    </div>
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      data-inspector-section={panel}
+      className="group/section min-w-0 border-t border-ds-border-subtle first:border-t-0"
+    >
+      <summary
+        className={cx(
+          "flex h-8 cursor-pointer list-none items-center justify-between gap-1.5 px-2.5 text-[11px] font-semibold text-ds-text-primary transition-colors hover:bg-ds-state-hover [&::-webkit-details-marker]:hidden",
+          FOCUS_RING,
+        )}
+      >
+        {title}
+        <ChevronDown
+          size={13}
+          aria-hidden="true"
+          className="shrink-0 -rotate-90 text-ds-text-muted transition-transform group-open/section:rotate-0 motion-reduce:transition-none"
+        />
+      </summary>
+      <div>{children}</div>
+    </details>
   );
 }
 
@@ -147,7 +187,9 @@ function NotesPanel({
             value={notes ?? ""}
             onChange={(e) => onUpdateNotes(e.currentTarget.value)}
             placeholder="Add speaker notes…"
-            className="w-full resize-none rounded-[var(--ds-radius-md,8px)] border border-ds-border-subtle bg-ds-surface p-2 text-xs text-ds-text-primary placeholder:text-ds-text-muted focus:border-ds-accent focus:outline-none focus:ring-2 focus:ring-ds-focus-ring/20"
+            className={editorControlClass(
+              "w-full resize-none p-2 placeholder:text-ds-text-muted",
+            )}
           />
         </label>
       </div>
@@ -181,7 +223,9 @@ function DecorationPanel({
         <button
           type="button"
           onClick={onDetach}
-          className="self-start rounded-[var(--ds-radius-sm,6px)] border border-ds-border-subtle bg-ds-surface px-3 py-1 text-xs font-medium text-ds-text-primary transition-colors hover:bg-ds-surface-raised"
+          className={editorActionClass(
+            "self-start px-3 font-medium text-ds-text-primary hover:bg-ds-surface-raised",
+          )}
         >
           {source === "deckChrome"
             ? "Detach from deck chrome"
@@ -196,17 +240,24 @@ function ActionButton({
   children,
   onClick,
   disabled,
+  label,
 }: {
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  label?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-[var(--ds-radius-sm,6px)] border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40"
+      aria-label={label}
+      title={label}
+      className={cx(
+        "flex h-7 min-w-0 items-center justify-center gap-1 rounded-ds-sm border-0 px-1.5 text-[11px] text-ds-text-secondary hover:bg-ds-state-hover disabled:opacity-40",
+        FOCUS_RING,
+      )}
     >
       {children}
     </button>
@@ -232,38 +283,26 @@ function MultiArrangePanel({
 }) {
   return (
     <PanelSection>
-      <section className="flex flex-col gap-3 px-3 py-2.5">
+      <section className="flex flex-col gap-3 px-2.5 py-1.5">
         <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
           Arrange {selectedCount} nodes
         </h4>
-        <div className="grid grid-cols-3 gap-1.5">
-          <ActionButton onClick={() => onAlignSelection("left")}>
-            {currentObjectAlignCommandDescriptor("left").shortLabel}
-          </ActionButton>
-          <ActionButton onClick={() => onAlignSelection("center")}>
-            {currentObjectAlignCommandDescriptor("center").shortLabel}
-          </ActionButton>
-          <ActionButton onClick={() => onAlignSelection("right")}>
-            {currentObjectAlignCommandDescriptor("right").shortLabel}
-          </ActionButton>
-          <ActionButton onClick={() => onAlignSelection("top")}>
-            {currentObjectAlignCommandDescriptor("top").shortLabel}
-          </ActionButton>
-          <ActionButton onClick={() => onAlignSelection("middle")}>
-            {currentObjectAlignCommandDescriptor("middle").shortLabel}
-          </ActionButton>
-          <ActionButton onClick={() => onAlignSelection("bottom")}>
-            {currentObjectAlignCommandDescriptor("bottom").shortLabel}
-          </ActionButton>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <AlignmentControls onAlignSelection={onAlignSelection} />
+        <div className="grid grid-cols-4 gap-1">
           {(["forward", "backward", "front", "back"] as const).map((mode) => (
-            <ActionButton key={mode} onClick={() => onReorderSelection(mode)}>
-              {currentObjectReorderCommandDescriptor(mode).shortLabel}
+            <ActionButton
+              key={mode}
+              label={currentObjectReorderCommandDescriptor(mode).shortLabel}
+              onClick={() => onReorderSelection(mode)}
+            >
+              {renderContextToolbarLayerIcon(mode)}
+              <span className="sr-only">
+                {currentObjectReorderCommandDescriptor(mode).shortLabel}
+              </span>
             </ActionButton>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className={EDITOR_FIELD_GRID_CLASS}>
           <ActionButton
             disabled={selectedCount < 3}
             onClick={() => onDistributeSelection("horizontal")}
@@ -286,7 +325,7 @@ function MultiArrangePanel({
             Match both
           </ActionButton>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className={EDITOR_FIELD_GRID_CLASS}>
           <ActionButton onClick={onGroupSelection}>Group</ActionButton>
           <ActionButton onClick={onUngroupSelection}>Ungroup</ActionButton>
         </div>
@@ -295,42 +334,59 @@ function MultiArrangePanel({
   );
 }
 
-function SingleArrangePanel({
+function AlignmentControls({
   onAlignSelection,
-  onReorderSelection,
 }: {
   onAlignSelection: (mode: SelectionAlignMode) => void;
+}) {
+  return (
+    <div className="grid grid-cols-6 gap-1">
+      {(
+        [
+          ["left", AlignStartVertical],
+          ["center", AlignCenterVertical],
+          ["right", AlignEndVertical],
+          ["top", AlignVerticalJustifyStart],
+          ["middle", AlignVerticalJustifyCenter],
+          ["bottom", AlignVerticalJustifyEnd],
+        ] as const
+      ).map(([mode, Icon]) => (
+        <ActionButton
+          key={mode}
+          label={currentObjectAlignCommandDescriptor(mode).shortLabel}
+          onClick={() => onAlignSelection(mode)}
+        >
+          <Icon size={14} aria-hidden="true" />
+          <span className="sr-only">
+            {currentObjectAlignCommandDescriptor(mode).shortLabel}
+          </span>
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
+function SingleArrangePanel({
+  onReorderSelection,
+}: {
   onReorderSelection: (mode: CurrentObjectReorderMode) => void;
 }) {
   return (
-    <section className="flex flex-col gap-3 px-3 py-2.5">
-      <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-        Arrange
-      </h4>
-      <div className="grid grid-cols-3 gap-1.5">
-        <ActionButton onClick={() => onAlignSelection("left")}>
-          {currentObjectAlignCommandDescriptor("left").shortLabel}
-        </ActionButton>
-        <ActionButton onClick={() => onAlignSelection("center")}>
-          {currentObjectAlignCommandDescriptor("center").shortLabel}
-        </ActionButton>
-        <ActionButton onClick={() => onAlignSelection("right")}>
-          {currentObjectAlignCommandDescriptor("right").shortLabel}
-        </ActionButton>
-        <ActionButton onClick={() => onAlignSelection("top")}>
-          {currentObjectAlignCommandDescriptor("top").shortLabel}
-        </ActionButton>
-        <ActionButton onClick={() => onAlignSelection("middle")}>
-          {currentObjectAlignCommandDescriptor("middle").shortLabel}
-        </ActionButton>
-        <ActionButton onClick={() => onAlignSelection("bottom")}>
-          {currentObjectAlignCommandDescriptor("bottom").shortLabel}
-        </ActionButton>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
+    <section aria-label="Layer order" className="px-2.5 pb-1.5">
+      <h4 className="sr-only">Arrange</h4>
+      <div className="grid grid-cols-4 gap-1">
         {(["forward", "backward", "front", "back"] as const).map((mode) => (
-          <ActionButton key={mode} onClick={() => onReorderSelection(mode)}>
-            {currentObjectReorderCommandDescriptor(mode).inspectorSingleLabel}
+          <ActionButton
+            key={mode}
+            label={
+              currentObjectReorderCommandDescriptor(mode).inspectorSingleLabel
+            }
+            onClick={() => onReorderSelection(mode)}
+          >
+            {renderContextToolbarLayerIcon(mode)}
+            <span className="sr-only">
+              {currentObjectReorderCommandDescriptor(mode).inspectorSingleLabel}
+            </span>
           </ActionButton>
         ))}
       </div>
@@ -356,22 +412,15 @@ function RangeField({
   display?: (value: number) => string;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-      <span className="flex items-center justify-between gap-2">
-        <span>{label}</span>
-        <span className="font-mono text-[11px] text-ds-text-muted">
-          {display ? display(value) : value}
-        </span>
-      </span>
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-      />
-    </label>
+    <EditorRangeField
+      label={label}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      onChange={onChange}
+      display={display}
+    />
   );
 }
 
@@ -391,7 +440,7 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+    <label className={EDITOR_FIELD_STACK_CLASS}>
       {label}
       <input
         type="number"
@@ -400,7 +449,7 @@ function NumberField({
         max={max}
         step={step}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
-        className="rounded-[var(--ds-radius-md,8px)] border border-ds-border-subtle bg-ds-surface px-2 py-1 text-xs text-ds-text-primary outline-none focus:border-ds-accent focus:ring-2 focus:ring-ds-focus-ring/20"
+        className={editorControlClass()}
       />
     </label>
   );
@@ -408,11 +457,9 @@ function NumberField({
 
 function AdjustPanel({
   node,
-  onUpdateContent,
   onUpdateLocalStyle,
 }: {
   node: SlideChildNode;
-  onUpdateContent: (patch: Record<string, unknown>) => void;
   onUpdateLocalStyle: (patch: StylePatch) => void;
 }) {
   if (node.type !== "image") {
@@ -425,41 +472,12 @@ function AdjustPanel({
     );
   }
 
-  const crop = node.content.crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
-  const opacity = node.localStyle?.opacity ?? 1;
   const brightness = node.localStyle?.image?.brightness ?? 1;
   const contrast = node.localStyle?.image?.contrast ?? 1;
   const saturation = node.localStyle?.image?.saturation ?? 1;
-  const blur =
-    node.localStyle?.effect?.kind === "blur"
-      ? (node.localStyle.effect.radiusPt ?? 0)
-      : 0;
-
   return (
     <PanelSection>
-      <section className="flex flex-col gap-3 px-3 py-2.5">
-        <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-          Image Adjust
-        </h4>
-        <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-          Fit mode
-          <SelectMenu
-            aria-label="Fit mode"
-            variant="field"
-            value={node.content.fit ?? "cover"}
-            options={IMAGE_FIT_OPTIONS}
-            onChange={(next) => onUpdateContent({ fit: next })}
-          />
-        </div>
-        <RangeField
-          label="Opacity"
-          value={opacity}
-          min={0}
-          max={1}
-          step={0.05}
-          display={(value) => `${Math.round(value * 100)}%`}
-          onChange={(value) => onUpdateLocalStyle({ opacity: value })}
-        />
+      <section className="flex flex-col gap-3 px-2.5 py-1.5">
         <RangeField
           label="Brightness"
           value={brightness}
@@ -493,50 +511,6 @@ function AdjustPanel({
             onUpdateLocalStyle({ image: { saturation: value } })
           }
         />
-        <RangeField
-          label="Blur"
-          value={blur}
-          min={0}
-          max={32}
-          step={1}
-          display={(value) => `${value} pt`}
-          onChange={(value) =>
-            onUpdateLocalStyle({
-              effect:
-                value === 0
-                  ? { kind: "none" }
-                  : { kind: "blur", radiusPt: value },
-            })
-          }
-        />
-        <div className="grid grid-cols-2 gap-2">
-          {(["top", "right", "bottom", "left"] as const).map((side) => (
-            <NumberField
-              key={side}
-              label={`Crop ${side}`}
-              value={crop[side]}
-              min={0}
-              max={95}
-              onChange={(value) => {
-                const nextCrop = updateImageCropSide(crop, side, value);
-                if (nextCrop !== undefined) {
-                  onUpdateContent({ crop: nextCrop });
-                }
-              }}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() =>
-            onUpdateContent({
-              crop: { top: 0, right: 0, bottom: 0, left: 0 },
-            })
-          }
-          className="self-start rounded-[var(--ds-radius-sm,6px)] border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover"
-        >
-          Reset crop
-        </button>
         <button
           type="button"
           onClick={() =>
@@ -546,7 +520,7 @@ function AdjustPanel({
               effect: { kind: "none" },
             })
           }
-          className="self-start rounded-[var(--ds-radius-sm,6px)] border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover"
+          className={editorActionClass("self-start font-medium")}
         >
           Reset adjustments
         </button>
@@ -583,32 +557,32 @@ function resolveEffectForKind(kind: string): EffectStyle {
 function shadowPatch(
   shadow: LocalShadowStyle,
   patch: Partial<ShadowStyle>,
-): ShadowStyle {
+): NonNullable<LocalShadowStyle> {
   return {
     xPt: patch.xPt ?? shadow?.xPt ?? DEFAULT_SHADOW.xPt,
     yPt: patch.yPt ?? shadow?.yPt ?? DEFAULT_SHADOW.yPt,
     blurPt: patch.blurPt ?? shadow?.blurPt ?? DEFAULT_SHADOW.blurPt,
-    color:
-      patch.color ??
-      (typeof shadow?.color === "string" ? shadow.color : DEFAULT_SHADOW.color),
+    color: patch.color ?? shadow?.color ?? DEFAULT_SHADOW.color,
     opacity: patch.opacity ?? shadow?.opacity ?? DEFAULT_SHADOW_OPACITY,
   };
 }
 
 function renderEffectControls({
   effect,
+  targetKey,
   onUpdateLocalStyle,
 }: {
   effect: LocalEffectStyle;
+  targetKey: string;
   onUpdateLocalStyle: LocalStyleUpdater;
 }) {
   return (
     <>
-      <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+      <div className={EDITOR_PROPERTY_ROW_CLASS}>
         Effect
         <SelectMenu
           aria-label="Effect"
-          variant="field"
+          variant="flat"
           value={effect.kind ?? "none"}
           options={EFFECT_OPTIONS}
           onChange={(next) =>
@@ -632,33 +606,29 @@ function renderEffectControls({
         />
       ) : null}
       {effect.kind === "glow" ? (
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Glow color
-            <input
-              type="color"
-              value={
-                typeof effect.color === "string"
-                  ? effect.color
-                  : DEFAULT_GLOW_COLOR
-              }
-              onChange={(event) =>
-                onUpdateLocalStyle({
-                  effect: { ...effect, color: event.currentTarget.value },
-                })
-              }
-              className="h-8 rounded-[var(--ds-radius-md,8px)] border border-ds-border-subtle bg-ds-surface"
-            />
-          </label>
-          <NumberField
-            label="Glow blur"
-            value={effect.blurPt ?? 14}
-            min={0}
-            max={64}
+        <div className={EDITOR_FIELD_GRID_CLASS}>
+          <EditorColorField
+            className="col-span-2"
+            targetKey={targetKey}
+            label="Glow color"
+            value={effect.color ?? DEFAULT_GLOW_COLOR}
             onChange={(value) =>
-              onUpdateLocalStyle({ effect: { ...effect, blurPt: value } })
+              onUpdateLocalStyle({
+                effect: { ...effect, color: value },
+              })
             }
           />
+          <div className="col-span-2">
+            <NumberField
+              label="Glow blur"
+              value={effect.blurPt ?? 14}
+              min={0}
+              max={64}
+              onChange={(value) =>
+                onUpdateLocalStyle({ effect: { ...effect, blurPt: value } })
+              }
+            />
+          </div>
           <div className="col-span-2">
             <RangeField
               label="Glow opacity"
@@ -686,11 +656,11 @@ function renderBlendModeSelect({
   onUpdateLocalStyle: LocalStyleUpdater;
 }) {
   return (
-    <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
+    <div className={EDITOR_PROPERTY_ROW_CLASS}>
       Blend mode
       <SelectMenu
         aria-label="Blend mode"
-        variant="field"
+        variant="flat"
         value={blendMode}
         options={BLEND_MODE_OPTIONS}
         onChange={(next) =>
@@ -705,9 +675,11 @@ function renderBlendModeSelect({
 
 function renderShadowControls({
   shadow,
+  targetKey,
   onUpdateLocalStyle,
 }: {
   shadow: LocalShadowStyle;
+  targetKey: string;
   onUpdateLocalStyle: LocalStyleUpdater;
 }) {
   const shadowEnabled = shadow === undefined || shadow.opacity !== 0;
@@ -737,7 +709,7 @@ function renderShadowControls({
         Shadow
       </label>
       {shadowEnabled ? (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={EDITOR_FIELD_GRID_CLASS}>
           <NumberField
             label="X offset"
             value={shadow?.xPt ?? DEFAULT_SHADOW.xPt}
@@ -748,27 +720,21 @@ function renderShadowControls({
             value={shadow?.yPt ?? DEFAULT_SHADOW.yPt}
             onChange={(value) => updateShadow({ yPt: value })}
           />
-          <NumberField
-            label="Blur"
-            value={shadow?.blurPt ?? DEFAULT_SHADOW.blurPt}
-            min={0}
-            onChange={(value) => updateShadow({ blurPt: value })}
-          />
-          <label className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-            Color
-            <input
-              type="color"
-              value={
-                typeof shadow?.color === "string"
-                  ? shadow.color
-                  : DEFAULT_SHADOW_COLOR
-              }
-              onChange={(event) =>
-                updateShadow({ color: event.currentTarget.value })
-              }
-              className="h-8 rounded-[var(--ds-radius-md,8px)] border border-ds-border-subtle bg-ds-surface"
+          <div className="col-span-2">
+            <NumberField
+              label="Blur"
+              value={shadow?.blurPt ?? DEFAULT_SHADOW.blurPt}
+              min={0}
+              onChange={(value) => updateShadow({ blurPt: value })}
             />
-          </label>
+          </div>
+          <EditorColorField
+            className="col-span-2"
+            targetKey={targetKey}
+            label="Shadow color"
+            value={shadow?.color ?? DEFAULT_SHADOW_COLOR}
+            onChange={(value) => updateShadow({ color: value })}
+          />
           <div className="col-span-2">
             <RangeField
               label="Shadow opacity"
@@ -788,10 +754,12 @@ function renderShadowControls({
 
 function EffectsPanel({
   node,
+  showSharedControls,
   onUpdateLocalStyle,
   onResetToTheme,
 }: {
   node: SlideChildNode | undefined;
+  showSharedControls: boolean;
   onUpdateLocalStyle: LocalStyleUpdater;
   onResetToTheme: () => void;
 }) {
@@ -802,29 +770,38 @@ function EffectsPanel({
 
   return (
     <PanelSection>
-      <section className="flex flex-col gap-3 px-3 py-2.5">
-        <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-          Effects
-        </h4>
-        <RangeField
-          label="Opacity"
-          value={opacity}
-          min={0}
-          max={1}
-          step={0.05}
-          display={(value) => `${Math.round(value * 100)}%`}
-          onChange={(value) => onUpdateLocalStyle({ opacity: value })}
-        />
-        {renderEffectControls({ effect, onUpdateLocalStyle })}
+      <section className="flex flex-col gap-3 px-2.5 py-1.5">
+        {showSharedControls ? (
+          <RangeField
+            label="Opacity"
+            value={opacity}
+            min={0}
+            max={1}
+            step={0.05}
+            display={(value) => `${Math.round(value * 100)}%`}
+            onChange={(value) => onUpdateLocalStyle({ opacity: value })}
+          />
+        ) : null}
+        {renderEffectControls({
+          effect,
+          targetKey: node?.id ?? "selection",
+          onUpdateLocalStyle,
+        })}
         {renderBlendModeSelect({ blendMode, onUpdateLocalStyle })}
-        {renderShadowControls({ shadow, onUpdateLocalStyle })}
-        <button
-          type="button"
-          onClick={onResetToTheme}
-          className="self-start rounded-[var(--ds-radius-sm,6px)] border border-ds-border-subtle px-2 py-1 text-xs font-medium text-ds-text-secondary hover:bg-ds-state-hover"
-        >
-          Reset to theme
-        </button>
+        {renderShadowControls({
+          shadow,
+          targetKey: node?.id ?? "selection",
+          onUpdateLocalStyle,
+        })}
+        {showSharedControls ? (
+          <button
+            type="button"
+            onClick={onResetToTheme}
+            className={editorActionClass("self-start font-medium")}
+          >
+            Reset to theme
+          </button>
+        ) : null}
       </section>
     </PanelSection>
   );
@@ -915,6 +892,9 @@ export interface InspectorShellProps {
   selectionMode: "normal" | "layers";
   onToggleSelectionMode: () => void;
   initialPanel?: InspectorPanelId;
+  panel?: InspectorPanelId;
+  onPanelChange?: (panel: InspectorPanelId) => void;
+  scrollPositionRef?: { current: number };
   onClose?: () => void;
 }
 
@@ -971,6 +951,9 @@ export function InspectorShell({
   selectionMode,
   onToggleSelectionMode,
   initialPanel,
+  panel: controlledPanel,
+  onPanelChange,
+  scrollPositionRef,
   onClose,
 }: InspectorShellProps): JSX.Element {
   const nodeForRouting = isDecorationSelected ? null : (selectedNode ?? null);
@@ -994,7 +977,7 @@ export function InspectorShell({
   );
 
   const effectivePanel = resolveInspectorPanelContinuity({
-    activePanel,
+    activePanel: controlledPanel ?? activePanel,
     panels,
     defaultPanel,
   });
@@ -1005,6 +988,7 @@ export function InspectorShell({
 
   function handlePanelSelect(panel: InspectorPanelId) {
     setActivePanel(panel);
+    onPanelChange?.(panel);
     const nextLayersMode = panel === "layers";
     if (nextLayersMode !== (selectionMode === "layers")) {
       onToggleSelectionMode();
@@ -1023,114 +1007,113 @@ export function InspectorShell({
   } else if (activeSlide) {
     identityLabel = activeSlide.name ?? "Slide";
   }
+  if (multiSelect && !isDecorationSelected) {
+    identityLabel = `${selectedIds.length} objects selected`;
+  }
 
-  return (
-    <aside
-      role="region"
-      aria-label="Inspector"
-      className="relative z-panel flex h-full w-80 shrink-0 flex-col overflow-hidden bg-ds-surface"
-    >
-      {/* Identity header */}
-      <div className="flex items-center justify-between gap-2 border-b border-ds-border-subtle px-3 py-2">
-        <span className="truncate text-xs font-medium text-ds-text-primary">
-          {identityLabel}
-        </span>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <InspectorPanelSelect
-            id={inspectorPanelSelectId}
-            panels={panels}
-            value={effectivePanel}
-            diagnosticsCount={diagnostics.length}
-            onChange={handlePanelSelect}
-          />
-          {onClose ? (
-            <button
-              type="button"
-              aria-label="Close inspector"
-              onClick={onClose}
-              className="flex h-7 w-7 items-center justify-center rounded-ds-sm text-ds-text-muted transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      </div>
+  const designPanels = panels.filter((panel) =>
+    isDesignInspectorPanel(panel.id),
+  );
+  const designPanelId = designPanels[0]?.id ?? defaultPanel;
+  const isDesignView = isDesignInspectorPanel(effectivePanel);
+  const viewPanels = inspectorViewPanels(panels);
+  const selectionDescription = isDecorationSelected
+    ? "Generated element"
+    : multiSelect
+      ? "Multiple selection"
+      : selectedNode
+        ? `${selectedNode.type === "connector" ? "Line" : selectedNode.type.charAt(0).toUpperCase() + selectedNode.type.slice(1)} properties`
+        : "Slide properties";
 
-      {/* Panel content */}
-      <div
-        id={inspectorPanelId(effectivePanel)}
-        role="tabpanel"
-        aria-labelledby={inspectorPanelSelectId}
-        className="min-h-0 flex-1 overflow-y-auto"
-      >
+  function renderPanel(panel: InspectorPanelId) {
+    return (
+      <>
         {/* Slide panel */}
-        {effectivePanel === "slide" && activeSlide && (
+        {panel === "slide" && activeSlide && (
           <PanelSection>
-            <section className="flex flex-col gap-1.5 px-3 py-2.5">
-              <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-ds-text-muted">
-                Template
-              </h4>
-              <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-                Kind
-                <SelectMenu
-                  aria-label="Kind"
-                  variant="field"
-                  value={activeSlide.template.kind}
-                  options={TEMPLATE_OPTIONS.map((t) => ({
-                    value: t.kind,
-                    label: t.label,
-                  }))}
-                  onChange={(next) =>
-                    onReapplyTemplate(next as SemanticTemplateKind)
-                  }
-                />
-              </div>
-              {activeTemplate && (
-                <div className="flex flex-col gap-1 text-xs text-ds-text-secondary">
-                  Layout
+            <InspectorSection title="Template" panel="template" expanded>
+              <section className="flex flex-col gap-1.5 px-2.5 py-1.5">
+                <div className={EDITOR_PROPERTY_ROW_CLASS}>
+                  Kind
                   <SelectMenu
-                    aria-label="Layout"
-                    variant="field"
-                    value={
-                      activeLayoutId ?? activeTemplate.layouts[0]?.id ?? ""
-                    }
-                    options={activeTemplate.layouts.map((l) => ({
-                      value: l.id,
-                      label: l.id,
+                    aria-label="Kind"
+                    variant="flat"
+                    value={activeSlide.template.kind}
+                    options={TEMPLATE_OPTIONS.map((t) => ({
+                      value: t.kind,
+                      label: t.label,
                     }))}
                     onChange={(next) =>
-                      onReapplyTemplate(activeSlide.template.kind, next)
+                      onReapplyTemplate(next as SemanticTemplateKind)
                     }
                   />
                 </div>
-              )}
-            </section>
-            <SlideControlsPanel
-              controls={activeSlide.controls}
-              props={activeSlide.props}
-              onUpdateControls={onUpdateControls}
-              onUpdateProps={onUpdateProps}
-            />
-            <DeckChromePanel
-              chrome={deckChrome}
-              slideProps={activeSlide.props}
-              onUpdateChrome={onUpdateDeckChrome}
-              onUpdateSlideProps={onUpdateProps}
-            />
-            <SlideSettingsPanel
-              slide={activeSlide}
-              onUpdateSlide={onUpdateSlideAttributes}
-              onUpdateSource={onUpdateSlideSource}
-              onUpdateLocalStyle={onUpdateSlideLocalStyle}
-              onResetLocalStyle={onResetSlideLocalStyle}
-              assetResolver={assetResolver}
-              onUploadBackgroundImage={onUploadSlideBackgroundImage}
-            />
+                {activeTemplate && (
+                  <div className={EDITOR_PROPERTY_ROW_CLASS}>
+                    Layout
+                    <SelectMenu
+                      aria-label="Layout"
+                      variant="flat"
+                      value={
+                        activeLayoutId ?? activeTemplate.layouts[0]?.id ?? ""
+                      }
+                      options={activeTemplate.layouts.map((l) => ({
+                        value: l.id,
+                        label: l.id,
+                      }))}
+                      onChange={(next) =>
+                        onReapplyTemplate(activeSlide.template.kind, next)
+                      }
+                    />
+                  </div>
+                )}
+              </section>
+            </InspectorSection>
+            <InspectorSection
+              title="Slide controls"
+              panel="slide-controls"
+              expanded
+            >
+              <SlideControlsPanel
+                controls={activeSlide.controls}
+                props={activeSlide.props}
+                onUpdateControls={onUpdateControls}
+                onUpdateProps={onUpdateProps}
+              />
+            </InspectorSection>
+            <InspectorSection
+              title="Deck chrome"
+              panel="deck-chrome"
+              expanded={false}
+            >
+              <DeckChromePanel
+                key={activeSlide.id}
+                chrome={deckChrome}
+                slideProps={activeSlide.props}
+                onUpdateChrome={onUpdateDeckChrome}
+                onUpdateSlideProps={onUpdateProps}
+              />
+            </InspectorSection>
+            <InspectorSection
+              title="Background & source"
+              panel="slide-settings"
+              expanded
+            >
+              <SlideSettingsPanel
+                slide={activeSlide}
+                onUpdateSlide={onUpdateSlideAttributes}
+                onUpdateSource={onUpdateSlideSource}
+                onUpdateLocalStyle={onUpdateSlideLocalStyle}
+                onResetLocalStyle={onResetSlideLocalStyle}
+                assetResolver={assetResolver}
+                onUploadBackgroundImage={onUploadSlideBackgroundImage}
+              />
+            </InspectorSection>
           </PanelSection>
         )}
 
         {/* Notes panel */}
-        {effectivePanel === "notes" && (
+        {panel === "notes" && (
           <NotesPanel
             notes={activeSlide?.notes}
             onUpdateNotes={(notes) => onUpdateSlideAttributes({ notes })}
@@ -1138,42 +1121,25 @@ export function InspectorShell({
         )}
 
         {/* Text panel — content + style controls */}
-        {(effectivePanel === "text" || effectivePanel === "shape") &&
+        {(panel === "text" || panel === "shape") &&
           selectedNode &&
           !isDecorationSelected && (
             <PanelSection>
-              <div className="px-3 py-2">
-                <LocalOverrideBadge
-                  localStyle={selectedNode.localStyle}
-                  onResetToTheme={onResetToTheme}
-                />
-              </div>
               <NodeContentPanel
                 node={selectedNode}
                 onUpdateContent={onUpdateSelectedContent}
-              />
-              <LocalStylePanel
-                node={selectedNode}
-                resolvedStyle={selectedResolvedStyle}
-                onUpdateLocalStyle={onUpdateSelectedLocalStyle}
               />
             </PanelSection>
           )}
 
         {/* Image / visual / line / table content panel */}
-        {(effectivePanel === "image" ||
-          effectivePanel === "visual" ||
-          effectivePanel === "line" ||
-          effectivePanel === "table") &&
+        {(panel === "image" ||
+          panel === "visual" ||
+          panel === "line" ||
+          panel === "table") &&
           selectedNode &&
           !isDecorationSelected && (
             <PanelSection>
-              <div className="px-3 py-2">
-                <LocalOverrideBadge
-                  localStyle={selectedNode.localStyle}
-                  onResetToTheme={onResetToTheme}
-                />
-              </div>
               <NodeContentPanel
                 node={selectedNode}
                 onUpdateContent={onUpdateSelectedContent}
@@ -1185,25 +1151,19 @@ export function InspectorShell({
                   selectedNode.type === "visual" ? onReplaceVisual : undefined
                 }
               />
-              <LocalStylePanel
-                node={selectedNode}
-                resolvedStyle={selectedResolvedStyle}
-                onUpdateLocalStyle={onUpdateSelectedLocalStyle}
-              />
             </PanelSection>
           )}
 
         {/* Adjust panel */}
-        {effectivePanel === "adjust" && selectedNode && (
+        {panel === "adjust" && selectedNode && (
           <AdjustPanel
             node={selectedNode}
-            onUpdateContent={onUpdateSelectedContent}
             onUpdateLocalStyle={onUpdateSelectedLocalStyle}
           />
         )}
 
         {/* Arrange panel */}
-        {effectivePanel === "arrange" && multiSelect && (
+        {panel === "arrange" && multiSelect && (
           <MultiArrangePanel
             selectedCount={selectedIds.length}
             onAlignSelection={onAlignSelection}
@@ -1215,21 +1175,14 @@ export function InspectorShell({
           />
         )}
 
-        {effectivePanel === "arrange" &&
+        {panel === "arrange" &&
           !multiSelect &&
           selectedNode &&
           !isDecorationSelected && (
             <PanelSection>
-              <div className="px-3 py-2">
-                <LocalOverrideBadge
-                  localStyle={selectedNode.localStyle}
-                  onResetToTheme={onResetToTheme}
-                />
+              <div className="px-2.5 pb-1">
+                <AlignmentControls onAlignSelection={onAlignSelection} />
               </div>
-              <SingleArrangePanel
-                onAlignSelection={onAlignSelection}
-                onReorderSelection={onReorderSelection}
-              />
               <NodeGeometryPanel
                 node={selectedNode}
                 onUpdateLayout={
@@ -1239,56 +1192,76 @@ export function InspectorShell({
                 }
                 onUpdateAttributes={onUpdateSelectedAttributes}
               />
+              <SingleArrangePanel onReorderSelection={onReorderSelection} />
             </PanelSection>
           )}
 
         {/* Effects panel */}
-        {effectivePanel === "effects" && (
+        {panel === "effects" && (
           <EffectsPanel
+            key={`${activeSlide?.id}:${selectedIds.join(":")}`}
             node={selectedNode}
+            showSharedControls={multiSelect}
             onUpdateLocalStyle={onUpdateSelectedLocalStyle}
             onResetToTheme={onResetToTheme}
           />
         )}
 
         {/* Source panel */}
-        {effectivePanel === "source" &&
-          selectedNode &&
-          !isDecorationSelected && (
-            <PanelSection>
-              <NodeSourcePanel
-                node={selectedNode}
-                onUpdateSource={onUpdateSelectedSource}
-                onRefreshSource={onRefreshSelectedSource}
-                sourceRefreshPending={sourceRefreshPending}
-                onUnlinkSource={onUnlinkSelectedSource}
-                onRelinkSource={onRelinkSelectedSource}
-                classification={selectedSourceClassification}
-                availableBlocks={sourceBlocks}
-              />
-            </PanelSection>
-          )}
+        {panel === "source" && selectedNode && !isDecorationSelected && (
+          <PanelSection>
+            <NodeSourcePanel
+              node={selectedNode}
+              onUpdateSource={onUpdateSelectedSource}
+              onRefreshSource={onRefreshSelectedSource}
+              sourceRefreshPending={sourceRefreshPending}
+              onUnlinkSource={onUnlinkSelectedSource}
+              onRelinkSource={onRelinkSelectedSource}
+              classification={selectedSourceClassification}
+              availableBlocks={sourceBlocks}
+            />
+          </PanelSection>
+        )}
 
         {/* Style panel */}
-        {effectivePanel === "style" &&
-          selectedNode &&
-          !isDecorationSelected && (
-            <PanelSection>
-              <StyleBindingPanel
-                role={selectedNode.role}
-                binding={selectedNode.style}
-                onChangeStyleBinding={onChangeStyleBinding}
+        {panel === "style" && selectedNode && !isDecorationSelected && (
+          <PanelSection>
+            <LocalStylePanel
+              node={selectedNode}
+              resolvedStyle={selectedResolvedStyle}
+              onUpdateLocalStyle={onUpdateSelectedLocalStyle}
+            />
+            <div className="px-2.5">
+              <LocalOverrideBadge
+                localStyle={selectedNode.localStyle}
+                onResetToTheme={onResetToTheme}
               />
-              <LocalStylePanel
-                node={selectedNode}
-                resolvedStyle={selectedResolvedStyle}
-                onUpdateLocalStyle={onUpdateSelectedLocalStyle}
-              />
-            </PanelSection>
-          )}
+            </div>
+            {panels.some((option) => option.id === "style") ? (
+              <details
+                open={effectivePanel === "style"}
+                className="mx-3 mb-2 rounded-ds-sm"
+              >
+                <summary
+                  className={cx(
+                    "cursor-pointer px-2 py-1.5 text-xs text-ds-text-secondary",
+                    FOCUS_RING,
+                  )}
+                >
+                  Theme binding
+                </summary>
+                <StyleBindingPanel
+                  role={selectedNode.role}
+                  binding={selectedNode.style}
+                  onChangeStyleBinding={onChangeStyleBinding}
+                />
+              </details>
+            ) : null}
+          </PanelSection>
+        )}
 
         {/* Layers panel */}
-        {effectivePanel === "layers" && activeSlide && (
+        {panel === "layers" && activeSlide && (
           <PanelSection>
             <LayersPanel
               nodes={activeSlide.children}
@@ -1303,7 +1276,7 @@ export function InspectorShell({
         )}
 
         {/* Decoration panel */}
-        {effectivePanel === "decoration" && isDecorationSelected && (
+        {panel === "decoration" && isDecorationSelected && (
           <DecorationPanel
             source={selectedGeneratedSource ?? "themeDecoration"}
             onDetach={onDetachDecoration}
@@ -1311,7 +1284,7 @@ export function InspectorShell({
         )}
 
         {/* Diagnostics panel */}
-        {effectivePanel === "diagnostics" && (
+        {panel === "diagnostics" && (
           <PanelSection>
             <DiagnosticsPanel
               diagnostics={diagnostics}
@@ -1320,6 +1293,123 @@ export function InspectorShell({
             />
           </PanelSection>
         )}
+      </>
+    );
+  }
+
+  const sections: Array<{
+    panel: InspectorPanelId;
+    title: string;
+    expanded: boolean;
+  }> = [];
+  if (!isDecorationSelected && panels.some((panel) => panel.id === "arrange")) {
+    sections.push({
+      panel: "arrange",
+      title: multiSelect ? "Arrange selection" : "Position & size",
+      expanded: true,
+    });
+  }
+  const contentPanel = designPanels.find(
+    (panel) => !["arrange", "style", "effects", "adjust"].includes(panel.id),
+  );
+  if (contentPanel) {
+    sections.push({
+      panel: contentPanel.id,
+      title:
+        contentPanel.id === "slide"
+          ? "Slide design"
+          : contentPanel.id === "decoration"
+            ? "Generated element"
+            : "Content",
+      expanded: true,
+    });
+  }
+  if (
+    selectedNode &&
+    selectedNode.type !== "group" &&
+    !multiSelect &&
+    !isDecorationSelected
+  ) {
+    sections.push({ panel: "style", title: "Appearance", expanded: true });
+  }
+  for (const panel of designPanels) {
+    if (panel.id === "adjust" || panel.id === "effects") {
+      sections.push({
+        panel: panel.id,
+        title: panel.id === "adjust" ? "Image adjustments" : "Effects",
+        expanded: effectivePanel === panel.id,
+      });
+    }
+  }
+
+  return (
+    <aside
+      role="region"
+      aria-label="Inspector"
+      className="ds-inspector relative flex h-full w-full min-w-0 shrink-0 flex-col overflow-hidden bg-ds-surface font-sans"
+    >
+      <div className="flex min-h-12 shrink-0 items-center gap-1.5 border-b border-ds-border-subtle px-2.5 py-1.5">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[11px] font-semibold text-ds-text-primary">
+            {identityLabel}
+          </h3>
+          <p className="text-[10px] text-ds-text-muted">
+            {selectionDescription}
+          </p>
+        </div>
+        <div className="w-24 shrink-0">
+          <InspectorPanelSelect
+            id={inspectorPanelSelectId}
+            panels={viewPanels}
+            value={isDesignView ? designPanelId : effectivePanel}
+            diagnosticsCount={diagnostics.length}
+            onChange={handlePanelSelect}
+          />
+        </div>
+        {onClose ? (
+          <button
+            type="button"
+            aria-label="Close inspector"
+            onClick={onClose}
+            className={cx(
+              "flex h-6 w-6 shrink-0 items-center justify-center rounded-ds-sm text-ds-text-muted transition-colors hover:bg-ds-state-hover hover:text-ds-text-primary",
+              FOCUS_RING,
+            )}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      <div
+        ref={(node) => {
+          if (node && scrollPositionRef)
+            node.scrollTop = scrollPositionRef.current;
+        }}
+        onScroll={(event) => {
+          if (scrollPositionRef)
+            scrollPositionRef.current = event.currentTarget.scrollTop;
+        }}
+        id={inspectorPanelId(isDesignView ? "design" : effectivePanel)}
+        role="tabpanel"
+        aria-labelledby={inspectorPanelSelectId}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        {isDesignView
+          ? sections.map(({ panel, title, expanded }) =>
+              panel === "slide" ? (
+                <PanelSection key={panel}>{renderPanel(panel)}</PanelSection>
+              ) : (
+                <InspectorSection
+                  key={`${effectivePanel}-${panel}`}
+                  panel={panel}
+                  title={title}
+                  expanded={expanded}
+                >
+                  {renderPanel(panel)}
+                </InspectorSection>
+              ),
+            )
+          : renderPanel(effectivePanel)}
       </div>
     </aside>
   );

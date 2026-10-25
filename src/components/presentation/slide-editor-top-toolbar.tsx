@@ -248,7 +248,6 @@ export function SlideEditorTopToolbar({
             open={deckChromeToolbarOpen}
             onClose={() => setDeckChromeToolbarOpen(false)}
             aria-label="Slide master controls"
-            portal
             restoreFocusOnClose
             className="max-h-[calc(100vh-6rem)] w-[22rem] overflow-y-auto p-0"
             trigger={
@@ -268,6 +267,7 @@ export function SlideEditorTopToolbar({
               data-deck-chrome-toolbar-panel="true"
             >
               <DeckChromePanel
+                key={activeSlide?.id}
                 idPrefix="deck-chrome-toolbar"
                 chrome={deck.chrome}
                 slideProps={activeSlide?.props}
@@ -333,7 +333,8 @@ export function SlideEditorTopToolbar({
             onClose={() => setCompactToolbarMenuOpen(false)}
             role="menu"
             aria-label="More deck commands"
-            portal
+            restoreFocusOnClose
+            restoreFocusRef={compactToolbarMenuTriggerRef}
             className="w-64 p-2"
             trigger={
               <button
@@ -489,9 +490,10 @@ export function SlideEditorTopToolbar({
               onClose={() => setExportMenuOpen(false)}
               role="menu"
               aria-label="Export slides"
+              restoreFocusOnClose
+              restoreFocusRef={exportMenuTriggerRef}
               placement="bottom"
               align="end"
-              portal
               className="w-44 p-1"
               trigger={
                 <DeckToolbarButton

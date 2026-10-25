@@ -4,8 +4,153 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-import { scanDesignSystem, scanText } from "./check-design-system.mjs";
+import {
+  scanDesignSystem,
+  scanText,
+  themeColorNames,
+} from "./check-design-system.mjs";
 import { createTestFixtureRoot } from "./test-fixtures.mjs";
+
+function createScanFixture(name, t) {
+  const root = createTestFixtureRoot(name, t);
+  mkdirSync(join(root, "src", "app"), { recursive: true });
+  writeFileSync(
+    join(root, "src", "app", "globals.css"),
+    "@theme inline { --color-ds-surface: var(--ds-surface); --color-ds-danger-text: var(--ds-danger-text); }",
+  );
+  return root;
+}
+
+test("native colors are rejected through JSX syntax, including multiline expression attributes", () => {
+  const findings = scanText(
+    "src/components/example.tsx",
+    `<><input type="color" /><input\n type={'color'} /><input type="text" /></>`,
+  );
+  assert.equal(
+    findings.filter((finding) => finding.rule === "native-color").length,
+    2,
+  );
+  assert.equal(
+    scanText("src/components/example.test.tsx", `<input type="color" />`)
+      .length,
+    0,
+  );
+  assert.equal(
+    scanText("src/components/ui/color.tsx", `// <input type="color" />`).length,
+    0,
+  );
+});
+
+test("semantic colors come from theme declarations, not comments or raw variables", () => {
+  assert.deepEqual(
+    [
+      ...themeColorNames(`
+      /* --color-ds-typo: red; */
+      :root { --ds-raw: red; --color-ds-outside: blue; }
+      @theme inline {
+        --color-ds-surface: var(--ds-surface);
+        --color-ds-danger-text: var(--ds-danger-text);
+        --radius-ds-sm: 6px;
+      }
+    `),
+    ],
+    ["ds-surface", "ds-danger-text"],
+  );
+});
+
+test("unknown literal semantic utilities report exact locations across variants and templates", () => {
+  const text = [
+    "const classes = `bg-ds-surface ${active ? 'hover:text-ds-status-error-text/80' : 'text-ds-danger-text'}`;",
+    '<div className="border-l-ds-typo ring-offset-ds-other" />',
+  ].join("\n");
+  const findings = scanText(
+    "src/components/example.tsx",
+    text,
+    new Set(["ds-surface", "ds-danger-text"]),
+  );
+  assert.deepEqual(
+    findings.map(({ match, lineNumber, columnNumber }) => ({
+      match,
+      lineNumber,
+      columnNumber,
+    })),
+    [
+      { match: "text-ds-status-error-text", lineNumber: 1, columnNumber: 50 },
+      { match: "border-l-ds-typo", lineNumber: 2, columnNumber: 17 },
+      { match: "ring-offset-ds-other", lineNumber: 2, columnNumber: 34 },
+    ],
+  );
+});
+
+test("semantic color checking skips comments, tests, data values and incomplete dynamic utilities", () => {
+  assert.deepEqual(
+    scanText(
+      "src/components/example.tsx",
+      `
+      // bg-ds-typo
+      /* text-ds-missing */
+      const token = "palette.ds-custom";
+      const classes = \`bg-ds-\${tone} text-ds-danger\${suffix} border-ds-tone-\${tone}\`;
+      <div style={{ color: "#123456" }} data-color="brand.blue" />;
+    `,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    scanText("src/components/example.test.tsx", '"bg-ds-missing"'),
+    [],
+  );
+});
+
+test("shared UI literals and CSS apply declarations also validate semantic colors", () => {
+  assert.equal(
+    scanText("src/components/ui/button.tsx", '"text-ds-typo"')[0].rule,
+    "unknown-semantic-color",
+  );
+  const findings = scanText(
+    "src/app/globals.css",
+    "/* @apply bg-ds-ignored; */\n.x { @apply bg-ds-surface hover:border-ds-typo/30; }",
+    new Set(["ds-surface"]),
+  );
+  assert.deepEqual(findings, [
+    {
+      filePath: "src/app/globals.css",
+      lineNumber: 2,
+      columnNumber: 33,
+      rule: "unknown-semantic-color",
+      match: "border-ds-typo",
+    },
+  ]);
+  const css =
+    ".x { @apply /* text-ds-ignored */ bg-ds-surface /* bg-ds-ignored */ text-ds-typo; }";
+  const commented = scanText(
+    "src/app/globals.css",
+    css,
+    new Set(["ds-surface"]),
+  );
+  assert.deepEqual(
+    commented.map(({ match, columnNumber }) => ({ match, columnNumber })),
+    [{ match: "text-ds-typo", columnNumber: css.indexOf("text-ds-typo") + 1 }],
+  );
+});
+
+test("repository scans honor custom theme colors and reject missing token sources", (t) => {
+  const root = createScanFixture("design-system-custom-theme", t);
+  writeFileSync(
+    join(root, "src", "app", "globals.css"),
+    "@theme inline { --color-ds-custom: red; }",
+  );
+  writeFileSync(
+    join(root, "src", "app", "example.tsx"),
+    '<div className="bg-ds-custom hover:text-ds-missing/80" />',
+  );
+  assert.deepEqual(
+    scanDesignSystem(root).map(({ rule, match }) => ({ rule, match })),
+    [{ rule: "unknown-semantic-color", match: "text-ds-missing" }],
+  );
+  const emptyRoot = createTestFixtureRoot("design-system-missing-theme", t);
+  assert.throws(() => scanDesignSystem(emptyRoot), /ENOENT/);
+});
 
 test("design-system check: flags raw numeric z-index classes", () => {
   const findings = scanText(
@@ -181,7 +326,7 @@ test("design-system check: skips token-owned chrome files but still scans z-inde
 });
 
 test("design-system check: scans repository roots and skips unsupported files", (t) => {
-  const repoRoot = createTestFixtureRoot("design-system-scan-test", t);
+  const repoRoot = createScanFixture("design-system-scan-test", t);
   mkdirSync(join(repoRoot, "src", "app", "nested"), { recursive: true });
   mkdirSync(join(repoRoot, "src", "app", ".next"), { recursive: true });
   mkdirSync(join(repoRoot, "src", "components"), { recursive: true });
@@ -225,7 +370,7 @@ test("design-system check: scans repository roots and skips unsupported files", 
 });
 
 test("design-system check: table-driven source filter keeps scan coverage", (t) => {
-  const repoRoot = createTestFixtureRoot("design-system-filter-table", t);
+  const repoRoot = createScanFixture("design-system-filter-table", t);
   const cases = [
     { path: ["src", "app", "included.tsx"], shouldReport: true },
     { path: ["src", "components", "included.js"], shouldReport: true },
@@ -258,17 +403,17 @@ test("design-system check: table-driven source filter keeps scan coverage", (t) 
 
 test("design-system CLI reports pass and failure results", (t) => {
   const scriptPath = join(process.cwd(), "scripts", "check-design-system.mjs");
-  const passRoot = createTestFixtureRoot("design-system-cli-pass", t);
-  const failRoot = createTestFixtureRoot("design-system-cli-fail", t);
+  const passRoot = createScanFixture("design-system-cli-pass", t);
+  const failRoot = createScanFixture("design-system-cli-fail", t);
   mkdirSync(join(passRoot, "src", "app"), { recursive: true });
   mkdirSync(join(failRoot, "src", "app"), { recursive: true });
   writeFileSync(
     join(passRoot, "src", "app", "ok.tsx"),
-    '<div className="z-modal bg-surface" />\n',
+    '<div className="z-modal bg-ds-surface" />\n',
   );
   writeFileSync(
     join(failRoot, "src", "app", "bad.tsx"),
-    '<div className="z-50 shadow-[0_0_1px_black]" />\n',
+    '<div className="z-50 shadow-[0_0_1px_black] text-ds-typo" />\n',
   );
 
   const passed = spawnSync(process.execPath, [scriptPath], {
@@ -285,4 +430,5 @@ test("design-system CLI reports pass and failure results", (t) => {
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /raw-z-index/);
   assert.match(failed.stderr, /raw-shadow-class/);
+  assert.match(failed.stderr, /unknown-semantic-color/);
 });

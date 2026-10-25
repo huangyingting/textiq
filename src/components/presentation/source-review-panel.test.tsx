@@ -124,6 +124,8 @@ describe("SourceReviewPanel", () => {
     assert.match(html, /Source block not found\./);
     assert.match(html, /Stale/);
     assert.match(html, /Orphaned/);
+    assert.match(html, /bg-ds-warning-surface text-ds-warning-text/);
+    assert.match(html, /bg-ds-danger-surface text-ds-danger-text/);
     assert.match(html, /Refresh all safe stale \(1\)/);
     assert.match(html, /Source block is missing from the current document\./);
     assert.match(html, /Refreshed 1 source links; skipped 1\./);

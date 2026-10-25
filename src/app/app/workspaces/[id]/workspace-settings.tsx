@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -217,40 +218,44 @@ function WorkspaceSettingsForWorkspace({
         restoreFocusRef={destructiveTriggerRef}
         aria-labelledby="workspace-destructive-title"
         aria-busy={pendingKind === "destructive"}
-        className="max-w-md"
+        size="confirm"
       >
-        <h2
-          id="workspace-destructive-title"
-          className="text-base font-semibold text-ds-text-primary"
-        >
-          {isOwner ? "Delete this workspace?" : "Leave this workspace?"}
-        </h2>
-        <p className="mt-2 text-sm text-ds-text-secondary">
-          {isOwner
-            ? "All members and invite links will be removed. Documents are moved to their owners' personal spaces — nothing is deleted."
-            : "You'll be removed from this workspace and lose access to its shared documents. Documents you authored remain yours."}
-        </p>
-        {actionError === "destructive" ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
+        <DialogHeader>
+          <h2
+            id="workspace-destructive-title"
+            className="text-sm font-semibold text-ds-text-primary"
           >
-            <p>{destructiveError}</p>
-            <Button
-              variant="plain"
-              size="sm"
-              disabled={mutationBusy}
-              onClick={() => setActionError(null)}
-              className="mt-2"
+            {isOwner ? "Delete this workspace?" : "Leave this workspace?"}
+          </h2>
+        </DialogHeader>
+        <DialogBody>
+          <p className="mt-2 text-sm text-ds-text-secondary">
+            {isOwner
+              ? "All members and invite links will be removed. Documents are moved to their owners' personal spaces — nothing is deleted."
+              : "You'll be removed from this workspace and lose access to its shared documents. Documents you authored remain yours."}
+          </p>
+          {actionError === "destructive" ? (
+            <div
+              role="alert"
+              className="mt-4 rounded-ds-md border border-ds-danger-border bg-ds-danger-surface p-3 text-sm text-ds-danger-text"
             >
-              Dismiss error
-            </Button>
-          </div>
-        ) : null}
-        <div className="mt-5 flex justify-end gap-2">
+              <p>{destructiveError}</p>
+              <Button
+                variant="plain"
+                size="sm"
+                disabled={mutationBusy}
+                onClick={() => setActionError(null)}
+                className="mt-2"
+              >
+                Dismiss error
+              </Button>
+            </div>
+          ) : null}
+        </DialogBody>
+        <DialogFooter>
           <Button
             variant="plain"
-            size="lg"
+            size="md"
             onClick={closeConfirm}
             disabled={mutationBusy}
           >
@@ -258,7 +263,7 @@ function WorkspaceSettingsForWorkspace({
           </Button>
           <Button
             variant="danger"
-            size="lg"
+            size="md"
             onClick={handleDestructive}
             disabled={mutationBusy}
           >
@@ -274,7 +279,7 @@ function WorkspaceSettingsForWorkspace({
                   ? "Delete workspace"
                   : "Leave workspace"}
           </Button>
-        </div>
+        </DialogFooter>
       </Dialog>
     </div>
   );

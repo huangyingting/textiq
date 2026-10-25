@@ -267,6 +267,12 @@ export function useTableCellEditing({
       if (!action) return;
 
       if (action.kind === "exit") {
+        handleTableCellCommit(
+          nodeId,
+          rowIndex,
+          colIndex,
+          event.currentTarget.textContent ?? "",
+        );
         clearTableEditing();
         focusSelectedNodeSoon(nodeId);
       } else if (action.kind === "linear") {
@@ -287,6 +293,7 @@ export function useTableCellEditing({
     [
       clearTableEditing,
       focusSelectedNodeSoon,
+      handleTableCellCommit,
       moveTableCellFocus,
       moveTableCellFocusLinear,
     ],

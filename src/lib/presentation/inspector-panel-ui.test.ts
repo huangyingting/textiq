@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import {
   availablePanels,
   defaultPanelForNode,
+  inspectorViewPanels,
+  isDesignInspectorPanel,
   resolveInspectorPanelContinuity,
 } from "@/lib/presentation/inspector-panel-ui";
 import type { InspectorPanelId } from "@/lib/presentation/inspector-panel-ui";
@@ -55,6 +57,33 @@ function resolvePanel(
 // ---------------------------------------------------------------------------
 // No selection (slide as current object)
 // ---------------------------------------------------------------------------
+
+test("inspector views group design properties without changing supported section routing", () => {
+  for (const node of [
+    null,
+    buildTextNode(),
+    buildShapeNode(),
+    buildImageNode(),
+    buildTableNode(),
+  ]) {
+    const panels = availablePanels(node, { hasDiagnostics: true });
+    const original = structuredClone(panels);
+    const views = inspectorViewPanels(panels);
+    assert.equal(views[0].id, panels[0].id);
+    assert.equal(views[0].label, "Design");
+    assert.deepEqual(
+      views.slice(1).map((view) => view.id),
+      panels
+        .filter((panel) => !isDesignInspectorPanel(panel.id))
+        .map((panel) => panel.id),
+    );
+    assert.deepEqual(panels, original);
+  }
+  assert.deepEqual(inspectorViewPanels([]), []);
+  assert.deepEqual(inspectorViewPanels([{ id: "notes", label: "Notes" }]), [
+    { id: "notes", label: "Notes" },
+  ]);
+});
 
 describe("availablePanels — no selection", () => {
   test("returns slide, notes, layers for null node", () => {

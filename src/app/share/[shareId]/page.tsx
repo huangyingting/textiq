@@ -89,7 +89,7 @@ export default async function SharedDocumentPage({
   return (
     <main className="min-h-screen bg-ds-surface-sunken">
       {/* Header */}
-      <header className="border-b border-ds-border-subtle bg-ds-surface-base px-4 py-4 sm:px-6">
+      <header className="border-b border-ds-border-subtle bg-ds-surface-base px-4 py-3 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <div className="mb-2 flex items-center gap-2">
             <span className="rounded-full bg-ds-surface-raised px-2.5 py-0.5 text-xs font-medium text-ds-text-secondary">
@@ -108,7 +108,7 @@ export default async function SharedDocumentPage({
       {/* Content */}
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
         <ShareLightbox>
-          <article className="rounded-lg border border-ds-border-subtle bg-ds-surface-base p-4 sm:p-6">
+          <article className="min-w-0 bg-ds-surface-raised p-4 sm:p-6">
             <LexicalReadOnly state={document.contentJson} />
           </article>
         </ShareLightbox>

@@ -41,6 +41,33 @@ test.describe("UI matrix: auth and public pages", () => {
     await expect(
       page.getByRole("link", { name: /sign up/i }).first(),
     ).toBeVisible();
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 375, height: 812 },
+      { width: 320, height: 720 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            Math.max(
+              0,
+              document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          ),
+        )
+        .toBeLessThanOrEqual(1);
+      await test.info().attach(`workbench-home-${viewport.width}`, {
+        body: await page.screenshot({
+          fullPage: true,
+          path: test.info().outputPath(`workbench-home-${viewport.width}.png`),
+        }),
+        contentType: "image/png",
+      });
+    }
 
     await page.goto("/login");
     await expect(
@@ -48,6 +75,13 @@ test.describe("UI matrix: auth and public pages", () => {
     ).toBeVisible();
     await expect(page.locator('input[name="email"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toBeVisible();
+    await test.info().attach("compact-login-mobile", {
+      body: await page.screenshot({
+        fullPage: true,
+        path: test.info().outputPath("compact-login-mobile.png"),
+      }),
+      contentType: "image/png",
+    });
     await expect(page.getByRole("button", { name: /log in/i })).toBeVisible();
 
     await page.goto("/signup");
@@ -56,6 +90,29 @@ test.describe("UI matrix: auth and public pages", () => {
     ).toBeVisible();
     await expect(page.locator('input[name="email"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toBeVisible();
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 320, height: 720 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/ui-migration-missing-page");
+      const recovery = page.getByRole("main", { name: "Page not found" });
+      await expect(recovery).toBeVisible();
+      await expect(
+        recovery.getByRole("link", { name: "Go home", exact: true }),
+      ).toBeInViewport();
+      await expect(
+        recovery.getByRole("link", { name: "Go to dashboard" }),
+      ).toBeInViewport();
+      expect(
+        await recovery.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(1);
+      await page.screenshot({
+        path: test.info().outputPath(`compact-not-found-${viewport.width}.png`),
+      });
+    }
   });
 
   test("root and deep protected routes redirect with callbackUrl intact", async ({

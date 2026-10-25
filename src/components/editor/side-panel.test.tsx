@@ -1,106 +1,129 @@
-/**
- * Direct contract coverage for `EditorSidePanel` and
- * `EditorSidePanelHeaderButton` (issue #1933).
- *
- * `EditorSidePanel` has no hooks — it's a plain function that either returns
- * `null` (no `document`, e.g. server rendering) or a `ReactPortal` targeting
- * `document.body`. Both branches are exercised by calling the exported
- * function directly and inspecting the return value, with a minimal
- * `document` stub installed only for the portal branch (matching the
- * `typeof document === "undefined"` guard the component itself checks).
- */
+/** Mounted ownership, SSR, content and action contracts for editor panels. */
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { EditorSidePanel, EditorSidePanelHeaderButton } from "./side-panel";
-
-type PortalLike = {
-  $$typeof?: symbol;
-  containerInfo: unknown;
-  children: ReactElement<Record<string, unknown>>;
-};
-
-function installFakeDocumentBody(): { body: object; restore: () => void } {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
-  const body = { nodeType: 1 };
-  Object.defineProperty(globalThis, "document", {
-    configurable: true,
-    writable: true,
-    value: { body },
-  });
-  return {
-    body,
-    restore: () => {
-      if (previous) {
-        Object.defineProperty(globalThis, "document", previous);
-      } else {
-        delete (globalThis as { document?: unknown }).document;
-      }
-    },
-  };
-}
+import { FOCUS_RING } from "@/components/ui/tokens";
+import { OverlayScope } from "@/components/ui/overlay-stack";
+import { act } from "react-test-renderer";
+import {
+  mountWithPortalDom,
+  renderClientMarkup,
+  withPortalDom,
+} from "@/test/portal-dom";
 
 describe("EditorSidePanel", () => {
-  test("returns null when document is undefined", () => {
-    assert.equal(typeof document, "undefined");
-    const result = EditorSidePanel({
-      label: "Comments",
-      title: "Comments",
-      children: null,
+  test("a narrow panel prevents scrim focus from overriding its restored opener", () => {
+    withPortalDom(() => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = (query) => ({
+        ...matchMedia(query),
+        matches: query === "(max-width: 767px)",
+      });
+      let prevented = false;
+      let closed = 0;
+      const renderer = mountWithPortalDom(
+        <EditorSidePanel
+          label="History"
+          title="History"
+          onClose={() => {
+            assert.equal(prevented, true);
+            closed++;
+          }}
+        >
+          History body
+        </EditorSidePanel>,
+      );
+      try {
+        assert.equal(
+          renderer.root.findByType("aside").props["aria-modal"],
+          true,
+        );
+        const scrim = renderer.root.find(
+          (node) => node.props["aria-hidden"] === "true",
+        );
+        act(() =>
+          scrim.props.onPointerDown({
+            preventDefault: () => {
+              prevented = true;
+            },
+          }),
+        );
+        assert.equal(closed, 1);
+      } finally {
+        act(() => renderer.unmount());
+      }
     });
-    assert.equal(result, null);
   });
 
-  test("returns a busy-aware portal targeting document.body with the dialog role/label/title/children composed", () => {
-    const { body, restore } = installFakeDocumentBody();
-    try {
-      const result = EditorSidePanel({
-        label: "Comments panel",
-        title: "Comments",
-        busy: true,
-        children: "panel body",
-      }) as unknown as PortalLike;
-      assert.equal(result.$$typeof, Symbol.for("react.portal"));
-      assert.equal(result.containerInfo, body);
-      const aside = result.children;
-      assert.equal(aside.type, "aside");
-      assert.equal(aside.props.role, "dialog");
-      assert.equal(aside.props["aria-label"], "Comments panel");
-      assert.equal(aside.props["aria-busy"], true);
-      const html = renderToStaticMarkup(aside);
-      assert.match(html, /role="dialog"/);
-      assert.match(html, /Comments/);
-      assert.match(html, /panel body/);
-    } finally {
-      restore();
-    }
+  test("returns null when document is undefined", () => {
+    assert.equal(typeof document, "undefined");
+    const result = renderToStaticMarkup(
+      <EditorSidePanel
+        label="Comments"
+        title="Comments"
+        onClose={() => undefined}
+      >
+        {null}
+      </EditorSidePanel>,
+    );
+    assert.equal(result, "");
+  });
+
+  test("returns a busy-aware owned panel with its dismissal and content composed", () => {
+    withPortalDom(() => {
+      const close = () => undefined;
+      const renderer = mountWithPortalDom(
+        <EditorSidePanel
+          label="Comments panel"
+          title="Comments"
+          busy
+          onClose={close}
+        >
+          panel body
+        </EditorSidePanel>,
+      );
+      try {
+        const result = renderer.root.findByType(OverlayScope);
+        assert.equal(result.props.layer, "panel");
+        assert.equal(result.props.open, true);
+        assert.equal(result.props.onEscape, close);
+        const aside = renderer.root.findByType("aside");
+        assert.equal(aside.type, "aside");
+        assert.equal(aside.props.role, "dialog");
+        assert.equal(aside.props["aria-label"], "Comments panel");
+        assert.equal(aside.props["aria-busy"], true);
+        assert.equal(aside.props.children.at(-1), "panel body");
+      } finally {
+        act(() => renderer.unmount());
+      }
+    });
   });
 
   test("renders the actions slot in the header only when actions are provided", () => {
-    const { restore } = installFakeDocumentBody();
-    try {
-      const withActions = EditorSidePanel({
-        label: "Comments panel",
-        title: "Comments",
-        actions: "close-action",
-        children: null,
-      }) as unknown as PortalLike;
-      assert.match(renderToStaticMarkup(withActions.children), /close-action/);
+    const withActions = renderClientMarkup(
+      <EditorSidePanel
+        label="Comments panel"
+        title="Comments"
+        actions="close-action"
+        onClose={() => undefined}
+      >
+        {null}
+      </EditorSidePanel>,
+    );
+    assert.match(withActions, /close-action/);
 
-      const withoutActions = EditorSidePanel({
-        label: "Comments panel",
-        title: "Comments",
-        children: null,
-      }) as unknown as PortalLike;
-      assert.doesNotMatch(
-        renderToStaticMarkup(withoutActions.children),
-        /close-action/,
-      );
-    } finally {
-      restore();
-    }
+    const withoutActions = renderClientMarkup(
+      <EditorSidePanel
+        label="Comments panel"
+        title="Comments"
+        onClose={() => undefined}
+      >
+        {null}
+      </EditorSidePanel>,
+    );
+    assert.doesNotMatch(withoutActions, /close-action/);
   });
 });
 
@@ -113,7 +136,8 @@ describe("EditorSidePanelHeaderButton", () => {
     assert.equal(element.type, "button");
     assert.equal(element.props.type, "button");
     assert.match(element.props.className, /custom-class/);
-    assert.match(element.props.className, /rounded-md/);
+    assert.match(element.props.className, /ds-control/);
+    assert.ok(element.props.className.includes(FOCUS_RING));
     const html = renderToStaticMarkup(element);
     assert.match(html, /custom-class/);
     assert.match(html, />Close</);

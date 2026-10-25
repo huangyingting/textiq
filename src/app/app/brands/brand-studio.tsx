@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
@@ -495,7 +497,7 @@ function BrandForm({
               <ColorPicker
                 key={`${i}:${formBusy}`}
                 color={color}
-                onChange={(c) => setPaletteColor(i, c)}
+                onCommit={(c) => setPaletteColor(i, c)}
                 aria-label={`Palette color ${i + 1}`}
                 disabled={formBusy}
               />
@@ -505,7 +507,7 @@ function BrandForm({
                   aria-label={`Remove palette color ${i + 1}`}
                   onClick={() => removePaletteColor(i)}
                   disabled={formBusy}
-                  className="tiq-touch-target absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--ds-surface-raised)] text-[var(--ds-text-muted)] hover:bg-[var(--ds-danger,#dc2626)] hover:text-[var(--ds-text-on-accent,#ffffff)]"
+                  className="ds-control tiq-touch-target absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-ds-sm bg-[var(--ds-surface-raised)] text-[var(--ds-text-muted)] hover:bg-[var(--ds-danger,#dc2626)] hover:text-[var(--ds-text-on-accent,#ffffff)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
                 >
                   <X className="h-2 w-2" />
                 </button>
@@ -547,7 +549,7 @@ function BrandForm({
             <ColorPicker
               key={`${field}:${formBusy}`}
               color={form[field] ?? DEFAULT_STYLE[field]}
-              onChange={(c) => setForm((f) => ({ ...f, [field]: c }))}
+              onCommit={(c) => setForm((f) => ({ ...f, [field]: c }))}
               aria-label={label}
               disabled={formBusy}
             />
@@ -674,7 +676,7 @@ function BrandForm({
                   }));
                 }}
                 disabled={formBusy}
-                className="tiq-touch-target absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--ds-surface-raised)] border border-[var(--ds-border-subtle)] text-[var(--ds-text-muted)] hover:bg-[var(--ds-danger,#dc2626)] hover:text-[var(--ds-text-on-accent,#ffffff)]"
+                className="ds-control tiq-touch-target absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-ds-sm bg-[var(--ds-surface-raised)] border border-[var(--ds-border-subtle)] text-[var(--ds-text-muted)] hover:bg-[var(--ds-danger,#dc2626)] hover:text-[var(--ds-text-on-accent,#ffffff)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
               >
                 <X className="h-2.5 w-2.5" />
               </button>
@@ -964,40 +966,22 @@ function BrandCard({
         onClose={closeDeleteConfirmation}
         aria-labelledby={`delete-brand-${brand.id}`}
         aria-busy={deleting}
-        className="max-w-sm"
+        size="confirm"
       >
-        <div className="p-6 text-sm text-ds-danger-text">
-          <p id={`delete-brand-${brand.id}`} className="font-semibold">
+        <DialogHeader>
+          <h2
+            id={`delete-brand-${brand.id}`}
+            className="text-sm font-semibold text-ds-text-primary"
+          >
             Delete “{brand.name}”?
-          </p>
-          <p className="mt-1 text-xs">This cannot be undone.</p>
-          <div className="mt-3 flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="plain"
-              onClick={closeDeleteConfirmation}
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={handleDelete}
-              disabled={deleting}
-              leadingIcon={
-                deleting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : null
-              }
-            >
-              Delete brand
-            </Button>
-          </div>
+          </h2>
+        </DialogHeader>
+        <DialogBody>
+          <p>This cannot be undone.</p>
           {deleteError ? (
             <div
               role="alert"
-              className="mt-3 flex items-center justify-between gap-3 rounded-md bg-ds-danger-surface px-3 py-2 text-xs"
+              className="flex items-center justify-between gap-3 rounded-ds-sm bg-ds-danger-surface px-3 py-2 text-xs text-ds-danger-text"
             >
               <span>{deleteError}</span>
               <button
@@ -1010,7 +994,28 @@ function BrandCard({
               </button>
             </div>
           ) : null}
-        </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            size="sm"
+            variant="plain"
+            onClick={closeDeleteConfirmation}
+            disabled={deleting}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={handleDelete}
+            disabled={deleting}
+            leadingIcon={
+              deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null
+            }
+          >
+            Delete brand
+          </Button>
+        </DialogFooter>
       </Dialog>
 
       {/* Preview swatch row */}

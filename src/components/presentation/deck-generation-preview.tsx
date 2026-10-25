@@ -1,4 +1,5 @@
 "use client";
+import { DialogHeader, DialogBody, DialogFooter } from "@/components/ui/dialog";
 
 /**
  * presentation deck generation preview surface.
@@ -296,9 +297,9 @@ export function DeckGenerationPreview({
       onClose={handleCancel}
       aria-labelledby={titleId}
       aria-busy={isRegenerating}
-      className="flex max-h-[calc(100vh-2rem)] w-[44rem] max-w-[calc(100vw-2rem)] flex-col gap-4 border-ds-border-subtle bg-ds-surface-overlay p-5 shadow-ds-popover"
+      size="review"
     >
-      <div className="flex items-start gap-2">
+      <DialogHeader>
         <Sparkles
           size={18}
           aria-hidden="true"
@@ -307,7 +308,7 @@ export function DeckGenerationPreview({
         <div className="flex flex-col gap-1">
           <h2
             id={titleId}
-            className="text-base font-semibold text-ds-text-primary"
+            className="text-sm font-semibold text-ds-text-primary"
           >
             Review AI slides
           </h2>
@@ -315,82 +316,79 @@ export function DeckGenerationPreview({
             {diff.summary}
           </p>
         </div>
-      </div>
-
-      {isTruncated ? (
-        <p
-          role="note"
-          className="rounded-ds-md border border-ds-warning-border bg-ds-warning-surface px-3 py-2 text-xs text-ds-warning-text"
-        >
-          Your document was long, so some content was trimmed. The deck covers
-          the most important sections.
-        </p>
-      ) : null}
-
-      {regenError ? (
-        <p
-          role="alert"
-          className="rounded-ds-md border border-ds-danger-border bg-ds-danger-surface px-3 py-2 text-xs text-ds-danger-text"
-        >
-          Couldn&apos;t regenerate just now — showing the previous draft. Try
-          again, or use the derived deck instead.
-        </p>
-      ) : null}
-
-      <DeckGenerationDiagnosticsNotice
-        diagnosticsCount={diagnostics.length}
-        isRegenerating={isRegenerating}
-        onReview={handleReviewDiagnostics}
-      />
-
-      <div className="relative min-h-0 flex-1 overflow-y-auto rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised p-3">
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {(renderTree?.slides ?? []).map((slideTree, index) => {
-            const entry = diff.entries[index];
-            const marker = entry?.status ?? "unchanged";
-            return (
-              <li key={slideTree.id} className="flex flex-col gap-1">
-                <span
-                  className="relative block overflow-hidden rounded-ds-sm border border-ds-border-subtle"
-                  style={{ aspectRatio: canvasAspectRatio }}
-                >
-                  <SlideCanvas
-                    slide={slideTree}
-                    canvas={renderTree?.canvas}
-                    preview
-                  />
-                  <span
-                    className={`absolute right-1 top-1 rounded-ds-sm px-1.5 py-0.5 text-[0.625rem] font-medium ${MARKER_CLASS[marker]}`}
-                    aria-label={`${MARKER_LABEL[marker]}: Slide ${index + 1}`}
-                  >
-                    {MARKER_LABEL[marker]}
-                  </span>
-                </span>
-                <span className="flex items-baseline gap-1.5 px-0.5">
-                  <span className="text-xs tabular-nums text-ds-text-muted">
-                    {index + 1}
-                  </span>
-                  <span className="truncate text-xs text-ds-text-secondary">
-                    Slide {index + 1}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-
-        {isRegenerating ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ds-surface-overlay/70"
+      </DialogHeader>
+      <DialogBody>
+        {isTruncated ? (
+          <p
+            role="note"
+            className="rounded-ds-md border border-ds-warning-border bg-ds-warning-surface px-3 py-2 text-xs text-ds-warning-text"
           >
-            <GeneratingIndicator isLoading className="text-center" />
-          </div>
+            Your document was long, so some content was trimmed. The deck covers
+            the most important sections.
+          </p>
         ) : null}
-      </div>
+        {regenError ? (
+          <p
+            role="alert"
+            className="rounded-ds-md border border-ds-danger-border bg-ds-danger-surface px-3 py-2 text-xs text-ds-danger-text"
+          >
+            Couldn&apos;t regenerate just now — showing the previous draft. Try
+            again, or use the derived deck instead.
+          </p>
+        ) : null}
+        <DeckGenerationDiagnosticsNotice
+          diagnosticsCount={diagnostics.length}
+          isRegenerating={isRegenerating}
+          onReview={handleReviewDiagnostics}
+        />
+        <div className="relative">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {(renderTree?.slides ?? []).map((slideTree, index) => {
+              const entry = diff.entries[index];
+              const marker = entry?.status ?? "unchanged";
+              return (
+                <li key={slideTree.id} className="flex flex-col gap-1">
+                  <span
+                    className="relative block overflow-hidden rounded-ds-sm border border-ds-border-subtle"
+                    style={{ aspectRatio: canvasAspectRatio }}
+                  >
+                    <SlideCanvas
+                      slide={slideTree}
+                      canvas={renderTree?.canvas}
+                      preview
+                    />
+                    <span
+                      className={`absolute right-1 top-1 rounded-ds-sm px-1.5 py-0.5 text-[0.625rem] font-medium ${MARKER_CLASS[marker]}`}
+                      aria-label={`${MARKER_LABEL[marker]}: Slide ${index + 1}`}
+                    >
+                      {MARKER_LABEL[marker]}
+                    </span>
+                  </span>
+                  <span className="flex items-baseline gap-1.5 px-0.5">
+                    <span className="text-xs tabular-nums text-ds-text-muted">
+                      {index + 1}
+                    </span>
+                    <span className="truncate text-xs text-ds-text-secondary">
+                      Slide {index + 1}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+          {isRegenerating ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ds-surface-overlay/70"
+            >
+              <GeneratingIndicator isLoading className="text-center" />
+            </div>
+          ) : null}
+        </div>
+      </DialogBody>
+      <DialogFooter>
         <Button
           variant="plain"
           size="md"
@@ -425,7 +423,7 @@ export function DeckGenerationPreview({
           <Sparkles size={15} aria-hidden="true" />
           Apply
         </Button>
-      </div>
+      </DialogFooter>
       {diagnosticsReviewOpen ? (
         <DeckDiagnosticsReview
           diagnostics={diagnostics}

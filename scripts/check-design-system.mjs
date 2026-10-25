@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 
 import process from "node:process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import postcss from "postcss";
+import ts from "typescript";
 import {
   extensionOf,
   makeShouldScanFile,
@@ -20,6 +24,9 @@ const NON_DS_NEUTRAL_CLASS =
   /\b(?:bg|text|border|ring)-(?:slate|gray|zinc|neutral|stone)-\d{2,3}(?:\/\d{1,3})?\b/g;
 const NATIVE_SELECT_ELEMENT = /<select(?=[\s/>]|$)/g;
 const JSX_EXTENSIONS = new Set([".tsx", ".jsx"]);
+const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx"]);
+const SEMANTIC_COLOR_CLASS =
+  /(?<![\w-])(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|divide|fill|stroke|accent|caret|decoration|from|via|to)-(ds-[a-z0-9-]+)\b/g;
 
 const shouldScanFile = makeShouldScanFile({
   sourceExtensions: SOURCE_EXTENSIONS,
@@ -66,8 +73,133 @@ function finding(filePath, lineNumber, columnNumber, rule, match) {
   return { filePath, lineNumber, columnNumber, rule, match };
 }
 
-export function scanText(filePath, text) {
+export function themeColorNames(css) {
+  const names = new Set();
+  postcss.parse(css).walkAtRules("theme", (rule) => {
+    rule.walkDecls(/^--color-ds-/, (declaration) => {
+      names.add(declaration.prop.slice("--color-".length));
+    });
+  });
+  return names;
+}
+
+function scanSemanticColors(filePath, text, colorNames) {
   const findings = [];
+  const inspect = (literal, offset, location) => {
+    for (const match of literal.matchAll(SEMANTIC_COLOR_CLASS)) {
+      const name = match[1];
+      const suffix = literal.slice(match.index + match[0].length);
+      if (
+        name.endsWith("-") ||
+        /^-*\$\{/.test(suffix) ||
+        colorNames.has(name)
+      ) {
+        continue;
+      }
+      const { lineNumber, columnNumber } = location(offset + match.index);
+      findings.push(
+        finding(
+          filePath,
+          lineNumber,
+          columnNumber,
+          "unknown-semantic-color",
+          match[0],
+        ),
+      );
+    }
+  };
+  if (SCRIPT_EXTENSIONS.has(extensionOf(filePath))) {
+    if (/\.(?:test|spec)\.[jt]sx?$/.test(filePath)) return findings;
+    const source = ts.createSourceFile(
+      filePath,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const location = (offset) => {
+      const { line, character } = source.getLineAndCharacterOfPosition(offset);
+      return { lineNumber: line + 1, columnNumber: character + 1 };
+    };
+    const visit = (node) => {
+      if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
+        inspect(node.getText(source), node.getStart(source), location);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  } else if (extensionOf(filePath) === ".css") {
+    const css = postcss.parse(text);
+    css.walkAtRules("apply", (rule) => {
+      const rawParams = rule.raws.params?.raw ?? rule.params;
+      // Preserve source offsets when PostCSS retains inline parameter comments.
+      const params = rawParams.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+        comment.replace(/[^\r\n]/g, " "),
+      );
+      const offset =
+        rule.source.start.offset +
+        1 +
+        rule.name.length +
+        rule.raws.afterName.length;
+      inspect(params, offset, (index) => {
+        const { line, col } = css.source.input.fromOffset(index);
+        return { lineNumber: line, columnNumber: col };
+      });
+    });
+  }
+  return findings;
+}
+
+export function scanText(filePath, text, colorNames = new Set()) {
+  const findings = [];
+  if (
+    JSX_EXTENSIONS.has(extensionOf(filePath)) &&
+    !/\.(?:test|spec)\.[jt]sx?$/.test(filePath)
+  ) {
+    const source = ts.createSourceFile(
+      filePath,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const visit = (node) => {
+      if (
+        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+        node.tagName.getText(source) === "input"
+      ) {
+        for (const attribute of node.attributes.properties) {
+          if (
+            !ts.isJsxAttribute(attribute) ||
+            attribute.name.getText(source) !== "type"
+          )
+            continue;
+          const value =
+            attribute.initializer && ts.isJsxExpression(attribute.initializer)
+              ? attribute.initializer.expression
+              : attribute.initializer;
+          if (
+            !value ||
+            !ts.isStringLiteralLike(value) ||
+            value.text !== "color"
+          )
+            continue;
+          const { line, character } = source.getLineAndCharacterOfPosition(
+            attribute.getStart(source),
+          );
+          findings.push(
+            finding(
+              filePath,
+              line + 1,
+              character + 1,
+              "native-color",
+              attribute.getText(source),
+            ),
+          );
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
   const lines = text.split(/\r?\n/);
   const scanHex = shouldScanRawHex(filePath);
   const scanChrome = shouldScanRawChrome(filePath);
@@ -159,15 +291,18 @@ export function scanText(filePath, text) {
     }
   });
 
-  return findings;
+  return [...findings, ...scanSemanticColors(filePath, text, colorNames)];
 }
 
 export function scanDesignSystem(repoRoot = process.cwd()) {
+  const colorNames = themeColorNames(
+    readFileSync(join(repoRoot, "src/app/globals.css"), "utf8"),
+  );
   return scanRepositoryRoots({
     repoRoot,
     roots: SCAN_ROOTS,
     sourceExtensions: SOURCE_EXTENSIONS,
-    scanText,
+    scanText: (filePath, text) => scanText(filePath, text, colorNames),
     shouldScanFile,
   });
 }
@@ -188,7 +323,11 @@ function main() {
           ? "Move raw hex colors into the DS token/theme layer; feature class names must use semantic utilities."
           : item.rule === "native-select"
             ? "Use the shared SelectMenu primitive from @/components/ui instead of a native <select> so controls stay visually and behaviorally consistent."
-            : "Use DS radius, elevation, and neutral utilities instead of raw chrome classes.";
+            : item.rule === "native-color"
+              ? "Use the shared transactional ColorPicker or EditorColorField; preserve the owner's color value and reset semantics."
+              : item.rule === "unknown-semantic-color"
+                ? "Use an existing --color-ds-* utility declared in globals.css; fix the consumer instead of adding a misspelling alias."
+                : "Use DS radius, elevation, and neutral utilities instead of raw chrome classes.";
     console.error(
       `${item.filePath}:${item.lineNumber}:${item.columnNumber} ${item.rule} ${item.match} — ${guidance}`,
     );

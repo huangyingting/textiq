@@ -65,11 +65,9 @@ test.describe("presentation touch controls", () => {
       expect(inspectorOwnsHit).toBe(true);
     }
     await textInspector
-      .getByRole("button", { name: "Show Arrange inspector panel" })
+      .getByRole("button", { name: "Show Design inspector panel" })
       .tap();
-    await expect(
-      textInspector.getByRole("heading", { name: "Geometry" }),
-    ).toBeVisible();
+    await expect(textInspector.getByLabel("X", { exact: true })).toBeVisible();
     await textInspector
       .getByRole("button", { name: "Close text inspector" })
       .tap();

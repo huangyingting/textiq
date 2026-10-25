@@ -31,12 +31,12 @@ function WorkspaceMembershipIntegrityInvalid({
   errorCode: WorkspaceRoleDataIntegrityError["code"];
 }) {
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content">
         <header className="flex flex-col gap-4">
           <Link
             href="/app/workspaces"
-            className="flex items-center gap-1.5 text-sm text-ds-text-secondary transition hover:text-ds-text-primary"
+            className="ds-control flex items-center gap-1.5 text-xs text-ds-text-secondary transition hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
           >
             <svg
               viewBox="0 0 16 16"
@@ -49,9 +49,7 @@ function WorkspaceMembershipIntegrityInvalid({
             Back to workspaces
           </Link>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              {workspaceName}
-            </h1>
+            <h1 className="ds-page-title">{workspaceName}</h1>
             <p className="text-sm text-ds-text-secondary">
               Workspace membership integrity issue
             </p>
@@ -179,12 +177,12 @@ export default async function WorkspacePage({
   }));
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-6 py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
+    <main className="ds-page">
+      <div className="ds-page-content">
         <header className="flex flex-col gap-4">
           <Link
             href="/app/workspaces"
-            className="flex items-center gap-1.5 text-sm text-ds-text-secondary transition hover:text-ds-text-primary"
+            className="ds-control flex items-center gap-1.5 text-xs text-ds-text-secondary transition hover:text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
           >
             <svg
               viewBox="0 0 16 16"
@@ -197,9 +195,7 @@ export default async function WorkspacePage({
             Back to workspaces
           </Link>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              {workspace.name}
-            </h1>
+            <h1 className="ds-page-title">{workspace.name}</h1>
             <p className="text-sm text-ds-text-secondary">
               {workspace._count.documents} document
               {workspace._count.documents !== 1 ? "s" : ""} ·{" "}

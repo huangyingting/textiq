@@ -1091,6 +1091,48 @@ describe("ContextToolbar render branches", () => {
       ).includes("Open Generated element inspector"),
     );
     assert.ok(renderToolbar({ isDragging: true }).length > 0);
+    for (const [selectedNode, singleNodeControl] of [
+      [imageNode, "Crop image"],
+      [visualNode, "Transparent background"],
+      [connectorNode, "Connector routing"],
+      [tableNode, "Edit table cells"],
+    ] as const) {
+      assert.ok(
+        !labels(
+          renderToolbar({
+            selectedIds: [selectedNode.id, "other-node"],
+            selectedNode,
+          }),
+        ).includes(singleNodeControl),
+      );
+    }
+  });
+
+  test("text multi-selection exposes unique object alignment without single-text formatting", () => {
+    const selectedNode: SlideChildNode = {
+      id: "text-a",
+      type: "text",
+      role: "body",
+      layout: { frame: { x: 10, y: 10, w: 20, h: 10 }, zIndex: 1 },
+      content: { paragraphs: [{ id: "text-a-p1", text: "Alpha" }] },
+    };
+    const rendered = renderToolbar({
+      selectedIds: ["text-a", "text-b"],
+      selectedNode,
+      onAlignSelection: () => undefined,
+    });
+    const renderedLabels = labels(rendered);
+    assert.equal(
+      rendered.filter(
+        (element) =>
+          element.type === "button" &&
+          element.props["aria-label"] === "Align left",
+      ).length,
+      1,
+    );
+    assert.ok(!renderedLabels.includes("Bold"));
+    assert.ok(!renderedLabels.includes("Text color"));
+    assert.ok(!renderedLabels.includes("Font size"));
   });
 
   test("invokes public controls from rendered toolbar variants", () => {

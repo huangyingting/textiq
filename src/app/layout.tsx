@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import "./slide-fonts.css";
-import { HeaderGate } from "@/components/header-gate";
+import { AppFrame } from "@/components/app-frame";
 import { MobileViewportSync } from "@/components/mobile-viewport-sync";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -59,10 +59,7 @@ export default async function RootLayout({
         <ThemeProvider initialMode={initialThemeMode}>
           <LocaleProvider initialLocale={locale}>
             <OverlayProvider>
-              <HeaderGate>
-                <SiteHeader />
-              </HeaderGate>
-              {children}
+              <AppFrame header={<SiteHeader />}>{children}</AppFrame>
             </OverlayProvider>
           </LocaleProvider>
         </ThemeProvider>

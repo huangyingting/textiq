@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button, Dialog, FIELD_CONTROL } from "@/components/ui";
+import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { useOwnedFormAction } from "@/lib/actions/use-owned-form-action";
 import { WORKSPACE_NAME_MAX_LENGTH } from "@/lib/limits";
 
@@ -63,25 +64,27 @@ export function renderCreateWorkspaceView({
         onClose={() => requestOpenChange(false)}
         aria-labelledby="create-workspace-title"
         aria-busy={isPending}
-        className="max-w-sm"
+        size="form"
       >
-        <form action={action} className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h2
-              id="create-workspace-title"
-              className="text-lg font-semibold text-ds-text-primary"
-            >
-              Create workspace
-            </h2>
-            <p className="text-sm text-ds-text-secondary">
-              A workspace lets you collaborate with your team on documents.
-            </p>
-          </div>
+        <form action={action} className="flex min-h-0 flex-1 flex-col">
+          <DialogHeader>
+            <div className="flex flex-col gap-2">
+              <h2
+                id="create-workspace-title"
+                className="text-sm font-semibold text-ds-text-primary"
+              >
+                Create workspace
+              </h2>
+              <p className="text-sm text-ds-text-secondary">
+                A workspace lets you collaborate with your team on documents.
+              </p>
+            </div>
+          </DialogHeader>
 
-          <div className="flex flex-col gap-2">
+          <DialogBody className="space-y-2">
             <label
               htmlFor="name"
-              className="text-sm font-medium text-ds-text-primary"
+              className="text-xs font-medium text-ds-text-primary"
             >
               Workspace name
             </label>
@@ -94,35 +97,33 @@ export function renderCreateWorkspaceView({
               disabled={isPending}
               autoFocus
               placeholder="Marketing team"
-              className={`${FIELD_CONTROL} h-10 px-3`}
+              className={FIELD_CONTROL}
             />
             {error && typeof error === "string" && !error.startsWith("/") && (
               <p role="alert" className="text-sm text-ds-danger-text">
                 {error}
               </p>
             )}
-          </div>
+          </DialogBody>
 
-          <div className="flex gap-2">
+          <DialogFooter>
             <Button
-              type="submit"
               disabled={isPending}
-              variant="solid"
-              size="lg"
-              className="flex-1"
-            >
-              {isPending ? "Creating..." : "Create"}
-            </Button>
-            <Button
               variant="subtle"
-              size="lg"
-              disabled={isPending}
+              size="md"
               onClick={() => requestOpenChange(false)}
-              className="flex-1"
             >
               Cancel
             </Button>
-          </div>
+            <Button
+              type="submit"
+              variant="solid"
+              size="md"
+              disabled={isPending}
+            >
+              {isPending ? "Creating..." : "Create"}
+            </Button>
+          </DialogFooter>
         </form>
       </Dialog>
     </>

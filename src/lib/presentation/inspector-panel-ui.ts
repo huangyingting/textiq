@@ -31,6 +31,20 @@ export type InspectorPanelOption = {
   label: string;
 };
 
+export function isDesignInspectorPanel(panel: InspectorPanelId): boolean {
+  return !["notes", "source", "layers", "diagnostics"].includes(panel);
+}
+
+export function inspectorViewPanels(
+  panels: readonly InspectorPanelOption[],
+): InspectorPanelOption[] {
+  const designPanel = panels.find((panel) => isDesignInspectorPanel(panel.id));
+  return [
+    ...(designPanel ? [{ ...designPanel, label: "Design" }] : []),
+    ...panels.filter((panel) => !isDesignInspectorPanel(panel.id)),
+  ];
+}
+
 export type InspectorPanelContinuityInput = {
   activePanel: InspectorPanelId | null | undefined;
   panels: readonly InspectorPanelOption[];

@@ -54,8 +54,19 @@
  * depending on framer-motion's internal timing at all.
  */
 import { createRequire } from "node:module";
-import type { ReactElement } from "react";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import {
+  createElement,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  act,
+  create,
+  type ReactTestInstance,
+  type ReactTestRenderer,
+} from "react-test-renderer";
 
 import {
   captureOwnPropertyDescriptors,
@@ -134,17 +145,19 @@ function stripMotionProps(props) {
   }
   return rest;
 }
+const motionTags = new Map();
 const motion = new Proxy(
   {},
   {
     get(_target, tag) {
-      return forwardRef(function MotionStub(props, ref) {
+      if (!motionTags.has(tag)) motionTags.set(tag, forwardRef(function MotionStub(props, ref) {
         return createElement(
           tag,
           { ref, ...stripMotionProps(props) },
           props.children,
         );
-      });
+      }));
+      return motionTags.get(tag);
     },
   },
 );
@@ -169,6 +182,14 @@ module.exports = { motion, AnimatePresence, useReducedMotion };`,
 /** Default ref mock shared by every node mounted under the portal DOM. */
 export function createPortalNodeMock() {
   return {
+    nodeType: 1,
+    children: [] as unknown[],
+    dataset: {} as Record<string, string>,
+    appendChild: () => undefined,
+    remove: () => undefined,
+    createNodeMock: () => createPortalNodeMock(),
+    getAttribute: () => null,
+    querySelector: () => null,
     focus: () => undefined,
     blur: () => undefined,
     contains: () => false,
@@ -226,7 +247,11 @@ export function createPortalNodeMock() {
 // assertions — no test needs to simulate an in-progress scroll/resize.
 let rafDepth = 0;
 
-const PORTAL_DOM_GLOBAL_KEYS = ["document", "window"] as const;
+const PORTAL_DOM_GLOBAL_KEYS = [
+  "document",
+  "window",
+  "ResizeObserver",
+] as const;
 
 export function withPortalDom<T>(run: () => T): T {
   const previous = captureOwnPropertyDescriptors(
@@ -238,6 +263,7 @@ export function withPortalDom<T>(run: () => T): T {
     nodeType: 1,
     children: [] as unknown[],
     style: {} as Record<string, string>,
+    appendChild: () => undefined,
     createNodeMock: () => createPortalNodeMock(),
   };
 
@@ -246,6 +272,7 @@ export function withPortalDom<T>(run: () => T): T {
     writable: true,
     value: {
       body,
+      documentElement: { clientWidth: 1280 },
       head: { appendChild: () => undefined },
       activeElement: createPortalNodeMock(),
       addEventListener: () => undefined,
@@ -259,6 +286,14 @@ export function withPortalDom<T>(run: () => T): T {
     configurable: true,
     writable: true,
     value: {
+      innerWidth: 1280,
+      innerHeight: 800,
+      setInterval: globalThis.setInterval,
+      clearInterval: globalThis.clearInterval,
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout,
+      location: { hash: "", href: "https://textiq.test/", pathname: "/" },
+      history: { replaceState() {} },
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
       matchMedia: () => ({
@@ -279,6 +314,15 @@ export function withPortalDom<T>(run: () => T): T {
         return 0;
       },
       cancelAnimationFrame: () => undefined,
+    },
+  });
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    writable: true,
+    value: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
     },
   });
 
@@ -324,4 +368,24 @@ export function mountWithPortalDom(element: ReactElement): ReactTestRenderer {
     });
   });
   return renderer;
+}
+
+/** Renders committed client hosts, including portals, for markup assertions. */
+export function renderClientMarkup(element: ReactNode): string {
+  if (element == null || typeof element === "boolean") return "";
+  return withPortalDom(() => {
+    const renderer = mountWithPortalDom(createElement(Fragment, null, element));
+    const hostTree = (node: ReactTestInstance | string): ReactNode => {
+      if (typeof node === "string") return node;
+      const children = node.children.map(hostTree);
+      return typeof node.type === "string"
+        ? createElement(node.type, node.props, ...children)
+        : createElement(Fragment, null, ...children);
+    };
+    try {
+      return renderToStaticMarkup(hostTree(renderer.root));
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
 }

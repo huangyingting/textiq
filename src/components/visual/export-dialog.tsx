@@ -1,9 +1,8 @@
 "use client";
 
-import { AnimatePresence } from "framer-motion";
 import { Download } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { DialogFooter } from "@/components/ui/dialog";
 
 import {
   Button,
@@ -99,62 +98,94 @@ const FORMAT_OPTIONS: SegmentedOption<ExportFormat>[] = [
  * Builds a data URL that reflects the current ExportOptions against the source
  * SVG element. Returns undefined while the image is being re-generated.
  */
+type ExportPreview = {
+  status: "loading" | "ready" | "unavailable" | "error";
+  dataUrl?: string;
+  message?: string;
+};
+
 function useExportPreview(
+  open: boolean,
   getSvgElement: () => SVGSVGElement | null,
   options: ExportOptions,
   format: ExportFormat,
-): string | undefined {
-  const [dataUrl, setDataUrl] = useState<string | undefined>(undefined);
+): ExportPreview {
+  const [preview, setPreview] = useState<
+    ExportPreview & {
+      options: ExportOptions;
+      format: ExportFormat;
+      getSvgElement: () => SVGSVGElement | null;
+    }
+  >({ status: "loading", options, format, getSvgElement });
+  const [previousOpen, setPreviousOpen] = useState(open);
+  if (previousOpen !== open) {
+    setPreviousOpen(open);
+    setPreview({ status: "loading", options, format, getSvgElement });
+  }
   const pendingRef = useRef(0);
 
   useEffect(() => {
+    if (!open) return;
     const tick = ++pendingRef.current;
-    const svg = getSvgElement();
-    if (!svg) return;
-
-    // SVG and PDF share SVG-based preview; PNG/PPTX use PNG-based preview.
-    if (format === "svg" || format === "pdf") {
-      let url: string | undefined;
-      try {
-        const serializer = new XMLSerializer();
-        const raw = serializer.serializeToString(svg);
-        const transformed = applyExportOptionsToSvg(raw, options);
-        const blob = new Blob([transformed], {
-          type: "image/svg+xml;charset=utf-8",
-        });
-        url = URL.createObjectURL(blob);
-      } catch {
-        // fall through to undefined
-      }
-
-      if (url) {
-        const capturedUrl = url;
-        // Schedule state update after effect body to satisfy lint rule
-        queueMicrotask(() => {
-          if (tick === pendingRef.current) setDataUrl(capturedUrl);
-        });
-        return () => URL.revokeObjectURL(capturedUrl);
-      }
-    } else {
-      // PNG / PPTX — use a lower-res preview (1x)
-      const previewOpts: ExportOptions = { ...options, scale: 1 };
-      let cancelled = false;
-      let objectUrl: string | undefined;
-
-      exportPNG(svg, previewOpts).then((blob) => {
-        if (cancelled || !blob || tick !== pendingRef.current) return;
-        objectUrl = URL.createObjectURL(blob);
-        setDataUrl(objectUrl);
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    const publish = (next: ExportPreview) =>
+      queueMicrotask(() => {
+        if (!cancelled && tick === pendingRef.current)
+          setPreview({ ...next, options, format, getSvgElement });
       });
+    publish({ status: "loading" });
+    void (async () => {
+      try {
+        const svg = getSvgElement();
+        if (!svg) {
+          publish({
+            status: "unavailable",
+            message: "Preview unavailable: the visual is not ready.",
+          });
+          return;
+        }
+        let blob: Blob | null;
+        if (format === "svg" || format === "pdf") {
+          const serializer = new XMLSerializer();
+          const raw = serializer.serializeToString(svg);
+          const transformed = applyExportOptionsToSvg(raw, options);
+          blob = new Blob([transformed], {
+            type: "image/svg+xml;charset=utf-8",
+          });
+        } else blob = await exportPNG(svg, { ...options, scale: 1 });
+        if (cancelled || tick !== pendingRef.current) return;
+        if (!blob) {
+          publish({
+            status: "unavailable",
+            message:
+              "Preview unavailable. You can still try downloading the visual.",
+          });
+          return;
+        }
+        objectUrl = URL.createObjectURL(blob);
+        publish({ status: "ready", dataUrl: objectUrl });
+      } catch (error) {
+        publish({
+          status: "error",
+          message:
+            error instanceof Error
+              ? `Preview failed: ${error.message}`
+              : "Preview failed. Try another format or reopen export.",
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [open, getSvgElement, options, format]);
 
-      return () => {
-        cancelled = true;
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-      };
-    }
-  }, [getSvgElement, options, format]);
-
-  return dataUrl;
+  return preview.options === options &&
+    preview.format === format &&
+    preview.getSvgElement === getSvgElement
+    ? preview
+    : { status: "loading" };
 }
 
 // ---------------------------------------------------------------------------
@@ -230,22 +261,12 @@ export function ExportDialog({
     [effectiveWatermark, options],
   );
 
-  const previewUrl = useExportPreview(getSvgElement, exportOptions, format);
+  const preview = useExportPreview(open, getSvgElement, exportOptions, format);
 
   const requestClose = useCallback(() => {
     if (exportInFlightRef.current) return;
     onClose();
   }, [onClose]);
-
-  // Close on Escape
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [open, requestClose]);
 
   const setBackground = useCallback(
     (bg: BackgroundMode) =>
@@ -421,8 +442,8 @@ export function ExportDialog({
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <AnimatePresence>
+  return (
+    <>
       {open && (
         <>
           <VisualExportDialogShell
@@ -431,18 +452,23 @@ export function ExportDialog({
             busy={exporting}
           >
             {/* Body */}
-            <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto overscroll-contain sm:flex-row sm:overflow-hidden">
+            <div
+              inert={exporting}
+              className="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto overscroll-contain sm:flex-row"
+            >
               {/* Preview panel */}
               <div className="flex min-h-[180px] flex-1 items-center justify-center bg-ds-surface-sunken p-4 sm:min-h-[280px]">
                 <ExportPreviewThumbnail
-                  dataUrl={previewUrl}
+                  dataUrl={preview.dataUrl}
+                  status={preview.status}
+                  message={preview.message}
                   background={options.background}
                   customBackground={options.customBackground}
                 />
               </div>
 
               {/* Controls panel */}
-              <div className="flex w-full flex-col gap-4 border-t border-ds-border-subtle p-5 sm:w-[260px] sm:border-l sm:border-t-0">
+              <div className="flex w-full shrink-0 flex-col gap-3 border-t border-ds-border-subtle p-4 sm:w-[280px] sm:border-l sm:border-t-0">
                 {supportsCanvasOptions && (
                   <ControlField label="Social preset">
                     <div className="grid grid-cols-2 gap-1.5">
@@ -534,8 +560,10 @@ export function ExportDialog({
                     {options.background === "custom" && (
                       <div className="mt-2 flex items-center gap-2">
                         <ColorPicker
+                          targetKey={`${filename}:${format}:${options.background}`}
+                          disabled={exporting}
                           color={options.customBackground ?? "#ffffff"}
-                          onChange={setCustomBackground}
+                          onCommit={setCustomBackground}
                           aria-label="Custom background color"
                           layer="menu"
                         />
@@ -611,7 +639,7 @@ export function ExportDialog({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-ds-border-subtle px-5 py-3">
+            <DialogFooter className="justify-between">
               {error ? (
                 <div className="flex items-center gap-2">
                   <p role="alert" className="text-xs text-ds-danger">
@@ -660,12 +688,11 @@ export function ExportDialog({
                   {exporting ? "Exporting…" : `Download ${formatLabel(format)}`}
                 </Button>
               </div>
-            </div>
+            </DialogFooter>
           </VisualExportDialogShell>
         </>
       )}
-    </AnimatePresence>,
-    document.body,
+    </>
   );
 }
 

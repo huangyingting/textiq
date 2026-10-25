@@ -189,10 +189,7 @@ import {
   useFocusFirstDescendantWhenOpen,
   useStageFocusController,
 } from "./use-stage-focus-controller";
-import {
-  AddSlideTemplatePicker,
-  type AddSlideTemplateChoice,
-} from "./add-slide-template-picker";
+import { type AddSlideTemplateChoice } from "./add-slide-template-picker";
 import {
   InlineTextEditorPresentation,
   type InlineTextInitialCaret,
@@ -251,7 +248,7 @@ import {
 } from "./slide-editor-stage-fit";
 import { deleteActiveSlideFromToolbar } from "./slide-editor-toolbar-actions";
 import {
-  FocusTrapped,
+  SlideEditorAddSlideDialog,
   SlideEditorInspectorRegion,
 } from "./slide-editor-regions";
 import { buildMobileInspectorContext } from "./mobile-inspector-context";
@@ -874,7 +871,7 @@ export function SlideEditor({
     setStageAnnouncement,
   });
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
-  const isDesktopInspectorViewport = useDesktopInspectorViewport();
+  const isDesktopInspectorViewport = useDesktopInspectorViewport(editorRootRef);
   const deckChromeToolbarPanelRef = useRef<HTMLDivElement | null>(null);
 
   useFocusFirstDescendantWhenOpen(
@@ -2584,11 +2581,12 @@ export function SlideEditor({
     setDeckChromeToolbarOpen,
     setStageAnnouncement,
   });
-  const inspectorKey = `${inspectorPanelRequest?.panel ?? "auto"}-${inspectorPanelRequest?.nonce ?? 0}`;
+  const inspectorScrollPosition = useRef(0);
   const renderInspectorShell = () => (
     <InspectorShell
-      key={inspectorKey}
-      initialPanel={inspectorPanelRequest?.panel}
+      panel={inspectorPanelRequest?.panel}
+      onPanelChange={handleMobileInspectorPanelSelect}
+      scrollPositionRef={inspectorScrollPosition}
       activeSlide={activeSlide}
       deckChrome={deck.chrome}
       selectedNode={selectedNode}
@@ -2705,36 +2703,12 @@ export function SlideEditor({
       />
 
       {addSlidePickerOpen ? (
-        <>
-          <div
-            data-floating-panel="true"
-            aria-hidden="true"
-            onClick={() => setAddSlidePickerOpen(false)}
-            className="fixed inset-0 z-modal bg-ds-backdrop"
-          />
-          <FocusTrapped>
-            <div
-              data-floating-panel="true"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Add semantic slide"
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  setAddSlidePickerOpen(false);
-                }
-              }}
-              className="fixed inset-x-4 top-8 z-modal mx-auto flex max-h-[calc(100vh-4rem)] max-w-5xl overflow-hidden rounded-ds-lg border border-ds-border-subtle bg-ds-surface-overlay shadow-ds-overlay"
-            >
-              <AddSlideTemplatePicker
-                templates={TEMPLATE_OPTIONS}
-                onChoose={handleInsertTemplateSlide}
-                onClose={() => setAddSlidePickerOpen(false)}
-                onEditSlideMaster={handleOpenSlideMaster}
-              />
-            </div>
-          </FocusTrapped>
-        </>
+        <SlideEditorAddSlideDialog
+          templates={TEMPLATE_OPTIONS}
+          onChoose={handleInsertTemplateSlide}
+          onClose={() => setAddSlidePickerOpen(false)}
+          onEditSlideMaster={handleOpenSlideMaster}
+        />
       ) : null}
 
       {brandKitAuthoringOpen && brandKitOwnerId && saveBrandKitDraft ? (
@@ -2914,23 +2888,19 @@ export function SlideEditor({
       />
 
       {deckDiagnosticsReviewOpen ? (
-        <FocusTrapped>
-          <DeckDiagnosticsReview
-            diagnostics={diagnostics}
-            onClose={() => setDeckDiagnosticsReviewOpen(false)}
-            onNavigate={handleDiagnosticNavigate}
-            onAction={handleDiagnosticAction}
-          />
-        </FocusTrapped>
+        <DeckDiagnosticsReview
+          diagnostics={diagnostics}
+          onClose={() => setDeckDiagnosticsReviewOpen(false)}
+          onNavigate={handleDiagnosticNavigate}
+          onAction={handleDiagnosticAction}
+        />
       ) : null}
       {exportPreflight ? (
-        <FocusTrapped>
-          <ExportPreflightDialog
-            result={exportPreflight}
-            onClose={() => setExportPreflight(null)}
-            onContinue={handleExportPreflightContinue}
-          />
-        </FocusTrapped>
+        <ExportPreflightDialog
+          result={exportPreflight}
+          onClose={() => setExportPreflight(null)}
+          onContinue={handleExportPreflightContinue}
+        />
       ) : null}
       {closeConfirmOpen ? (
         <SlideEditorCloseConfirmDialog
@@ -2942,16 +2912,14 @@ export function SlideEditor({
       {/* ------------------------------------------------------------------ */}
       {/* Editor surface (stage + inspector — rail moved to bottom filmstrip)  */}
       {/* ------------------------------------------------------------------ */}
-      <div
-        className={`relative isolate flex min-h-0 flex-1 overflow-hidden bg-ds-surface-recessed${effectiveInspectorSheetOpen ? " z-modal" : ""}`}
-      >
+      <div className="relative isolate flex min-h-0 flex-1 overflow-hidden bg-ds-surface-sunken">
         {/* ------------------------------------------------------------------ */}
         {/* Main Stage                                                          */}
         {/* ------------------------------------------------------------------ */}
         <div
           data-slide-stage-shell="true"
           data-slide-toolbar-anchor="true"
-          className="relative h-full min-w-0 flex-1 overflow-hidden bg-ds-surface-recessed"
+          className="relative h-full min-w-0 flex-1 overflow-hidden bg-ds-surface-sunken"
           onClick={handleStageClick}
           onContextMenu={handleStageContextMenu}
           onDoubleClick={handleStageDoubleClick}
@@ -3108,6 +3076,8 @@ export function SlideEditor({
               onResetImageCrop={handleResetSelectedImageCrop}
               onEnterTableEdit={() => handleEnterTableEdit()}
               slideBackgroundColor={activeSlideBackgroundColor}
+              slideBackground={activeSlide?.localStyle?.slide?.background}
+              targetKey={activeSlide?.id}
               onUpdateSlideLocalStyle={handleUpdateSlideLocalStyle}
               onInsertText={handleInsertText}
               onInsertShape={handleInsertShape}

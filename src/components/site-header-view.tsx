@@ -68,27 +68,34 @@ export function SiteHeaderView({
   };
 
   return (
-    <header className="relative z-header flex w-full items-center justify-between overflow-x-clip border-b border-ds-border-strong bg-ds-surface-base/80 px-4 py-3 backdrop-blur sm:px-6">
+    <header className="ds-site-header relative z-header flex min-h-12 w-full items-center justify-between gap-2 border-b border-ds-border-subtle bg-ds-surface-base px-3 py-1.5 sm:px-4">
       <Link
         href="/"
-        className="shrink-0 text-base font-semibold tracking-tight text-ds-text-primary"
+        className="ds-shell-brand shrink-0 rounded-ds-sm text-base font-semibold tracking-tight text-ds-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
       >
         {brandLabel}
       </Link>
 
-      <nav className="hidden items-center gap-3 md:flex">
+      <nav
+        aria-label="Main navigation"
+        className="ds-shell-desktop hidden items-center gap-2 md:flex"
+      >
         {auth.isAuthenticated ? (
           <>
-            <ShellNavLinks items={navItems} variant="desktop" />
-            <ShellCreditsSlot
-              enabled={enabledUtilities.credits}
-              summary={planCreditSummary}
-              variant="desktop"
-            />
-            {desktopShortcutAction.slot}
-            <ThemeModeButton variant="desktop" />
-            {languageAction.slot}
-            {userAction.slot}
+            <div className="ds-shell-links flex items-center gap-1">
+              <ShellNavLinks items={navItems} variant="desktop" />
+            </div>
+            <div className="ds-shell-utilities flex items-center gap-1">
+              <ShellCreditsSlot
+                enabled={enabledUtilities.credits}
+                summary={planCreditSummary}
+                variant="desktop"
+              />
+              {desktopShortcutAction.slot}
+              <ThemeModeButton variant="desktop" />
+              {languageAction.slot}
+              {userAction.slot}
+            </div>
           </>
         ) : (
           <>

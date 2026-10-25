@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { ReactNode } from "react";
 
+import { FIELD_CONTROL } from "@/components/ui/tokens";
 import { PROFILE_NAME_MAX_LENGTH } from "@/lib/account/profile-policy";
 import type { ProfileResult } from "@/lib/auth/form-state";
 import { useOwnedFormAction } from "@/lib/actions/use-owned-form-action";
@@ -11,10 +12,9 @@ import { updateProfile } from "./actions";
 
 const initialState: ProfileResult | null = null;
 
-const fieldClass =
-  "h-11 rounded-lg border border-ds-border-strong bg-ds-surface-base px-3 text-sm text-ds-text-primary outline-none transition focus:border-ds-accent focus:ring-2 focus:ring-ds-accent/30";
+const fieldClass = FIELD_CONTROL;
 
-const labelClass = "text-sm font-medium text-ds-text-primary";
+const labelClass = "text-xs font-medium text-ds-text-primary";
 
 export type ProfileFormViewProps = {
   initialName: string;
@@ -97,7 +97,7 @@ export function renderProfileFormView({
         <button
           type="submit"
           disabled={isPending}
-          className="flex h-11 items-center justify-center rounded-full bg-ds-accent px-6 text-sm font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60"
+          className="ds-control flex h-8 items-center justify-center rounded-ds-sm bg-ds-accent px-3 text-xs font-medium text-ds-text-on-accent transition hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
         >
           {isPending ? "Saving…" : "Save changes"}
         </button>

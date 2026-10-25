@@ -30,20 +30,18 @@ export default async function TrashPage() {
   const documents = await listTrashDocumentsForUser(user.id);
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-ds-surface-sunken px-4 py-8 sm:px-6 sm:py-12">
-      <div className="flex w-full max-w-5xl flex-col gap-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <main className="ds-page">
+      <div className="ds-page-content">
+        <header className="ds-page-header">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-ds-text-primary">
-              Trash
-            </h1>
+            <h1 className="ds-page-title">Trash</h1>
             <p className="text-sm text-ds-text-secondary">
               Deleted documents are kept for 30 days, then permanently removed.
             </p>
           </div>
           <Link
             href="/app"
-            className="flex h-10 items-center justify-center self-start rounded-full border border-ds-border-strong px-5 text-sm font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary sm:self-auto"
+            className="ds-control flex h-8 items-center justify-center self-start rounded-ds-sm border border-ds-border-strong px-3 text-xs font-medium text-ds-text-secondary transition hover:bg-ds-surface-sunken hover:text-ds-text-primary sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring"
           >
             ← Back to Dashboard
           </Link>

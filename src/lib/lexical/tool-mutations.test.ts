@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createHeadlessEditor } from "@lexical/headless";
+import { createEmptyHistoryState, registerHistory } from "@lexical/history";
+import { Doc, UndoManager } from "yjs";
 import { LinkNode, TOGGLE_LINK_COMMAND } from "@lexical/link";
 import {
   INSERT_ORDERED_LIST_COMMAND,
@@ -17,10 +19,14 @@ import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
+  $getSelection,
+  $setSelection,
   $isElementNode,
   $isTextNode,
   FORMAT_ELEMENT_COMMAND,
   FORMAT_TEXT_COMMAND,
+  UNDO_COMMAND,
+  HISTORY_PUSH_TAG,
   type ElementNode,
   type LexicalCommand,
   type LexicalEditor,
@@ -31,6 +37,7 @@ import {
   createVisualInsertRunner,
   TOOL_APPLIERS,
   TOOL_RUNNERS,
+  captureTextColorEdit,
 } from "./tool-mutations";
 
 function ctx(
@@ -51,6 +58,126 @@ function ctx(
     rects: { selection: null, block: null },
     ...overrides,
   };
+}
+
+test("a captured color edit commits once and one undo restores the selected text style", async () => {
+  const editor = makeEditor();
+  const history = createEmptyHistoryState();
+  const dispose = registerHistory(editor, history, 0);
+  try {
+    seedParagraph(editor);
+    editor.update(
+      () => {
+        const text = $getRoot().getFirstDescendant();
+        assert.ok($isTextNode(text));
+        text.select(0, 5);
+      },
+      { discrete: true, tag: HISTORY_PUSH_TAG },
+    );
+    const edit = captureTextColorEdit(editor, TOOL_APPLIERS.textColor);
+    assert.ok(edit);
+    const count = history.undoStack.length;
+    assert.equal(edit.commit("#ef4444"), true);
+    assert.match(firstTextStyle(editor), /color: #ef4444/);
+    assert.equal(history.undoStack.length, count + 1);
+    editor.dispatchCommand(UNDO_COMMAND, undefined);
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    assert.equal(firstTextStyle(editor), "");
+  } finally {
+    dispose();
+  }
+});
+
+test("a collaborative color edit isolates initialization and subsequent edits from its undo item", () => {
+  const editor = makeEditor();
+  const doc = new Doc();
+  const content = doc.getMap<string>("content");
+  const manager = new UndoManager(content);
+  Reflect.set(editor, Symbol.for("@lexical/yjs/UndoManager"), manager);
+  const dispose = editor.registerUpdateListener(({ editorState }) => {
+    content.set("state", JSON.stringify(editorState.toJSON()));
+  });
+  try {
+    seedParagraph(editor);
+    editor.update(
+      () => {
+        const text = $getRoot().getFirstDescendant();
+        assert.ok($isTextNode(text));
+        text.select(0, 5);
+      },
+      { discrete: true },
+    );
+    const baseline = content.get("state");
+    assert.ok(baseline?.includes("hello world"));
+    const edit = captureTextColorEdit(editor, TOOL_APPLIERS.textColor);
+    assert.ok(edit);
+    assert.equal(edit.commit("#ef4444"), true);
+    const colored = content.get("state");
+    assert.notEqual(colored, baseline);
+    content.set("subsequent", "unrelated edit");
+    manager.undo();
+    assert.equal(content.get("subsequent"), undefined);
+    assert.equal(content.get("state"), colored);
+    manager.undo();
+    assert.equal(content.get("state"), baseline);
+    manager.redo();
+    assert.equal(content.get("state"), colored);
+  } finally {
+    dispose();
+    manager.destroy();
+    doc.destroy();
+  }
+});
+
+test("cancel restores logical selection without a content or history mutation", () => {
+  const editor = makeEditor();
+  seedParagraph(editor);
+  const history = createEmptyHistoryState();
+  const dispose = registerHistory(editor, history, 0);
+  try {
+    const before = editor.getEditorState().toJSON();
+    const edit = captureTextColorEdit(editor, TOOL_APPLIERS.textColor);
+    assert.ok(edit);
+    editor.update(() => $setSelection(null), { discrete: true });
+    const count = history.undoStack.length;
+    assert.equal(edit.restore(), true);
+    assert.deepEqual(editor.getEditorState().toJSON(), before);
+    assert.equal(history.undoStack.length, count);
+    assert.ok(editor.getEditorState().read(() => $getSelection()));
+  } finally {
+    dispose();
+  }
+});
+
+for (const change of [
+  "selection",
+  "content",
+  "deleted",
+  "read-only",
+] as const) {
+  test(`a ${change} change invalidates a captured color edit without overwriting it`, () => {
+    const editor = makeEditor();
+    seedParagraph(editor);
+    const edit = captureTextColorEdit(editor, TOOL_APPLIERS.textColor);
+    assert.ok(edit);
+    if (change === "read-only") editor.setEditable(false);
+    else
+      editor.update(
+        () => {
+          const text = $getRoot().getFirstDescendant();
+          assert.ok($isTextNode(text));
+          if (change === "selection") text.select(2, 4);
+          else if (change === "content")
+            text.setTextContent("changed remotely").select(0, 7);
+          else $getRoot().clear().append($createParagraphNode());
+        },
+        { discrete: true },
+      );
+    const before = editor.getEditorState().toJSON();
+    assert.equal(edit.commit("#ef4444"), false);
+    assert.equal(edit.restore(), false);
+    assert.deepEqual(editor.getEditorState().toJSON(), before);
+  });
 }
 
 function makeEditor(): LexicalEditor {

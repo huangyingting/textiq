@@ -474,7 +474,7 @@ export function LexicalEditor({
                   ref={editorHeaderRef}
                   data-toolbar-labels={toolbarLabels}
                   className={cx(
-                    "relative z-sticky flex gap-2 border-b border-ds-border-subtle bg-ds-surface-chrome px-3 py-2 backdrop-blur sm:px-6",
+                    "relative z-sticky flex min-h-12 gap-2 border-b border-ds-border-subtle bg-ds-surface-chrome px-3 py-1.5 sm:px-4",
                     headerStacked
                       ? "flex-col"
                       : "flex-row items-center justify-between",
@@ -565,7 +565,7 @@ export function LexicalEditor({
                           ref={slideEditorLinkRef}
                           href={`/app/documents/${documentId}/slides`}
                           aria-label="Open slide editor"
-                          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-3 text-sm font-medium text-ds-text-primary shadow-ds-raised transition-colors hover:bg-ds-state-hover active:bg-ds-state-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-ds-focus-offset"
+                          className="ds-control inline-flex h-8 items-center justify-center gap-1.5 rounded-ds-md border border-ds-border-subtle bg-ds-surface-raised px-3 text-xs font-medium text-ds-text-primary transition-colors hover:bg-ds-state-hover active:bg-ds-state-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-ds-focus-offset"
                         >
                           <LayoutPanelLeft size={15} aria-hidden="true" />
                           <span>Slides</span>
@@ -614,11 +614,11 @@ export function LexicalEditor({
                       fine pointers and a bottom-sheet fallback on coarse pointers. */}
                     <div className="flex flex-1 overflow-hidden">
                       {/* Article column */}
-                      <div className="flex flex-1 min-w-0 justify-center px-4 py-6 sm:px-6 sm:py-8">
+                      <div className="flex min-w-0 flex-1 justify-center px-3 py-4 sm:px-4 sm:py-6">
                         <div className="w-full max-w-5xl">
                           <div
                             ref={contentAreaRef}
-                            className="relative rounded-2xl border border-ds-border-subtle bg-ds-surface-raised p-4 sm:p-6"
+                            className="relative min-w-0 bg-ds-surface-raised p-4 sm:px-8 sm:py-6"
                           >
                             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-ds-border-subtle pb-3">
                               <TagControl

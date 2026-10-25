@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderClientMarkup } from "@/test/portal-dom";
 
 import { resolveDeckRenderTree } from "@/lib/presentation/render-resolver";
 import {
@@ -63,7 +63,7 @@ function buildPresenterFixture() {
 describe("Presenter presentation parity tools", () => {
   test("renders current notes and up-next preview labels", () => {
     const { deck, renderTree } = buildPresenterFixture();
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       React.createElement(PresenterPanelPresentation, {
         currentSlide: deck.slides[0],
         currentIndex: 0,
@@ -84,7 +84,7 @@ describe("Presenter presentation parity tools", () => {
 
   test("renders fallback copy when current slide has no notes", () => {
     const { deck, renderTree } = buildPresenterFixture();
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       React.createElement(PresenterPanelPresentation, {
         currentSlide: { ...deck.slides[0], notes: undefined },
         currentIndex: 0,
@@ -100,7 +100,7 @@ describe("Presenter presentation parity tools", () => {
 
   test("uses unique slide labels in overview jump button names", () => {
     const { deck, renderTree } = buildPresenterFixture();
-    const html = renderToStaticMarkup(
+    const html = renderClientMarkup(
       React.createElement(SlideOverviewPanelPresentation, {
         slides: deck.slides,
         renderTree,

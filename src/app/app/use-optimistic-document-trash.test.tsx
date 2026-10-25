@@ -24,6 +24,8 @@ import type { DashboardDocument } from "@/lib/document/list";
 
 import type { DocumentCardData } from "./document-card";
 import { useOptimisticDocumentTrash } from "./use-optimistic-document-trash";
+import { ModalSurface, OverlayProvider } from "@/components/ui/overlay-stack";
+import { mountWithPortalDom, withPortalDom } from "@/test/portal-dom";
 
 const originalConsoleError = console.error.bind(console);
 console.error = (...args: unknown[]) => {
@@ -454,6 +456,50 @@ test("a stale delete rejection is ignored once a newer undo has already supersed
 // ---------------------------------------------------------------------------
 // Undo-window timer
 // ---------------------------------------------------------------------------
+
+test("a modal pauses rather than consumes the remaining Undo opportunity", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  await withPortalDom(async () => {
+    const doc = buildDoc("modal-undo");
+    let latest!: Hook;
+    const actions = {
+      deleteDocument: async () => undefined,
+      restoreDocument: async () => undefined,
+    };
+    function Harness({ modal }: { modal: boolean }) {
+      latest = useOptimisticDocumentTrash([doc], actions);
+      return (
+        <ModalSurface
+          open={modal}
+          onClose={() => undefined}
+          aria-label="Another task"
+        >
+          <button>Cancel</button>
+        </ModalSurface>
+      );
+    }
+    const view = (modal: boolean) => (
+      <OverlayProvider>
+        <Harness modal={modal} />
+      </OverlayProvider>
+    );
+    const renderer = mountWithPortalDom(view(false));
+    try {
+      await act(async () => latest.handleDelete(cardDataFor(doc)));
+      await act(async () => t.mock.timers.tick(2000));
+      await act(async () => renderer.update(view(true)));
+      await act(async () => t.mock.timers.tick(20000));
+      assert.equal(latest.undo?.id, doc.id);
+      await act(async () => renderer.update(view(false)));
+      await act(async () => t.mock.timers.tick(3999));
+      assert.equal(latest.undo?.id, doc.id);
+      await act(async () => t.mock.timers.tick(1));
+      assert.equal(latest.undo, null);
+    } finally {
+      await act(async () => renderer.unmount());
+    }
+  });
+});
 
 test("the undo affordance auto-clears after the undo window elapses", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

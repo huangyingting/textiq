@@ -610,7 +610,7 @@ function ImageNodeContent({
   if (!src) {
     return (
       <div
-        className="flex h-full w-full items-center justify-center bg-ds-surface-2 text-xs text-ds-text-muted"
+        className="flex h-full w-full items-center justify-center bg-ds-surface-sunken text-xs text-ds-text-muted"
         aria-label={alt ?? "Image placeholder"}
       >
         <span aria-hidden="true">⬜</span>
@@ -849,7 +849,7 @@ function VisualNodeContent({
         visual={visual}
         title={alt ?? visual.title}
         transparentBackground={
-          transparentBackground ?? style.visual?.transparentBackground ?? true
+          transparentBackground ?? style.visual?.transparentBackground ?? false
         }
         className="h-full w-full"
       />

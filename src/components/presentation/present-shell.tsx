@@ -204,6 +204,7 @@ export function usePresentKeyboardNavigation({
 }): void {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const action = resolvePresentKeyboardDispatch({
         target: event.target as HTMLElement | null,
         shortcuts,
