@@ -13,7 +13,7 @@ import dotenv from "dotenv";
 
 const REQUIRED_NODE_MAJOR = 22;
 const NODE_POLICY_HINT =
-  "Use Node.js 22 or newer; package.json engines and .nvmrc codify this policy.";
+  "Use Node.js 22.12+, 24.x, or 26.15.1+; package.json engines and .nvmrc codify this policy.";
 const SECRET_NAME_RE = /SECRET|TOKEN|PASSWORD|KEY/i;
 const DATABASE_URL_NAME_RE = /^DATABASE_URL$/i;
 const CREDENTIAL_URL_RE = /^[a-z][a-z0-9+.-]*:\/\/[^/\s?#]*@/i;
@@ -21,19 +21,38 @@ const DATABASE_LIKE_URL_RE =
   /^(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis):\/\//i;
 
 export function checkNodeVersion(version = process.versions.node) {
-  const [majorText] = version.replace(/^v/, "").split(".");
+  const normalized = version.replace(/^v/, "");
+  const [majorText, minorText, patchText = "0"] = normalized.split(".");
   const major = Number(majorText);
-  if (!Number.isInteger(major)) {
+  const minor = Number(minorText);
+  const patch = Number(patchText.split("-")[0]);
+  const prerelease = normalized.includes("-");
+  if (
+    !Number.isInteger(major) ||
+    !Number.isInteger(minor) ||
+    !Number.isInteger(patch)
+  ) {
     return fail(
       "node",
       `Cannot parse Node.js version ${version}.`,
       NODE_POLICY_HINT,
     );
   }
-  if (major < REQUIRED_NODE_MAJOR) {
+  const isSupported =
+    (!prerelease && major === REQUIRED_NODE_MAJOR && minor >= 12) ||
+    (!prerelease && major === 24) ||
+    (!prerelease &&
+      major === 26 &&
+      (minor > 15 || (minor === 15 && patch >= 1))) ||
+    (!prerelease && major >= 27);
+  if (!isSupported) {
+    const reason =
+      major === 26
+        ? `Node.js ${version} is within the affected Node 26 range.`
+        : `Node.js ${version} is outside the supported runtime policy.`;
     return fail(
       "node",
-      `Node.js ${version} is too old; CI uses Node.js ${REQUIRED_NODE_MAJOR}.`,
+      `${reason} CI uses Node.js ${REQUIRED_NODE_MAJOR}.`,
       NODE_POLICY_HINT,
     );
   }

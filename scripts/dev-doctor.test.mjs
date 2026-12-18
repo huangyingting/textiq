@@ -24,10 +24,16 @@ function fixtureRoot(name, testContext) {
   return createTestFixtureRoot(name, testContext);
 }
 
-test("dev doctor accepts Node 22 and newer", () => {
-  assert.equal(checkNodeVersion("22.11.0").status, "ok");
+test("dev doctor accepts supported Node runtimes", () => {
+  assert.equal(checkNodeVersion("22.12.0").status, "ok");
   assert.equal(checkNodeVersion("24.0.0").status, "ok");
-  assert.equal(checkNodeVersion("20.12.0").status, "fail");
+  assert.equal(checkNodeVersion("26.15.1").status, "ok");
+  assert.equal(checkNodeVersion("27.0.0").status, "ok");
+  assert.equal(checkNodeVersion("22.11.0").status, "fail");
+  assert.equal(checkNodeVersion("25.0.0").status, "fail");
+  assert.equal(checkNodeVersion("26.15.0").status, "fail");
+  assert.equal(checkNodeVersion("26.14.9").status, "fail");
+  assert.equal(checkNodeVersion("27.0.0-alpha.0.3.0").status, "fail");
   assert.match(checkNodeVersion("not-a-version").message, /Cannot parse/);
 });
 
@@ -35,7 +41,7 @@ test("repository metadata codifies the Node 22 runtime policy", () => {
   const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
   const nvmrc = readFileSync(".nvmrc", "utf8").trim();
 
-  assert.equal(packageJson.engines.node, ">=22");
+  assert.equal(packageJson.engines.node, "^22.12.0 || ^24.0.0 || >=26.15.1");
   assert.equal(nvmrc, "22");
   assert.match(checkNodeVersion("20.12.0").hint, /package\.json engines/);
 });
